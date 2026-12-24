@@ -1,19 +1,26 @@
 import * as THREE from 'three';
 import { state } from './state.js';
 import { emit, on } from './bus.js';
-import { connectNet, onNet, sendNet } from './net.js';
+import { connectNet, MOVE_FLAGS, onNet, sendNet } from './net.js';
 import {
   MULTIPLAYER_SEND_INTERVAL_MS,
-  MULTIPLAYER_REMOTE_LERP,
+  ISLAND_RADIUS,
+  LAKE_LEVEL,
+  MOVE_FLAG_FLIP,
+  REMOTE_INTERP_DELAY_MS,
+  SEA_LEVEL,
   PLAYER_SPAWN_Z,
   DEFAULT_PLAYER_NAME,
 } from './constants.js';
 import {
   BUNDLED_METAVERSE_EXPLORER,
-  disposePlayerVisualResources,
-  loadAvatarInstance,
-  setMovingAnimationForContext,
+  createPlaceholderAvatar,
+  loadAvatar,
+  localAvatarUrl,
+  onLocalNameChanged,
 } from './character.js';
+import { tintVibeling } from './avatar-vibeling.js';
+import { airJumpPuff, landingPuff, ring } from './movement-fx.js';
 import { createNametagSprite, updateNametagText } from './nametag.js';
 
 /**
@@ -26,21 +33,27 @@ import { createNametagSprite, updateNametagText } from './nametag.js';
 const IDLE_RESEND_MS = 2_000;
 /** Remotes that jump further than this in one update teleported; don't slide them across the map. */
 const TELEPORT_DIST = 60;
+/** Snapshots kept per remote; at 20 Hz this comfortably covers the interpolation delay. */
+const MAX_SAMPLES = 8;
+/** Keep coasting this long past the newest snapshot before standing still. */
+const EXTRAPOLATE_MS = 120;
+/** After a pause the last sample is old; pretend it was this recent so they don't drift off slowly. */
+const RESUME_GAP_MS = 60;
+/** Remotes further than this animate at a third of the frame rate. */
+const FAR_DISTANCE = 170;
+/** Remote effects (dust, ripples) are only worth drawing nearby. */
+const FX_DISTANCE = 120;
 
 /** @type {Array<(itemId: string, count: number) => void>} */
 const onItemViewCountCallbacks = [];
 let lastSendAt = 0;
 let lastSent = '';
 
-function localAvatarUrl() {
-  return new URLSearchParams(window.location.search).get('avatar_url') || '';
-}
-
 function removeRemote(id) {
   const r = state.remotePlayers.get(id);
   if (!r) return;
   emit('remote:remove', r);
-  detachModel(r);
+  r.avatar?.dispose();
   if (r.nametagSprite) {
     r.nametagSprite.material.map?.dispose();
     r.nametagSprite.material.dispose();
@@ -49,35 +62,30 @@ function removeRemote(id) {
   state.remotePlayers.delete(id);
 }
 
-function detachModel(r) {
-  r.animationMixer?.stopAllAction();
-  if (r.modelRoot) {
-    r.group.remove(r.modelRoot);
-    disposePlayerVisualResources(r.modelRoot);
-  }
-  r.modelRoot = null;
-  r.animationMixer = null;
-  r.idleAnimAction = null;
-  r.runAnimAction = null;
-  r.lastMovingState = null;
+/** @param {import('./state.js').RemotePlayerRecord} r @param {import('./avatar-rig.js').Avatar} avatar */
+function attachAvatar(r, avatar) {
+  if (r.avatar) avatar.motion = r.avatar.motion;
+  r.avatar?.dispose();
+  r.avatar = avatar;
+  r.modelRoot = avatar.root;
+  r.group.add(avatar.root);
 }
 
 /** @param {import('./state.js').RemotePlayerRecord} r */
 async function loadModel(r) {
   const url = r.avatarUrl;
   try {
-    const v = await loadAvatarInstance(url || BUNDLED_METAVERSE_EXPLORER);
+    const avatar = await loadAvatar(url || BUNDLED_METAVERSE_EXPLORER, r.name);
     // They may have left or switched avatars while this loaded.
     if (state.remotePlayers.get(r.id) !== r || r.avatarUrl !== url) {
-      disposePlayerVisualResources(v.modelRoot);
+      avatar.dispose();
       return;
     }
-    detachModel(r);
-    r.group.add(v.modelRoot);
-    Object.assign(r, v);
+    attachAvatar(r, avatar);
+    avatar.kick(3);
     emit('remote:model', r);
   } catch (err) {
-    console.error('Remote avatar load failed:', r.id, err);
+    console.warn('Remote avatar failed to load, keeping the stand-in:', r.id, err);
   }
 }
 
@@ -107,12 +115,19 @@ function addRemote(info) {
     idleAnimAction: null,
     runAnimAction: null,
     lastMovingState: null,
+    avatar: null,
+    samples: [],
+    velocity: new THREE.Vector3(),
+    turn: 0,
+    sinceRipple: 0,
+    skippedDelta: 0,
     targetPosition: group.position.clone(),
     targetRotY: group.rotation.y,
     moving: false,
     nametagSprite,
   };
   state.remotePlayers.set(info.id, record);
+  attachAvatar(record, createPlaceholderAvatar(name));
   loadModel(record);
   emit('remote:add', record);
 }
@@ -138,13 +153,13 @@ function subscribe() {
     for (const [id, x, y, z, ry, moving, flags] of msg.p) {
       const r = state.remotePlayers.get(id);
       if (!r) continue;
+      if (r.targetPosition.distanceTo(_v.set(x, y, z)) > TELEPORT_DIST) {
+        r.samples.length = 0;
+        r.group.position.set(x, y, z);
+      }
       r.targetPosition.set(x, y, z);
       r.targetRotY = ry;
-      r.moving = moving === 1;
-      r.flags = flags;
-      if (r.group.position.distanceTo(r.targetPosition) > TELEPORT_DIST) {
-        r.group.position.copy(r.targetPosition);
-      }
+      pushSample(r, { t: performance.now(), x, y, z, ry, moving: moving === 1, flags });
     }
   });
 
@@ -160,6 +175,7 @@ function subscribe() {
     if (!r) return;
     r.name = msg.name || DEFAULT_PLAYER_NAME;
     if (r.nametagSprite) updateNametagText(r.nametagSprite, r.name);
+    if (r.modelRoot) tintVibeling(r.modelRoot, r.name);
     emit('remote:name', r);
   });
 
@@ -174,6 +190,7 @@ function subscribe() {
   });
 
   on('net:close', clearRemotes);
+  on('local:avatar', () => sendNet({ type: 'avatar', avatarUrl: localAvatarUrl() }));
 }
 
 function sendState() {
@@ -200,27 +217,98 @@ function sendState() {
 
 export function initMultiplayer() {
   subscribe();
+  onLocalNameChanged(); // the stand-in avatar was made before the name was known
   connectNet(() => ({ avatarUrl: localAvatarUrl(), name: state.localPlayerName }));
 }
 
-/** Shortest-path angle interpolation. */
-function lerpAngle(a, b, k) {
-  const d = THREE.MathUtils.euclideanModulo(b - a + Math.PI, Math.PI * 2) - Math.PI;
-  return a + d * k;
+const _v = new THREE.Vector3();
+const _prev = new THREE.Vector3();
+let frame = 0;
+
+const angleDelta = (a, b) => THREE.MathUtils.euclideanModulo(b - a + Math.PI, Math.PI * 2) - Math.PI;
+
+function pushSample(r, sample) {
+  const last = r.samples[r.samples.length - 1];
+  if (last && sample.t - last.t > EXTRAPOLATE_MS * 2) last.t = sample.t - RESUME_GAP_MS;
+  r.samples.push(sample);
+  if (r.samples.length > MAX_SAMPLES) r.samples.shift();
+}
+
+/** Place a remote where it was a moment ago, between two snapshots we already have. */
+function interpolate(r, delta) {
+  const { samples, group } = r;
+  if (!samples.length) return;
+  const t = performance.now() - REMOTE_INTERP_DELAY_MS;
+  let i = samples.length - 1;
+  while (i > 0 && samples[i].t > t) i--;
+  const a = samples[i];
+  const b = samples[i + 1];
+  r.moving = a.moving;
+  r.flags = a.flags;
+
+  _prev.copy(group.position);
+  let ry = a.ry;
+  if (b) {
+    const k = THREE.MathUtils.clamp((t - a.t) / Math.max(1, b.t - a.t), 0, 1);
+    group.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k);
+    ry += angleDelta(a.ry, b.ry) * k;
+  } else if (a.moving && t - a.t < EXTRAPOLATE_MS) {
+    // The next snapshot is late: carry on in a straight line.
+    group.position.addScaledVector(r.velocity, delta);
+  } else {
+    // Eased, so an extrapolation that overshot settles instead of snapping back.
+    group.position.lerp(_v.set(a.x, a.y, a.z), 1 - Math.exp(-14 * delta));
+  }
+  if (delta <= 0) return;
+  const smooth = 1 - Math.exp(-12 * delta);
+  r.velocity.lerp(_v.subVectors(group.position, _prev).divideScalar(delta), smooth);
+  r.turn += (angleDelta(group.rotation.y, ry) / delta - r.turn) * smooth;
+  group.rotation.y = ry;
+}
+
+/** The same dust, rings and ripples the local player gets, from flags alone. */
+function remoteEffects(r, before, vy, delta) {
+  const at = r.group.position;
+  if (!state.player || at.distanceToSquared(state.player.position) > FX_DISTANCE ** 2) return;
+  const rose = r.flags & ~before;
+  const fell = before & ~r.flags;
+  if (rose & MOVE_FLAG_FLIP) airJumpPuff(at);
+  if (fell & MOVE_FLAGS.AIRBORNE && !(r.flags & MOVE_FLAGS.SWIMMING)) {
+    landingPuff(at, -vy);
+    r.avatar.kick(-Math.min(110, Math.max(0, -vy)) * 0.075);
+  }
+  r.sinceRipple += delta;
+  if (r.flags & MOVE_FLAGS.SWIMMING && r.sinceRipple > (r.moving ? 0.3 : 1)) {
+    r.sinceRipple = 0;
+    ring({ x: at.x, y: Math.hypot(at.x, at.z) > ISLAND_RADIUS - 60 ? SEA_LEVEL : LAKE_LEVEL, z: at.z }, { radius: 4, strength: 0.3 });
+  }
+}
+
+function animateRemote(r, delta) {
+  const m = r.avatar.motion;
+  m.flags = r.flags;
+  m.moving = r.moving;
+  m.speed = Math.hypot(r.velocity.x, r.velocity.z);
+  m.vy = r.velocity.y;
+  m.turn = THREE.MathUtils.clamp(r.turn, -4, 4);
+  r.avatar.update(delta);
 }
 
 export function updateMultiplayer(delta) {
   sendState();
-
-  const k = 1 - Math.exp(-MULTIPLAYER_REMOTE_LERP * delta);
+  frame++;
+  let n = 0;
   for (const r of state.remotePlayers.values()) {
-    r.group.position.lerp(r.targetPosition, k);
-    r.group.rotation.y = lerpAngle(r.group.rotation.y, r.targetRotY, k);
-    if (!r.animationMixer) continue;
-    // The record has every field the animation context needs (playerModel aliased below).
-    r.playerModel = r.modelRoot;
-    setMovingAnimationForContext(r, r.moving);
-    r.animationMixer.update(delta);
+    const before = r.flags;
+    const vy = r.velocity.y;
+    interpolate(r, delta);
+    if (!r.avatar) continue;
+    remoteEffects(r, before, vy, delta);
+    r.skippedDelta += delta;
+    const far = state.player && r.group.position.distanceToSquared(state.player.position) > FAR_DISTANCE ** 2;
+    if (far && (frame + n++) % 3) continue;
+    animateRemote(r, r.skippedDelta);
+    r.skippedDelta = 0;
   }
 }
 
@@ -234,10 +322,7 @@ export function onItemViewCount(cb) {
   onItemViewCountCallbacks.push(cb);
 }
 
-export function notifyLocalAvatarChanged() {
-  sendNet({ type: 'avatar', avatarUrl: localAvatarUrl() });
-}
-
 export function notifyLocalNameChanged() {
+  onLocalNameChanged();
   sendNet({ type: 'name', name: state.localPlayerName });
 }

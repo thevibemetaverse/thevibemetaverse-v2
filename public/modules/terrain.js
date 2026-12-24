@@ -1,0 +1,259 @@
+// @ts-check
+/**
+ * The shape of the island, as plain math. Everything that touches the ground
+ * (mesh, player physics, grass, water depth, tree placement) reads it from here.
+ */
+import * as THREE from 'three';
+import { ISLAND_RADIUS, PLAYER_SPAWN_Z, ZONES } from './constants.js';
+import { seededRandom } from './utils.js';
+
+const { smoothstep, clamp } = THREE.MathUtils;
+
+const SEA_FLOOR = -14;
+const LAKE_DEPTH = 9;
+/** Beach starts this far inland of the coastline; the sea floor bottoms out this far beyond it. */
+const BEACH_INLAND = 28;
+const BEACH_SEAWARD = 52;
+
+/** Rounded hills: [x, z, radius, height]. Kept clear of ZONES, the portal field and the tower. */
+const HILLS = [
+  [-12, -200, 74, 36],
+  [58, -214, 52, 21],
+  [-86, -192, 64, 26],
+  [124, -172, 64, 32],
+  [-148, -146, 70, 39],
+  [184, -110, 60, 23],
+  [226, -60, 42, 12],
+  [-214, -70, 56, 23],
+  [-234, 4, 42, 11],
+  [112, -52, 30, 6],
+  [-104, -76, 32, 7],
+  [8, 204, 68, 19],
+  [84, 204, 54, 14],
+  [-70, 208, 56, 20],
+  [-132, 186, 46, 13],
+  [140, 176, 48, 13],
+];
+
+/** Walking routes as quadratic curves: [from, bend, to, half width]. */
+const PATHS = [
+  [[0, PLAYER_SPAWN_Z + 6], [0, 90], [0, 70], 5],
+  [[14, 64], [30, 92], [52, 101], 3.6],
+  [[-14, 66], [-26, 84], [-52, 92], 3.6],
+  [[-52, 92], [-82, 106], [-114, 95], 3.4],
+  [[22, 44], [54, 30], [94, 29], 4],
+  [[80, 98], [86, 92], [94, 91], 3.6],
+  [[0, 24], [2, 4], [0, -18], 4.4],
+  [[-1, 2], [-30, 14], [-72, 2], 3],
+  [[1, 2], [30, 10], [62, -8], 3],
+  [[2, -14], [52, -70], [26, -142], 2.6],
+  [[26, -142], [16, -176], [-12, -200], 2.2],
+];
+const PATH_STEPS = 10;
+const paths = PATHS.map(([a, b, c, w]) => createPath(a, b, c, w));
+
+/** Straight segments plus the box around all of them, so far-away points cost one test. */
+function createPath(a, b, c, w) {
+  const at = (t, i) => (1 - t) * (1 - t) * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i];
+  const reach = w + 2;
+  const segments = Array.from({ length: PATH_STEPS }, (_, i) => {
+    const t0 = i / PATH_STEPS;
+    const t1 = (i + 1) / PATH_STEPS;
+    const x = at(t0, 0);
+    const z = at(t0, 1);
+    return { x, z, dx: at(t1, 0) - x, dz: at(t1, 1) - z };
+  });
+  return {
+    w,
+    segments,
+    minX: Math.min(a[0], b[0], c[0]) - reach,
+    maxX: Math.max(a[0], b[0], c[0]) + reach,
+    minZ: Math.min(a[1], b[1], c[1]) - reach,
+    maxZ: Math.max(a[1], b[1], c[1]) + reach,
+  };
+}
+
+/** How far (x, z) is outside the coastline; negative on land. The coast gently wobbles. */
+export function coastDistance(/** @type {number} */ x, /** @type {number} */ z) {
+  const a = Math.atan2(z, x);
+  const wobble = 5 * Math.sin(3 * a + 0.2) + 3 * Math.sin(7 * a + 4.67);
+  return Math.hypot(x, z) - ISLAND_RADIUS - wobble;
+}
+
+/** 0 at the lake's rim, 1 at its centre, negative outside. */
+function lakeInset(x, z) {
+  const dx = x - ZONES.LAKE.x;
+  const dz = z - ZONES.LAKE.z;
+  const d = Math.hypot(dx, dz);
+  if (d > ZONES.LAKE.r) return -1;
+  const a = Math.atan2(dz, dx);
+  const rim = ZONES.LAKE.r - 2.5 + 2.5 * Math.cos(a) * Math.cos(3 * a);
+  return 1 - d / rim;
+}
+
+/** Ground height at (x, z). 0 on the flats, negative under the lake and sea. */
+export function terrainHeight(/** @type {number} */ x, /** @type {number} */ z, coast = coastDistance(x, z)) {
+  if (coast > -BEACH_INLAND) {
+    return SEA_FLOOR * smoothstep(coast, -BEACH_INLAND, BEACH_SEAWARD);
+  }
+  const lake = lakeInset(x, z);
+  if (lake > 0) {
+    const shelf = 1 - Math.min(lake / 0.8, 1);
+    return -LAKE_DEPTH * (1 - shelf * shelf);
+  }
+  let h = 0;
+  for (const [hx, hz, r, top] of HILLS) {
+    const t = ((x - hx) * (x - hx) + (z - hz) * (z - hz)) / (r * r);
+    if (t < 1) h += top * (1 - t) * (1 - t);
+  }
+  // Seaside hills settle down before the beach begins.
+  return h && h * (1 - smoothstep(coast, -BEACH_INLAND - 40, -BEACH_INLAND));
+}
+
+/** 1 on the middle of a walking path, fading to 0 at its edge. */
+export function pathAmount(/** @type {number} */ x, /** @type {number} */ z) {
+  let best = 0;
+  for (const p of paths) {
+    if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
+    for (const s of p.segments) {
+      const t = clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) / (s.dx * s.dx + s.dz * s.dz), 0, 1);
+      const d = Math.hypot(x - s.x - s.dx * t, z - s.z - s.dz * t);
+      best = Math.max(best, 1 - smoothstep(d, p.w - 1.6, p.w + 1.6));
+    }
+  }
+  return best;
+}
+
+const ROUND_ZONES = [ZONES.PLAZA, ZONES.LAKE, ZONES.PULSE, ZONES.RACE];
+
+/** True when (x, z) is within `margin` of any named zone. */
+export function inZone(/** @type {number} */ x, /** @type {number} */ z, margin = 0) {
+  const n = ZONES.NEIGHBORHOOD;
+  if (Math.abs(x - n.x) < n.halfX + margin && Math.abs(z - n.z) < n.halfZ + margin) return true;
+  return ROUND_ZONES.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + margin) ** 2);
+}
+
+/** 1 where wild grass grows, 0 in zones, on paths and on sand. */
+function grassAmount(x, z, coast) {
+  if (inZone(x, z, 0.8)) return 0;
+  const inland = 1 - smoothstep(coast, -BEACH_INLAND - 4, -BEACH_INLAND + 6);
+  return inland * (1 - smoothstep(pathAmount(x, z), 0.05, 0.5));
+}
+
+function sandAmount(x, z, coast) {
+  const beach = smoothstep(coast, -BEACH_INLAND - 2, -BEACH_INLAND + 9);
+  const lake = Math.hypot(x - ZONES.LAKE.x, z - ZONES.LAKE.z) - ZONES.LAKE.r;
+  return Math.max(beach, 1 - smoothstep(lake, -3, 1.5));
+}
+
+// -- Baked lookups for shaders --
+
+/** World units covered by the baked terrain map (centred on the origin). */
+export const TERRAIN_MAP_SPAN = 760;
+const MAP_SIZE = 384;
+
+/** @type {THREE.DataTexture | null} */
+let terrainMap = null;
+
+/** RGBA half-float map: R height, G path, B grass density, A sand. */
+export function getTerrainMap() {
+  if (terrainMap) return terrainMap;
+  const half = THREE.DataUtils.toHalfFloat;
+  const data = new Uint16Array(MAP_SIZE * MAP_SIZE * 4);
+  let o = 0;
+  for (let j = 0; j < MAP_SIZE; j++) {
+    const z = ((j + 0.5) / MAP_SIZE - 0.5) * TERRAIN_MAP_SPAN;
+    for (let i = 0; i < MAP_SIZE; i++) {
+      const x = ((i + 0.5) / MAP_SIZE - 0.5) * TERRAIN_MAP_SPAN;
+      const coast = coastDistance(x, z);
+      data[o++] = half(terrainHeight(x, z, coast));
+      data[o++] = half(pathAmount(x, z));
+      data[o++] = half(grassAmount(x, z, coast));
+      data[o++] = half(sandAmount(x, z, coast));
+    }
+  }
+  terrainMap = new THREE.DataTexture(data, MAP_SIZE, MAP_SIZE, THREE.RGBAFormat, THREE.HalfFloatType);
+  terrainMap.minFilter = terrainMap.magFilter = THREE.LinearFilter;
+  terrainMap.needsUpdate = true;
+  return terrainMap;
+}
+
+export const NOISE_SIZE = 256;
+/** @type {THREE.DataTexture | null} */
+let noiseMap = null;
+
+/** Tileable noise: R broad patches, G medium, B fine grain, A another broad field. */
+export function getNoiseMap() {
+  if (noiseMap) return noiseMap;
+  const channels = [tileNoise(11, 4, 4), tileNoise(23, 8, 4), tileNoise(37, 48, 2), tileNoise(59, 3, 5)];
+  const data = new Uint8Array(NOISE_SIZE * NOISE_SIZE * 4);
+  for (let i = 0; i < NOISE_SIZE * NOISE_SIZE; i++) {
+    for (let c = 0; c < 4; c++) data[i * 4 + c] = channels[c][i] * 255;
+  }
+  noiseMap = new THREE.DataTexture(data, NOISE_SIZE, NOISE_SIZE);
+  noiseMap.wrapS = noiseMap.wrapT = THREE.RepeatWrapping;
+  noiseMap.minFilter = THREE.LinearMipmapLinearFilter;
+  noiseMap.magFilter = THREE.LinearFilter;
+  noiseMap.generateMipmaps = true;
+  noiseMap.needsUpdate = true;
+  return noiseMap;
+}
+
+/** Periodic fractal value noise, normalised to 0..1. */
+export function tileNoise(seed, baseCells, octaves) {
+  const rand = seededRandom(seed);
+  const out = new Float32Array(NOISE_SIZE * NOISE_SIZE);
+  for (let o = 0, cells = baseCells, amp = 1; o < octaves; o++, cells *= 2, amp *= 0.5) {
+    const lattice = Float32Array.from({ length: cells * cells }, rand);
+    for (let y = 0; y < NOISE_SIZE; y++) {
+      const v = (y / NOISE_SIZE) * cells;
+      const y0 = v | 0;
+      const fy = smoothstep(v - y0, 0, 1);
+      const row0 = y0 * cells;
+      const row1 = ((y0 + 1) % cells) * cells;
+      for (let x = 0; x < NOISE_SIZE; x++) {
+        const u = (x / NOISE_SIZE) * cells;
+        const x0 = u | 0;
+        const x1 = (x0 + 1) % cells;
+        const fx = smoothstep(u - x0, 0, 1);
+        const top = lattice[row0 + x0] * (1 - fx) + lattice[row0 + x1] * fx;
+        const bottom = lattice[row1 + x0] * (1 - fx) + lattice[row1 + x1] * fx;
+        out[y * NOISE_SIZE + x] += amp * (top * (1 - fy) + bottom * fy);
+      }
+    }
+  }
+  let min = Infinity;
+  let max = -Infinity;
+  for (const v of out) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return out.map((v) => (v - min) / (max - min));
+}
+
+/**
+ * Shared GLSL: ground colour as a function of world position. Grass blades use
+ * the same function, so where they thin out the ground carries on seamlessly.
+ */
+export const TERRAIN_GLSL = /* glsl */ `
+  uniform sampler2D uTerrainMap;
+  uniform sampler2D uNoiseMap;
+
+  // height, path, grass density, sand
+  vec4 terrainAt(vec2 xz) { return texture2D(uTerrainMap, xz / ${TERRAIN_MAP_SPAN.toFixed(1)} + 0.5); }
+
+  vec3 grassTone(vec2 xz) {
+    float broad = texture2D(uNoiseMap, xz / 260.0).r;
+    float patches = texture2D(uNoiseMap, xz / 90.0).g;
+    vec3 deep = vec3(0.055, 0.21, 0.045);
+    vec3 fresh = vec3(0.17, 0.42, 0.06);
+    vec3 warm = vec3(0.33, 0.46, 0.08);
+    vec3 c = mix(deep, fresh, smoothstep(0.25, 0.7, broad));
+    return mix(c, warm, smoothstep(0.55, 0.9, patches) * 0.55);
+  }
+`;
+
+/** Uniforms required by {@link TERRAIN_GLSL}. */
+export function terrainUniforms() {
+  return { uTerrainMap: { value: getTerrainMap() }, uNoiseMap: { value: getNoiseMap() } };
+}

@@ -1,253 +1,233 @@
+// @ts-check
+/**
+ * Grass and wildflowers. Every blade lives in a square tile that wraps around
+ * the camera, so a small fixed set of blades covers the whole island: the
+ * vertex shader snaps each one to its nearest repeat, reads the terrain map for
+ * height and density, and paints it with the same colour as the ground below.
+ */
 import * as THREE from 'three';
 import { state } from './state.js';
+import { env } from './env.js';
+import { TERRAIN_GLSL, terrainUniforms } from './terrain.js';
+import { seededRandom } from './utils.js';
 
-const BLADE_WIDTH = 0.12;
-const BLADE_HEIGHT = 1;
-const BLADE_JOINTS = 5;
-const INSTANCES_PER_PATCH = new URLSearchParams(location.search).get('quality') === 'low' ? 3000 : 50000;
-const PATCH_SIZE = 100;
-// Grid of patches: 4×4 covers ±200 units (fog hides anything further)
-const GRID_CELLS = 4;
+/** Rings of [tile size, blade width, share of blades]: dense and fine up close, sparse and broad far out. */
+const RINGS = [
+  [58, 0.34, 0.42],
+  [120, 0.62, 0.36],
+  [230, 1.25, 0.22],
+];
+const BLADES = { low: 8000, medium: 26000, high: 52000 };
+const FLOWERS = { low: 500, medium: 1700, high: 2800 };
+const FLOWER_TILE = 150;
+/** The tiles sit ahead of the camera by this share of their size; blades behind it are wasted. */
+const FORWARD_SHIFT = 0.34;
 
-let grassMaterial = null;
+const uniforms = {
+  uTime: { value: 0 },
+  uCamera: { value: new THREE.Vector2() },
+  uForward: { value: new THREE.Vector2(0, -1) },
+  uPlayer: { value: new THREE.Vector3() },
+};
+const forward = new THREE.Vector3();
 
 export function initGrass() {
-  const loader = new THREE.TextureLoader();
-  const diffuseMap = loader.load('./textures/blade_diffuse.jpg');
-  const alphaMap = loader.load('./textures/blade_alpha.jpg');
-
-  // Base blade geometry — a thin plane subdivided along Y for bending
-  const baseGeom = new THREE.PlaneGeometry(BLADE_WIDTH, BLADE_HEIGHT, 1, BLADE_JOINTS);
-  baseGeom.translate(0, BLADE_HEIGHT / 2, 0);
-
-  grassMaterial = new THREE.ShaderMaterial({
-    uniforms: {
-      bladeHeight: { value: BLADE_HEIGHT },
-      map: { value: diffuseMap },
-      alphaMap: { value: alphaMap },
-      time: { value: 0 },
-      tipColor: { value: new THREE.Color(0.0, 0.6, 0.0).convertSRGBToLinear() },
-      bottomColor: { value: new THREE.Color(0.0, 0.1, 0.0).convertSRGBToLinear() },
-    },
-    vertexShader: /* glsl */ `
-      precision mediump float;
-      attribute vec3 offset;
-      attribute vec4 orientation;
-      attribute float halfRootAngleSin;
-      attribute float halfRootAngleCos;
-      attribute float stretch;
-      uniform float time;
-      uniform float bladeHeight;
-      varying vec2 vUv;
-      varying float frc;
-
-      // Simplex noise (webgl-noise by stegu)
-      vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-      vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-      vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
-      float snoise(vec2 v){
-        const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
-        vec2 i = floor(v + dot(v, C.yy));
-        vec2 x0 = v - i + dot(i, C.xx);
-        vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-        vec4 x12 = x0.xyxy + C.xxzz;
-        x12.xy -= i1;
-        i = mod289(i);
-        vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
-        vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
-        m = m*m;
-        m = m*m;
-        vec3 x = 2.0 * fract(p * C.www) - 1.0;
-        vec3 h = abs(x) - 0.5;
-        vec3 ox = floor(x + 0.5);
-        vec3 a0 = x - ox;
-        m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
-        vec3 g;
-        g.x = a0.x * x0.x + h.x * x0.y;
-        g.yz = a0.yz * x12.xz + h.yz * x12.yw;
-        return 130.0 * dot(m, g);
-      }
-
-      vec3 rotateVectorByQuaternion(vec3 v, vec4 q) {
-        return 2.0 * cross(q.xyz, v * q.w + cross(q.xyz, v)) + v;
-      }
-
-      vec4 slerp(vec4 v0, vec4 v1, float t) {
-        v0 = normalize(v0);
-        v1 = normalize(v1);
-        float dot_ = dot(v0, v1);
-        if (dot_ < 0.0) { v1 = -v1; dot_ = -dot_; }
-        const float DOT_THRESHOLD = 0.9995;
-        if (dot_ > DOT_THRESHOLD) {
-          vec4 result = normalize(t*(v1 - v0) + v0);
-          return result;
-        }
-        float theta_0 = acos(dot_);
-        float theta = theta_0*t;
-        float sin_theta = sin(theta);
-        float sin_theta_0 = sin(theta_0);
-        float s0 = cos(theta) - dot_ * sin_theta / sin_theta_0;
-        float s1 = sin_theta / sin_theta_0;
-        return (s0 * v0) + (s1 * v1);
-      }
-
-      void main() {
-        frc = position.y / float(bladeHeight);
-        float noise = 1.0 - (snoise(vec2((time - offset.x/50.0), (time - offset.z/50.0))));
-        vec4 direction = vec4(0.0, halfRootAngleSin, 0.0, halfRootAngleCos);
-        direction = slerp(direction, orientation, frc);
-        vec3 vPosition = vec3(position.x, position.y + position.y * stretch, position.z);
-        vPosition = rotateVectorByQuaternion(vPosition, direction);
-
-        // Wind
-        float halfAngle = noise * 0.15;
-        vPosition = rotateVectorByQuaternion(vPosition, normalize(vec4(sin(halfAngle), 0.0, -sin(halfAngle), cos(halfAngle))));
-
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(offset + vPosition, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      precision mediump float;
-      uniform sampler2D map;
-      uniform sampler2D alphaMap;
-      uniform vec3 tipColor;
-      uniform vec3 bottomColor;
-      varying vec2 vUv;
-      varying float frc;
-
-      void main() {
-        float alpha = texture2D(alphaMap, vUv).r;
-        if (alpha < 0.15) discard;
-        vec4 col = texture2D(map, vUv);
-        vec3 grassColor = mix(bottomColor, tipColor, frc);
-        col.rgb = mix(grassColor, col.rgb, frc);
-        gl_FragColor = col;
-
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-    `,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-  });
-
-  // Create a grid of grass patches, each with the original density
-  const halfGrid = (GRID_CELLS * PATCH_SIZE) / 2;
-  const halfPatch = PATCH_SIZE / 2;
-  const maxH = BLADE_HEIGHT * 2.8;
-
-  for (let gx = 0; gx < GRID_CELLS; gx++) {
-    for (let gz = 0; gz < GRID_CELLS; gz++) {
-      const centerX = -halfGrid + halfPatch + gx * PATCH_SIZE;
-      const centerZ = -halfGrid + halfPatch + gz * PATCH_SIZE;
-
-      const instancedGeo = new THREE.InstancedBufferGeometry();
-      instancedGeo.index = baseGeom.index;
-      instancedGeo.attributes.position = baseGeom.attributes.position;
-      instancedGeo.attributes.uv = baseGeom.attributes.uv;
-      instancedGeo.instanceCount = INSTANCES_PER_PATCH;
-
-      const attrData = getAttributeData(INSTANCES_PER_PATCH, PATCH_SIZE, centerX, centerZ);
-
-      instancedGeo.setAttribute('offset',
-        new THREE.InstancedBufferAttribute(new Float32Array(attrData.offsets), 3));
-      instancedGeo.setAttribute('orientation',
-        new THREE.InstancedBufferAttribute(new Float32Array(attrData.orientations), 4));
-      instancedGeo.setAttribute('stretch',
-        new THREE.InstancedBufferAttribute(new Float32Array(attrData.stretches), 1));
-      instancedGeo.setAttribute('halfRootAngleSin',
-        new THREE.InstancedBufferAttribute(new Float32Array(attrData.halfRootAngleSin), 1));
-      instancedGeo.setAttribute('halfRootAngleCos',
-        new THREE.InstancedBufferAttribute(new Float32Array(attrData.halfRootAngleCos), 1));
-
-      // Tight bounding sphere per patch for effective frustum culling
-      instancedGeo.boundingSphere = new THREE.Sphere(
-        new THREE.Vector3(centerX, maxH / 2, centerZ),
-        Math.sqrt(halfPatch * halfPatch + (maxH / 2) * (maxH / 2) + halfPatch * halfPatch)
-      );
-
-      const grassMesh = new THREE.Mesh(instancedGeo, grassMaterial);
-      grassMesh.frustumCulled = true;
-      state.scene.add(grassMesh);
-    }
+  const grass = new THREE.Mesh(createBladeGeometry(BLADES[state.quality]), createMeadowMaterial(BLADE_GLSL));
+  const flowers = new THREE.Mesh(createFlowerGeometry(FLOWERS[state.quality]), createMeadowMaterial(FLOWER_GLSL));
+  for (const mesh of [grass, flowers]) {
+    // Placement happens on the GPU around the camera; there is no CPU-side bound to cull by.
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = state.quality !== 'low';
+    state.scene?.add(mesh);
   }
+  grass.name = 'grass';
+  flowers.name = 'flowers';
 }
 
 export function updateGrass() {
-  if (grassMaterial) {
-    grassMaterial.uniforms.time.value = state.clock.elapsedTime / 4;
+  if (!state.camera || !state.player) return;
+  uniforms.uTime.value = env.shaderTime;
+  uniforms.uPlayer.value.copy(state.player.position);
+  state.camera.getWorldDirection(forward);
+  const flat = Math.hypot(forward.x, forward.z) || 1;
+  uniforms.uForward.value.set(forward.x / flat, forward.z / flat);
+  // World matrix, not .position: in VR the camera hangs off a moving rig.
+  const { elements } = state.camera.matrixWorld;
+  uniforms.uCamera.value.set(elements[12], elements[14]);
+}
+
+/** Three stacked triangles: a quad tapering into a point. `position.x` is the side, `position.y` the height. */
+function createBladeGeometry(count) {
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.4, 0.5, 0, 0.4, 0.5, 0, 0, 1, 0], 3)
+  );
+  geo.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4]);
+  const tile = new Float32Array(count * 2);
+  let i = 0;
+  RINGS.forEach(([size, width, share], r) => {
+    const end = r === RINGS.length - 1 ? count : i + Math.floor(count * share);
+    for (; i < end; i++) tile.set([size, width], i * 2);
+  });
+  geo.setAttribute('aTile', new THREE.InstancedBufferAttribute(tile, 2));
+  return scatter(geo, count, 7);
+}
+
+/** A stem plus five petals. `aPart`: 0 stem, 1 petal, 2 petal root. */
+function createFlowerGeometry(count) {
+  const position = [-0.07, 0, 0, 0.07, 0, 0, 0, 1, 0];
+  const part = [0, 0, 0];
+  const index = [0, 1, 2];
+  const petals = 5;
+  for (let p = 0; p < petals; p++) {
+    const a = (p / petals) * Math.PI * 2;
+    const at = (angle, r, y) => [Math.cos(angle) * r, y, Math.sin(angle) * r];
+    const o = position.length / 3;
+    position.push(...at(a, 0.05, 1), ...at(a - 0.52, 0.3, 1.06), ...at(a, 0.52, 1.16), ...at(a + 0.52, 0.3, 1.06));
+    part.push(2, 1, 1, 1);
+    index.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geo.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1));
+  geo.setIndex(index);
+  return scatter(geo, count, 19);
 }
 
-function getAttributeData(instances, width, offsetCenterX, offsetCenterZ) {
-  const offsets = [];
-  const orientations = [];
-  const stretches = [];
-  const halfRootAngleSin = [];
-  const halfRootAngleCos = [];
+/** Random (u, v) inside the tile plus two spare randoms per instance. */
+function scatter(geo, count, seed) {
+  const rand = seededRandom(seed);
+  geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(Float32Array.from({ length: count * 4 }, rand), 4));
+  geo.instanceCount = count;
+  return geo;
+}
 
-  let quaternion_0 = new THREE.Vector4();
-  let quaternion_1 = new THREE.Vector4();
+/** Lambert, so blades take exactly the same sun, sky, shadow and fog as the ground they grow from. */
+function createMeadowMaterial(plantGlsl) {
+  const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, terrainUniforms(), uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${TERRAIN_GLSL}\n${PLACEMENT_GLSL}\n${plantGlsl}`)
+      .replace('#include <beginnormal_vertex>', 'Plant plant = grow();\nvec3 objectNormal = plant.normal;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = plant.position;\nvTone = plant.color;')
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nif (!plant.alive) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTone;')
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = vTone;')
+      // Both faces of a blade share the ground's normal; flipping it would turn half the lawn black.
+      .replace(
+        '#include <normal_fragment_begin>',
+        'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;'
+      );
+  };
+  material.customProgramCacheKey = () => plantGlsl;
+  return material;
+}
 
-  const min = -0.25;
-  const max = 0.25;
+const PLACEMENT_GLSL = /* glsl */ `
+  attribute vec4 aSeed;
+  uniform float uTime;
+  uniform vec2 uCamera, uForward;
+  uniform vec3 uPlayer;
+  varying vec3 vTone;
 
-  for (let i = 0; i < instances; i++) {
-    const offsetX = offsetCenterX + Math.random() * width - width / 2;
-    const offsetZ = offsetCenterZ + Math.random() * width - width / 2;
-    const offsetY = 0; // flat ground
-    offsets.push(offsetX, offsetY, offsetZ);
+  struct Plant { vec3 position; vec3 normal; vec3 color; bool alive; };
 
-    // Random Y rotation
-    let angle = Math.PI - Math.random() * (2 * Math.PI);
-    halfRootAngleSin.push(Math.sin(0.5 * angle));
-    halfRootAngleCos.push(Math.cos(0.5 * angle));
-
-    let RotationAxis = new THREE.Vector3(0, 1, 0);
-    let x = RotationAxis.x * Math.sin(angle / 2.0);
-    let y = RotationAxis.y * Math.sin(angle / 2.0);
-    let z = RotationAxis.z * Math.sin(angle / 2.0);
-    let w = Math.cos(angle / 2.0);
-    quaternion_0.set(x, y, z, w).normalize();
-
-    // Random X rotation
-    angle = Math.random() * (max - min) + min;
-    RotationAxis = new THREE.Vector3(1, 0, 0);
-    x = RotationAxis.x * Math.sin(angle / 2.0);
-    y = RotationAxis.y * Math.sin(angle / 2.0);
-    z = RotationAxis.z * Math.sin(angle / 2.0);
-    w = Math.cos(angle / 2.0);
-    quaternion_1.set(x, y, z, w).normalize();
-    quaternion_0 = multiplyQuaternions(quaternion_0, quaternion_1);
-
-    // Random Z rotation
-    angle = Math.random() * (max - min) + min;
-    RotationAxis = new THREE.Vector3(0, 0, 1);
-    x = RotationAxis.x * Math.sin(angle / 2.0);
-    y = RotationAxis.y * Math.sin(angle / 2.0);
-    z = RotationAxis.z * Math.sin(angle / 2.0);
-    w = Math.cos(angle / 2.0);
-    quaternion_1.set(x, y, z, w).normalize();
-    quaternion_0 = multiplyQuaternions(quaternion_0, quaternion_1);
-
-    orientations.push(quaternion_0.x, quaternion_0.y, quaternion_0.z, quaternion_0.w);
-
-    // Variety in height — first third are taller
-    if (i < instances / 3) {
-      stretches.push(Math.random() * 1.8);
-    } else {
-      stretches.push(Math.random());
-    }
+  /** Repeat of this instance nearest to the view, and how much it should shrink at the tile's edge. */
+  vec3 wrapToView(float tile) {
+    vec2 centre = uCamera + uForward * tile * ${FORWARD_SHIFT};
+    vec2 base = aSeed.xy * tile;
+    vec2 xz = base + tile * floor((centre - base) / tile + 0.5);
+    float edge = length(xz - centre) / (tile * 0.5) + aSeed.z * 0.25;
+    return vec3(xz, 1.0 - smoothstep(0.85, 1.12, edge));
   }
 
-  return { offsets, orientations, stretches, halfRootAngleCos, halfRootAngleSin };
-}
+  float gustAt(vec2 xz) {
+    return smoothstep(0.38, 0.8, texture2D(uNoiseMap, xz / 170.0 + vec2(-0.05, 0.031) * uTime).g);
+  }
 
-function multiplyQuaternions(q1, q2) {
-  const x = q1.x * q2.w + q1.y * q2.z - q1.z * q2.y + q1.w * q2.x;
-  const y = -q1.x * q2.z + q1.y * q2.w + q1.z * q2.x + q1.w * q2.y;
-  const z = q1.x * q2.y - q1.y * q2.x + q1.z * q2.w + q1.w * q2.z;
-  const w = -q1.x * q2.x - q1.y * q2.y - q1.z * q2.z + q1.w * q2.w;
-  return new THREE.Vector4(x, y, z, w);
-}
+  /** Horizontal lean at the tip: rolling gusts, a little flutter, and making way for the player. */
+  vec2 leanAt(vec2 xz, float ground, float gust) {
+    vec2 wind = vec2(0.85, -0.53);
+    vec2 lean = wind * (0.12 + gust * 0.75);
+    lean += wind.yx * sin(uTime * 3.1 + xz.x * 0.35 + aSeed.w * 6.28) * (0.06 + gust * 0.1);
+    vec2 away = xz - uPlayer.xz;
+    float d = length(away);
+    float push = (1.0 - smoothstep(0.8, 4.5, d)) * (1.0 - smoothstep(1.0, 4.0, abs(uPlayer.y - ground)));
+    return lean + away / max(d, 0.05) * push * 1.5;
+  }
+
+  vec3 terrainNormal(vec2 xz) {
+    vec2 e = vec2(1.5, 0.0);
+    return normalize(vec3(
+      terrainAt(xz - e.xy).r - terrainAt(xz + e.xy).r, 3.0,
+      terrainAt(xz - e.yx).r - terrainAt(xz + e.yx).r));
+  }
+`;
+
+const BLADE_GLSL = /* glsl */ `
+  attribute vec2 aTile;
+
+  Plant grow() {
+    vec3 spot = wrapToView(aTile.x);
+    vec4 land = terrainAt(spot.xy);
+    float clump = texture2D(uNoiseMap, spot.xy / 31.0).r;
+    float size = spot.z * smoothstep(aSeed.z * 0.8, aSeed.z * 0.8 + 0.2, land.b);
+    float height = size * mix(0.9, 2.1, aSeed.w) * mix(0.65, 1.35, clump);
+
+    Plant plant;
+    plant.alive = height > 0.08;
+    plant.normal = terrainNormal(spot.xy);
+    float gust = gustAt(spot.xy);
+    vec2 lean = leanAt(spot.xy, land.r, gust);
+    float up = position.y;
+    float yaw = aSeed.z * 31.4;
+    plant.position = vec3(spot.x, land.r - 0.05, spot.y);
+    plant.position.xz += vec2(cos(yaw), sin(yaw)) * position.x * aTile.y * (0.5 + 0.5 * size);
+    plant.position.xz += lean * up * up * height;
+    plant.position.y += up * height / (1.0 + dot(lean, lean) * 0.35 * up);
+
+    vec3 tone = grassTone(spot.xy) * mix(0.86, 1.14, aSeed.w);
+    vec3 tip = tone * 1.25 + vec3(0.03, 0.045, 0.0);
+    tip = mix(tip, tip * 1.22 + vec3(0.02, 0.045, 0.01), gust);
+    plant.color = mix(tone * 0.7, tip, up);
+    return plant;
+  }
+`;
+
+const FLOWER_GLSL = /* glsl */ `
+  attribute float aPart;
+
+  vec3 petalColor(vec2 xz) {
+    float pick = texture2D(uNoiseMap, xz / 210.0).a + (aSeed.w - 0.5) * 0.22;
+    vec3 c = mix(vec3(0.95, 0.93, 0.86), vec3(1.0, 0.62, 0.06), step(0.36, pick));
+    c = mix(c, vec3(0.95, 0.24, 0.42), step(0.5, pick));
+    return mix(c, vec3(0.42, 0.3, 0.95), step(0.64, pick));
+  }
+
+  Plant grow() {
+    vec3 spot = wrapToView(${FLOWER_TILE.toFixed(1)});
+    vec4 land = terrainAt(spot.xy);
+    // Flowers gather in drifts instead of an even sprinkle.
+    float drift = smoothstep(0.48, 0.64, texture2D(uNoiseMap, spot.xy / 75.0 + 0.4).g);
+    float size = spot.z * step(0.9, land.b) * step(aSeed.z, 0.08 + drift);
+    float height = mix(1.5, 2.7, aSeed.w);
+
+    Plant plant;
+    plant.alive = size > 0.05;
+    plant.normal = vec3(0.0, 1.0, 0.0);
+    vec2 lean = leanAt(spot.xy, land.r, gustAt(spot.xy)) * 0.8;
+    float up = min(position.y, 1.0);
+    vec3 head = vec3(position.x, position.y - up, position.z) * mix(1.0, 1.7, aSeed.w);
+    plant.position = vec3(spot.x, land.r, spot.y) + size * (head + vec3(0.0, up * height, 0.0));
+    plant.position.xz += lean * up * up * height * size;
+    vec3 petal = petalColor(spot.xy);
+    plant.color = aPart < 0.5 ? grassTone(spot.xy) : aPart < 1.5 ? petal : mix(petal, vec3(0.9, 0.55, 0.05), 0.7);
+    return plant;
+  }
+`;

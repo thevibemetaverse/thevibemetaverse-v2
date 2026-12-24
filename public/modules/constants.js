@@ -36,12 +36,7 @@ export const CAMERA_ORBIT_SENSITIVITY = 0.006; // radians per pixel of mouse mov
 export const CAMERA_ORBIT_SENSITIVITY_TOUCH = 0.012; // radians per pixel of touch drag
 
 // -- World --
-export const GROUND_SIZE = 800;
-export const SKY_RADIUS = 1800;
 export const FOG_DENSITY = 0.0022;
-export const TREE_COUNT = 30;
-export const TREE_MIN_DIST = 40;
-export const TREE_MAX_DIST = 250;
 export const TREE_CLEARANCE = 10;           // min distance between trees (larger for bigger trees)
 
 /**
@@ -71,9 +66,6 @@ export const LAKE_LEVEL = -1;
 /** Real milliseconds for a full day/night cycle. */
 export const DAY_LENGTH_MS = 20 * 60_000;
 
-/** Trees avoid this radius around world origin (0,0,0); ring of trees sits outside this disk. */
-export const TREE_CENTER_CLEAR_RADIUS = 110;
-
 // -- Portals --
 /** Added to every portal world X (row, Pieter torus, return torus). */
 export const PORTAL_GLOBAL_X_OFFSET = -25;
@@ -94,6 +86,8 @@ export const PORTAL_PIETER_TORUS_EXTRA_X = 12;
  * (Portal groups sit above the player in Y — 3D distance would ignore these knobs.)
  */
 export const PORTAL_PROXIMITY_DIST = 5;
+/** Portals ignore players further than this above or below them (gliders, sky islands). */
+export const PORTAL_MAX_HEIGHT_DIFF = 14;
 /** Horizontal (XZ) distance: registry portals navigate when closer than this. */
 export const PORTAL_ENTER_DIST = 4.8;
 /** Horizontal (XZ) distance: Pieter torus + custom ref portal navigate when closer than this. */
@@ -186,11 +180,6 @@ export const REGISTRY_PORTAL_MANUAL_PLACEMENTS = {
 export const MAX_PIXEL_RATIO = 2;
 export const TONE_MAPPING_EXPOSURE = 1.1;
 export const SHADOW_MAP_SIZE = 2048;
-export const SUN_INTENSITY = 1.0;
-export const SUN_POSITION = [50, 40, 30];
-export const AMBIENT_INTENSITY = 0.55;
-export const HEMI_INTENSITY = 0.65;
-export const SHADOW_RADIUS = 4;
 export const SHADOW_NORMAL_BIAS = 0.02;
 
 // -- WebXR / gamepad --
@@ -221,3 +210,252 @@ export const MAX_DELTA = 0.1;               // clamp frame delta to prevent phys
 export const MULTIPLAYER_SEND_INTERVAL_MS = 50;
 /** Higher = snappier remote position catch-up (exponential lerp factor). */
 export const MULTIPLAYER_REMOTE_LERP = 18;
+
+// -- Land --
+/** Far end of the lake pier, deck height. The pier runs from the shore (x -114) toward -X. */
+export const DOCK_POSITION = Object.freeze({ x: -138, y: 0.6, z: 95 });
+/**
+ * Bounce pads on the plaza rim, aimed up and out: position plus launch velocity.
+ * @type {ReadonlyArray<{ x: number, z: number, vx: number, vy: number, vz: number }>}
+ */
+export const BOUNCE_PADS = Object.freeze([
+  { x: -20.8, z: 45.1, vx: -14, vy: 100, vz: -8 },
+  { x: 15, z: 33, vx: 10, vy: 100, vz: -14 },
+]);
+export const BOUNCE_PAD_RADIUS = 2.8;
+/** Trees per quality tier (ez-tree variants, instanced). */
+export const TREE_COUNT_BY_QUALITY = Object.freeze({ low: 34, medium: 58, high: 76 });
+
+// -- Neighborhood plots --
+export const PLOTS = Object.freeze({
+  COLS: 5,
+  ROWS: 4,
+  /** World units per block. */
+  CELL: 2,
+  /** Blocks per side, and blocks high. */
+  SIZE: 12,
+  HEIGHT: 20,
+  MAX_BLOCKS: 1500,
+  MAX_BUILDERS: 8,
+  /** Plot centre spacing along x. */
+  PITCH_X: 30,
+  /** Row centres along z. Rows face each other across two streets. */
+  ROW_Z: Object.freeze([12, 46, 74, 108]),
+  STREET_Z: Object.freeze([29, 91]),
+  STREET_WIDTH: 10,
+  /** How far outside your plot you can stand and still build on it. */
+  BUILD_REACH: 26,
+  MAILBOX_RADIUS: 5.5,
+  /** Heights the builder can hover at, and how fast. */
+  LIFT_MAX: 44,
+  LIFT_SPEED: 20,
+});
+
+// -- Social: names, chat bubbles, lanterns --
+/** Names and speech bubbles start fading at the first distance and are gone at the second. */
+export const LABEL_FADE_START = 110;
+export const LABEL_FADE_END = 160;
+/** Labels scale with distance so they stay readable far away and don't fill the screen up close. */
+export const LABEL_MIN_GROWTH = 0.5;
+export const LABEL_MAX_GROWTH = 2.4;
+export const BUBBLE_SECONDS = 6;
+/** How close another player must be for the "High five" prompt. */
+export const HIGHFIVE_RADIUS = 9;
+/** Wish lantern stand at the plaza edge (server checks the same spot in features/lanterns.js). */
+export const LANTERN_STAND = Object.freeze({ x: -20, z: 60, yaw: 0.35 });
+/** Seconds a new lantern takes to climb from someone's hands to its drifting path. */
+export const LANTERN_RISE_SECONDS = 18;
+/** Plain, wordless lanterns top the sky up to this many while there are few wishes. */
+export const LANTERN_SKY_COUNT = 110;
+/** Lanterns this close to the player show their wish. */
+export const LANTERN_READ_DIST = 16;
+
+// -- Movement (player controller) --
+export const PLAYER_SPRINT_SPEED = 55;
+export const GRAVITY = 90;                  // units/s²
+/** Falling and cut-short jumps pull harder, so jumps feel crisp rather than floaty. */
+export const FALL_GRAVITY_SCALE = 1.35;
+export const JUMP_CUT_GRAVITY_SCALE = 2.3;
+export const MAX_FALL_SPEED = 130;
+export const JUMP_SPEED = 42.5;             // apex ≈ 10 units
+export const DOUBLE_JUMP_SPEED = 38;        // apex ≈ 18 units in total
+export const COYOTE_TIME = 0.11;            // s after leaving a ledge that a jump still counts
+export const JUMP_BUFFER_TIME = 0.13;       // s before landing that a jump press is remembered
+export const GROUND_ACCEL = 260;
+export const GROUND_FRICTION = 11;          // 1/s
+export const AIR_ACCEL = 75;
+export const AIR_DRAG = 0.55;               // 1/s with no input, so launches carry
+/** Longest physics step; longer frames are split, so 20 fps and 144 fps play the same. */
+export const PHYSICS_STEP = 1 / 90;
+export const PLAYER_RADIUS = 1.6;
+export const PLAYER_CEILING = 385;
+export const PLAYER_KILL_Y = -40;
+/** Beyond this distance from the centre, wind pushes you home. */
+export const WIND_EDGE_RADIUS = 362;
+export const WIND_EDGE_ACCEL = 170;
+
+export const GLIDE_CRUISE_SPEED = 50;
+export const GLIDE_IDLE_SPEED = 42;
+export const GLIDE_SINK = 6;
+export const GLIDE_DIVE_SINK = 34;
+export const GLIDE_MAX_SPEED = 96;
+export const GLIDE_DIVE_ACCEL = 30;
+export const GLIDE_TURN_RATE = 1.9;         // rad/s
+/** Pulling up: climb speed gained per unit of speed above stall, and the speed it costs. */
+export const GLIDE_CLIMB_PER_SPEED = 0.42;
+export const GLIDE_CLIMB_DRAG = 34;
+export const GLIDE_STALL_SPEED = 30;
+export const GLIDE_MIN_CLEARANCE = 3.5;
+
+export const BOARD_SPEED = 85;
+export const BOARD_ACCEL = 95;
+export const BOARD_BRAKE = 130;
+export const BOARD_COAST = 1.3;             // 1/s
+export const BOARD_TURN_RATE = 3.1;         // rad/s
+/** How fast sideways slip dies; lower drifts more. */
+export const BOARD_GRIP = 5.5;              // 1/s
+export const BOARD_HOVER = 1.7;
+
+export const SWIM_SPEED = 19;
+export const SWIM_SPRINT_SPEED = 31;
+export const SWIM_ACCEL = 60;
+/** Feet sit this far below the waterline while floating. */
+export const SWIM_DRAFT = 7.1;
+export const SWIM_LEAP_SPEED = 40;
+
+/** Extra local movement bit next to MOVE_FLAGS in net.js: set briefly after a double jump. */
+export const MOVE_FLAG_FLIP = 64;
+
+// -- Camera feel --
+export const CAMERA_PITCH_DEFAULT = 0.2;
+export const CAMERA_PITCH_MIN = -0.55;
+export const CAMERA_PITCH_MAX = 1.35;
+export const CAMERA_LOOK_HEIGHT = 6.4;
+export const CAMERA_MIN_DISTANCE = 9;
+export const CAMERA_MAX_DISTANCE = 75;
+export const CAMERA_GROUND_CLEARANCE = 1.6;
+/** Seconds after a manual look before the camera drifts back behind you. */
+export const CAMERA_AUTO_FOLLOW_DELAY = 1.1;
+
+// -- Remote players --
+/** Others are drawn this far in the past, so there are always two samples to blend between. */
+export const REMOTE_INTERP_DELAY_MS = 110;
+
+// -- Sky & light --
+/** Resolution of the shared tiling noise texture behind clouds, aurora and Milky Way. */
+export const SKY_NOISE_SIZE = 256;
+/** Real seconds for the stars to wheel once around the pole. */
+export const STAR_TURN_SECONDS = 2400;
+/** Texture reads per aurora pixel. */
+export const AURORA_STEPS = 16;
+export const AURORA_STEPS_LOW = 9;
+/** Seconds between shooting stars, and how long each one lasts. */
+export const METEOR_MIN_GAP = 6;
+export const METEOR_MAX_GAP = 18;
+export const METEOR_DURATION = 0.9;
+/** Half-width of the square around the player that receives shadows. */
+export const SHADOW_RANGE = 85;
+export const SHADOW_RANGE_LOW = 60;
+/** How far toward the sun the shadow camera sits; also sets its depth range. */
+export const SHADOW_DISTANCE = 220;
+/** The key light never sits lower than this (sine of elevation), so the ground keeps some light at sunset. */
+export const KEY_LIGHT_MIN_ELEVATION = 0.32;
+/** Radians the sun travels before the shadow camera follows; small steps hide edge crawl. */
+export const KEY_LIGHT_STEP = 0.004;
+/** Time-of-day change that triggers a fresh reflection map. */
+export const REFLECTION_PHASE_STEP = 0.04;
+/** Share of the fog that burns off when the sun is overhead, for long clear views. */
+export const NOON_FOG_THINNING = 0.35;
+export const BLOOM_STRENGTH = 0.34;
+export const BLOOM_RADIUS = 0.7;
+/** Brightest channel, scene-linear. Glow ramps in from here to 1.7 times this. */
+export const BLOOM_THRESHOLD = 1.15;
+
+// -- Sound --
+export const AUDIO_MASTER_VOLUME = 0.9;
+/** How far ahead notes are scheduled; longer survives worse frame drops. */
+export const AUDIO_LOOKAHEAD_S = 0.4;
+export const AUDIO_MAX_VOICES = 26;
+/** Camera distance within which positioned sounds play at full level (the player is ~30 away). */
+export const AUDIO_FULL_VOLUME_DIST = 34;
+/** From this far out you start to hear the Pulse, muffled. */
+export const PULSE_AUDIBLE_DIST = 88;
+
+// -- The Pulse --
+/** Height of the dance platform. */
+export const PULSE_FLOOR_Y = 0.7;
+/** Radius of the round LED floor. */
+export const PULSE_LED_RADIUS = 14.6;
+/** Walk-on piano: a ring segment on the side facing spawn. */
+export const PIANO_KEYS = 15;
+export const PIANO_INNER_R = 15.2;
+export const PIANO_OUTER_R = 20.4;
+/** Half the angle the keyboard spans, centred on −X. */
+export const PIANO_HALF_ANGLE = 1.02;
+/** Players the floor can react to at once. */
+export const PULSE_MAX_DANCERS = 16;
+
+// -- Fishing --
+/** Furthest a player can stand from the shoreline and still cast. */
+export const FISHING_REACH = 9;
+/** How far out the bobber lands. */
+export const FISHING_CAST_DIST = 24;
+/** Walking this far from the casting spot reels in. */
+export const FISHING_CANCEL_DIST = 2.5;
+/** Other people's rods drawn at once. */
+export const FISHING_REMOTE_RIGS = 6;
+
+// -- Sky islands (layout: public/shared/sky.js) --
+/** Launch pads: springy radius, height of the surface, and how far above the target the throw peaks. */
+export const PAD_RADIUS = 5.4;
+export const PAD_TOP = 1.35;
+export const PAD_APEX_CLEARANCE = 16;
+/** How firmly a thrown player is held to the arc, against their own steering (1/s). */
+export const PAD_GUIDANCE = 7;
+/** Updraft climb speed, and climb speed with a glider open (units/s). */
+export const UPDRAFT_RISE = 46;
+export const UPDRAFT_RISE_GLIDING = 60;
+/** Upward push inside an updraft (units/s²); has to beat gravity comfortably. */
+export const UPDRAFT_LIFT = 320;
+/** Drift toward the middle of the column when not steering (1/s). */
+export const UPDRAFT_CENTERING = 1.4;
+/** Sideways drag inside a column (1/s), until this far below its top. */
+export const UPDRAFT_DRAG = 3.4;
+export const UPDRAFT_RELEASE = 12;
+
+// -- Progression: stardust and cosmetics --
+export const STARDUST = Object.freeze({
+  SIZE: 1.9,
+  /** Motes start flying to you from this far; must stay under MOTE_REACH in shared/motes.js. */
+  MAGNET_RADIUS: 10,
+  FLIGHT_SECONDS: 0.3,
+  /** Pickups closer together than this climb the scale. */
+  COMBO_MS: 1800,
+  CHEST_HEIGHT: 4.5,
+  /** Look for the ground from above the tallest hill but below the lowest island. */
+  GROUND_PROBE_Y: 40,
+  /** How long a refused mote stays away before you can try again. */
+  RETRY_MS: 6000,
+});
+export const COSMETICS = Object.freeze({
+  /** Other players' pets, auras and trails are only simulated this close to the camera. */
+  PET_DISTANCE: 150,
+  TRAIL_DISTANCE: 110,
+  /** Wardrobe: where the camera swings to show you your own face. */
+  MIRROR_DISTANCE: 21,
+  /** Portrait phones only have the top half of the screen left. */
+  MIRROR_DISTANCE_PORTRAIT: 27,
+  MIRROR_SECONDS: 0.7,
+});
+
+// -- Sky Race (course and rules: public/shared/race-course.js) --
+/** Extra forgiveness around a ring when checking whether it was flown through. */
+export const RACE_RING_GRACE = 1.5;
+/** The course previews itself when you are this close to the gate. */
+export const RACE_PREVIEW_DIST = 34;
+/** Straying this far from the next ring ends the run. */
+export const RACE_LOST_DIST = 420;
+/** How long the result card stays up. */
+export const RACE_RESULT_MS = 14_000;
+/** HUD clock refresh; the race itself is timed by the server. */
+export const RACE_CLOCK_MS = 90;

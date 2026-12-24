@@ -4,6 +4,7 @@ import {
   PORTAL_PROXIMITY_DIST,
   PORTAL_ENTER_DIST,
   PORTAL_CUSTOM_REF_ENTER_DIST,
+  PORTAL_MAX_HEIGHT_DIFF,
   PLAYER_MOVE_SPEED,
   PLAYER_SPAWN_Z,
   DEFAULT_PLAYER_NAME,
@@ -11,8 +12,12 @@ import {
 
 const PIETER_PORTAL_URL = 'https://portal.pieter.com';
 
-/** Ground-plane distance — portal groups are elevated in Y, so 3D distance never matches tuning. */
+/**
+ * Ground-plane distance — portal groups are elevated in Y, so 3D distance never matches tuning.
+ * Infinite when the player is flying over (or standing on an island above) the portal.
+ */
 function distanceXZ(a, b) {
+  if (Math.abs(a.y - b.y) > PORTAL_MAX_HEIGHT_DIFF) return Infinity;
   const dx = a.x - b.x;
   const dz = a.z - b.z;
   return Math.hypot(dx, dz);
