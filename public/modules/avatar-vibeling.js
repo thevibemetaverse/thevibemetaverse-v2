@@ -4,9 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PLAYER_TARGET_HEIGHT } from './constants.js';
 
 /**
- * The Vibeling: a small round character built entirely in code, tinted from the
- * player's name. It appears the instant someone joins, stands in while a model
- * file downloads, and can be picked as an avatar in its own right.
+ * The Vibeling: a small round character built entirely in code, and what everyone is
+ * until they pick something else. It needs no download, so it also stands in while the
+ * model file of another avatar loads. Each person has their own colour.
  *
  * Bone names match the Mixamo convention so rigs and hats find the same joints.
  */
@@ -107,18 +107,18 @@ function buildGeometry() {
   return /** @type {THREE.BufferGeometry} */ (mergeGeometries(groups, true));
 }
 
-/** Stable, cheerful colour for a name. */
-function nameColor(/** @type {string} */ name) {
+/** Stable, cheerful colour for a person. */
+function seedColor(/** @type {string} */ seed) {
   let h = 7;
-  for (const ch of name) h = (h * 31 + /** @type {number} */ (ch.codePointAt(0))) >>> 0;
+  for (const ch of seed) h = (h * 31 + /** @type {number} */ (ch.codePointAt(0))) >>> 0;
   return new THREE.Color().setHSL((h % 360) / 360, 0.72, 0.6);
 }
 
 const fixedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 const glowMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
 
-/** @param {string} name - seeds the colour @returns {THREE.Object3D} PLAYER_TARGET_HEIGHT tall, feet at y = 0 */
-export function createVibeling(name) {
+/** @param {string} seed - picks the colour: a public id, or a name until that's known @returns {THREE.Object3D} PLAYER_TARGET_HEIGHT tall, feet at y = 0 */
+export function createVibeling(seed) {
   sharedGeometry ??= buildGeometry();
   const model = new THREE.Group();
   model.name = 'vibeling';
@@ -133,7 +133,7 @@ export function createVibeling(name) {
     if (parent) bones[/** @type {number} */ (boneIndex.get(parent))].add(bones[i]);
   });
   const mesh = new THREE.SkinnedMesh(sharedGeometry, [
-    new THREE.MeshLambertMaterial({ vertexColors: true, color: nameColor(name) }), fixedMaterial, glowMaterial,
+    new THREE.MeshLambertMaterial({ vertexColors: true, color: seedColor(seed) }), fixedMaterial, glowMaterial,
   ]);
   mesh.castShadow = true;
   model.add(bones[0], mesh);
@@ -143,10 +143,10 @@ export function createVibeling(name) {
   return model;
 }
 
-/** Recolour after a rename. */
-export function tintVibeling(/** @type {THREE.Object3D} */ root, /** @type {string} */ name) {
+/** Recolour once a better seed is known. */
+export function tintVibeling(/** @type {THREE.Object3D} */ root, /** @type {string} */ seed) {
   root.traverse((o) => {
     const m = /** @type {any} */ (o);
-    if (m.isSkinnedMesh && Array.isArray(m.material)) m.material[0].color.copy(nameColor(name));
+    if (m.isSkinnedMesh && Array.isArray(m.material)) m.material[0].color.copy(seedColor(seed));
   });
 }

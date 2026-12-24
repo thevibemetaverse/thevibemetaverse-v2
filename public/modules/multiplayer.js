@@ -13,11 +13,10 @@ import {
   DEFAULT_PLAYER_NAME,
 } from './constants.js';
 import {
-  BUNDLED_METAVERSE_EXPLORER,
   createPlaceholderAvatar,
   loadAvatar,
   localAvatarUrl,
-  onLocalNameChanged,
+  refreshLocalTint,
 } from './character.js';
 import { tintVibeling } from './avatar-vibeling.js';
 import { airJumpPuff, landingPuff, ring } from './movement-fx.js';
@@ -71,11 +70,14 @@ function attachAvatar(r, avatar) {
   r.group.add(avatar.root);
 }
 
+/** The same colour their own screen shows. @param {import('./state.js').RemotePlayerRecord} r */
+const colorSeed = (r) => r.pid || r.name;
+
 /** @param {import('./state.js').RemotePlayerRecord} r */
 async function loadModel(r) {
   const url = r.avatarUrl;
   try {
-    const avatar = await loadAvatar(url || BUNDLED_METAVERSE_EXPLORER, r.name);
+    const avatar = await loadAvatar(url, colorSeed(r));
     // They may have left or switched avatars while this loaded.
     if (state.remotePlayers.get(r.id) !== r || r.avatarUrl !== url) {
       avatar.dispose();
@@ -128,9 +130,10 @@ function addRemote(info) {
     nametagSprite,
   };
   state.remotePlayers.set(info.id, record);
-  attachAvatar(record, createPlaceholderAvatar(name));
-  loadModel(record);
+  attachAvatar(record, createPlaceholderAvatar(colorSeed(record)));
   emit('remote:add', record);
+  if (record.avatarUrl) loadModel(record);
+  else emit('remote:model', record); // already the real thing
 }
 
 function clearRemotes() {
@@ -176,7 +179,7 @@ function subscribe() {
     if (!r) return;
     r.name = msg.name || DEFAULT_PLAYER_NAME;
     if (r.nametagSprite) updateNametagText(r.nametagSprite, r.name);
-    if (r.modelRoot) tintVibeling(r.modelRoot, r.name);
+    if (r.modelRoot) tintVibeling(r.modelRoot, colorSeed(r));
     emit('remote:name', r);
   });
 
@@ -218,7 +221,7 @@ function sendState() {
 
 export function initMultiplayer() {
   subscribe();
-  onLocalNameChanged(); // the stand-in avatar was made before the name was known
+  refreshLocalTint(); // the avatar was made before the name was known
   connectNet(() => ({ avatarUrl: localAvatarUrl(), name: state.localPlayerName }));
 }
 
@@ -327,6 +330,6 @@ export function onItemViewCount(cb) {
 }
 
 export function notifyLocalNameChanged() {
-  onLocalNameChanged();
+  refreshLocalTint();
   sendNet({ type: 'name', name: state.localPlayerName });
 }

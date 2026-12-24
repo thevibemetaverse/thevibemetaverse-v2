@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { gltfLoader } from './loader.js';
 import { state } from './state.js';
-import { emit } from './bus.js';
+import { emit, on } from './bus.js';
 import { burst } from './fx.js';
 import { Avatar } from './avatar-rig.js';
 import { createVibeling, tintVibeling } from './avatar-vibeling.js';
@@ -11,14 +11,13 @@ import { AVATAR_ANIM_OVERRIDES, PLAYER_TARGET_HEIGHT } from './constants.js';
 
 /**
  * Turns an avatar URL into an animated Avatar, and owns the local player's one.
+ * An empty URL is the Vibeling: no file, there from the first frame.
  * Remote players go through the same functions from multiplayer.js.
  */
 
 export const BUNDLED_METAVERSE_EXPLORER = 'assets/models/metaverse-explorer.glb';
 export const BUNDLED_ROBOT = 'assets/models/animated_humanoid_robot.glb';
 export const BUNDLED_HARE = 'assets/models/hare_animated.glb';
-/** Not a file: shaped like one so it travels through avatar_url and the server's validator. */
-export const VIBELING = 'assets/models/vibeling.glb';
 
 /**
  * @typedef {Object} AvatarTemplate
@@ -110,20 +109,20 @@ function padBounds(/** @type {THREE.Object3D} */ model) {
   });
 }
 
-/** Instant stand-in, coloured from the name. */
-export function createPlaceholderAvatar(/** @type {string} */ name) {
-  const model = createVibeling(name);
+/** The Vibeling, ready at once. @param {string} seed - whoever has the same seed gets the same colour */
+export function createPlaceholderAvatar(seed) {
+  const model = createVibeling(seed);
   padBounds(model);
   return new Avatar(model);
 }
 
 /**
  * Independent, animated copy of an avatar. Geometry and materials stay shared.
- * @param {string} path
- * @param {string} name
+ * @param {string} path - '' for the Vibeling
+ * @param {string} seed - Vibeling colour
  */
-export async function loadAvatar(path, name) {
-  if (path === VIBELING) return createPlaceholderAvatar(name);
+export async function loadAvatar(path, seed) {
+  if (!path) return createPlaceholderAvatar(seed);
   const { scene, scale, offset, clips } = await loadTemplate(path);
   const model = cloneSkinned(scene);
   model.scale.multiplyScalar(scale);
@@ -135,7 +134,7 @@ export async function loadAvatar(path, name) {
 
 const AVATAR_KEY = 'vibe:avatar';
 
-/** Current avatar_url, or '' for the default explorer. */
+/** Current avatar_url, or '' for the Vibeling. */
 export function localAvatarUrl() {
   return new URLSearchParams(window.location.search).get('avatar_url') || '';
 }
@@ -159,6 +158,9 @@ function restoreAvatarChoice() {
   }
 }
 
+/** Others see the colour of our public id; until the server tells us ours, use the name. */
+const localSeed = () => state.wallet.pid || state.localPlayerName;
+
 function setLocalAvatar(/** @type {Avatar} */ avatar) {
   const player = /** @type {THREE.Group} */ (state.player);
   const previous = state.avatar;
@@ -175,8 +177,8 @@ function setLocalAvatar(/** @type {Avatar} */ avatar) {
 /** @param {string} path @param {boolean} celebrate - sparkle when the player chose it */
 async function swapLocalAvatar(path, celebrate) {
   try {
-    const avatar = await loadAvatar(path, state.localPlayerName);
-    if ((localAvatarUrl() || BUNDLED_METAVERSE_EXPLORER) !== path) return; // picked another meanwhile
+    const avatar = await loadAvatar(path, localSeed());
+    if (localAvatarUrl() !== path) return; // picked another meanwhile
     setLocalAvatar(avatar);
     avatar.kick(3);
     if (!celebrate || !state.player) return;
@@ -189,16 +191,22 @@ async function swapLocalAvatar(path, celebrate) {
 
 export function loadPlayerModel() {
   restoreAvatarChoice();
-  setLocalAvatar(createPlaceholderAvatar(state.localPlayerName));
-  swapLocalAvatar(localAvatarUrl() || BUNDLED_METAVERSE_EXPLORER, false);
+  setLocalAvatar(createPlaceholderAvatar(localSeed()));
+  if (localAvatarUrl()) swapLocalAvatar(localAvatarUrl(), false);
+  on('wallet', refreshLocalTint);
 }
 
-/** Re-tint the local Vibeling after a rename. */
-export function onLocalNameChanged() {
-  if (state.playerModel) tintVibeling(state.playerModel, state.localPlayerName);
+let tintedFor = '';
+
+/** Give the local Vibeling its final colour once the name or public id is known. */
+export function refreshLocalTint() {
+  const seed = localSeed();
+  if (!state.playerModel || seed === tintedFor) return;
+  tintedFor = seed;
+  tintVibeling(state.playerModel, seed);
 }
 
-/** @param {string | null} urlOrNull - null for the default explorer */
+/** @param {string | null} urlOrNull - null for the Vibeling */
 export function setPlayerAvatarUrl(urlOrNull) {
   writeAvatarUrl(urlOrNull ?? '');
   try {
@@ -206,6 +214,6 @@ export function setPlayerAvatarUrl(urlOrNull) {
   } catch {
     /* storage blocked */
   }
-  swapLocalAvatar(urlOrNull || BUNDLED_METAVERSE_EXPLORER, true);
+  swapLocalAvatar(urlOrNull ?? '', true);
   emit('local:avatar', urlOrNull ?? '');
 }

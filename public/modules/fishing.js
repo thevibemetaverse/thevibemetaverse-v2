@@ -187,8 +187,9 @@ function act() {
 }
 
 function label() {
+  if (phase === 'idle') return 'Cast a line';
   if (phase === 'bite') return 'Hook it';
-  return phase === 'waiting' ? 'Reel in' : 'Cast a line';
+  return phase === 'waiting' ? 'Reel in' : ''; // no prompt, but E still belongs to the rod
 }
 
 function updateCasting() {
@@ -338,11 +339,12 @@ function setupHero() {
     const viewH = 2 * depth * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     const viewW = viewH * cam.aspect;
     const { radius, center } = /** @type {THREE.Sphere} */ (hero.geometry.boundingSphere);
-    const size = (Math.min(viewW * 0.36, viewH * 0.21) / radius) * heroPose.scale;
+    const short = window.innerHeight < 700; // the card takes up more of a short window
+    const size = (Math.min(viewW * 0.36, viewH * (short ? 0.15 : 0.21)) / radius) * heroPose.scale;
     hero.rotation.set(0.12 + Math.sin(time * 1.1) * 0.06, -0.55 + Math.sin(time * 0.8) * 0.5, Math.sin(time * 1.4) * 0.05);
     hero.scale.setScalar(size);
     v.copy(center).multiply(hero.scale).applyEuler(hero.rotation);
-    hero.position.set(-v.x, viewH * 0.17 - v.y + Math.sin(time * 1.7) * 0.12, -depth);
+    hero.position.set(-v.x, viewH * (short ? 0.23 : 0.17) - v.y + Math.sin(time * 1.7) * 0.12, -depth);
     hero.updateMatrix();
     hero.matrixWorld.multiplyMatrices(cam.matrixWorld, hero.matrix);
   };
@@ -593,7 +595,7 @@ export function initFishing() {
     radius: 10,
     label,
     onInteract: act,
-    enabled: () => (phase === 'idle' ? canCast : phase === 'waiting' || phase === 'bite'),
+    enabled: () => phase !== 'idle' || canCast,
   });
   onKey('KeyE', () => {
     if (phase === 'card' && clock > 0.5) cast();
