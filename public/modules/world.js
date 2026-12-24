@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Tree } from '@dgreenheck/ez-tree';
 import { state } from './state.js';
 import { seededRandom } from './utils.js';
 import {
@@ -196,7 +195,9 @@ function applyPreset(tree, preset) {
  * merge geometry in batches via requestIdleCallback so the main thread
  * stays responsive during load.
  */
-function createTrees() {
+async function createTrees() {
+  // 4 MB of bark/leaf textures: fetch it after the world is already on screen.
+  const { Tree } = await import('@dgreenheck/ez-tree');
   const rand = seededRandom(123);
 
   // --- 1. Compute positions (fast) ---

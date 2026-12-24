@@ -11,6 +11,16 @@ const FONT = 'bold 32px Courier New, monospace';
 const SPRITE_SCALE_X = 8;
 const SPRITE_SCALE_Y = 1.25;
 const NAME_BROADCAST_DEBOUNCE_MS = 300;
+const NAME_KEY = 'vibe:name';
+const NAME_A = ['Cosmic', 'Lunar', 'Neon', 'Velvet', 'Turbo', 'Mellow', 'Astral', 'Golden', 'Pixel', 'Stormy', 'Lucky', 'Electric'];
+const NAME_B = ['Otter', 'Comet', 'Fox', 'Waffle', 'Heron', 'Nomad', 'Koi', 'Yeti', 'Falcon', 'Mango', 'Moth', 'Wizard'];
+
+/** First-time visitors get a fun default instead of all being called the same thing. */
+function randomName() {
+  const pick = (/** @type {string[]} */ a) => a[Math.floor(Math.random() * a.length)];
+  return `${pick(NAME_A)} ${pick(NAME_B)}`;
+}
+
 const PAD_X = 24;
 const PAD_Y = 8;
 const RADIUS = 16;
@@ -182,6 +192,15 @@ export function initNametag({ onNameChanged }) {
   );
   if (!input) return;
 
+  const params = new URLSearchParams(window.location.search);
+  let saved = '';
+  try {
+    saved = localStorage.getItem(NAME_KEY) ?? '';
+  } catch {
+    /* storage blocked */
+  }
+  // A name handed over by another game's portal wins over the remembered one.
+  state.localPlayerName = (params.get('username') || saved || randomName()).slice(0, 20);
   input.value = state.localPlayerName;
 
   // Create local player nametag
@@ -203,6 +222,11 @@ export function initNametag({ onNameChanged }) {
     // Debounce the network broadcast
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(NAME_KEY, name);
+      } catch {
+        /* storage blocked */
+      }
       onNameChanged();
     }, NAME_BROADCAST_DEBOUNCE_MS);
   });

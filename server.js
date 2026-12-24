@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import compression from 'compression';
 import express from 'express';
 import { createServer } from 'http';
 import { existsSync } from 'fs';
@@ -6,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { PORTALS_PRODUCTION_ORIGIN } from './vendor/portals/sdk/network.js';
 import { attachMultiplayerWebSocket } from './server/multiplayer-ws.js';
+import { flushAllStores } from './server/store.js';
 
 /** Ensure the static portal hub (network index) is listed so the metaverse is not the only destination. */
 function mergePortalHub(entries, portalsOrigin) {
@@ -41,7 +43,9 @@ const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
+app.disable('x-powered-by');
+app.use(compression());
+app.use(express.json({ limit: '16kb' }));
 
 // Before express.static so this is never shadowed by public/portals.json
 app.get('/portals.json', async (req, res) => {
@@ -68,8 +72,10 @@ app.get('/portals.json', async (req, res) => {
   }
 });
 
+// Vendored libs and models are never edited in place — let browsers keep them.
+app.use('/vendor', express.static(join(__dirname, 'public', 'vendor'), { maxAge: '30d' }));
+app.use('/assets', express.static(join(__dirname, 'assets'), { maxAge: '7d' }));
 app.use(express.static(join(__dirname, 'public')));
-app.use('/assets', express.static(join(__dirname, 'assets')));
 // Portal mesh: always served from vendor/ (separate portals repo is not bundled on deploy).
 // If you clone the portals repo beside this app (../portals), that copy wins locally for iteration.
 const siblingPortals = join(__dirname, '..', 'portals');
@@ -84,3 +90,11 @@ attachMultiplayerWebSocket(server);
 server.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
+// Deploys send SIGTERM; make sure builds, wallets and records hit the disk first.
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    flushAllStores();
+    process.exit(0);
+  });
+}

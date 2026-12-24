@@ -4,7 +4,7 @@ import { state } from './state.js';
 const BLADE_WIDTH = 0.12;
 const BLADE_HEIGHT = 1;
 const BLADE_JOINTS = 5;
-const INSTANCES_PER_PATCH = 50000;
+const INSTANCES_PER_PATCH = new URLSearchParams(location.search).get('quality') === 'low' ? 3000 : 50000;
 const PATCH_SIZE = 100;
 // Grid of patches: 4×4 covers ±200 units (fog hides anything further)
 const GRID_CELLS = 4;

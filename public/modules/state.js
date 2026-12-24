@@ -22,8 +22,12 @@ import {
 /**
  * @typedef {Object} RemotePlayerRecord
  * @property {string} id
+ * @property {string} pid - persistent public id (stable across visits)
  * @property {string} avatarUrl
  * @property {string} name
+ * @property {number} level
+ * @property {number} flags - MOVE_FLAGS bitmask from net.js
+ * @property {Record<string, any>} info - raw join info (feature-added fields such as `cosmetics`)
  * @property {import('three').Group} group
  * @property {import('three').Object3D | null} modelRoot
  * @property {import('three').AnimationMixer | null} animationMixer
@@ -80,6 +84,13 @@ import {
  * @property {Map<string, number>} itemViewCounts - Per-item global view counts synced from server
  *
  * @property {string | null} localPlayerId - Assigned by multiplayer welcome (UUID).
+ * @property {'low' | 'medium' | 'high'} quality - fixed per session, set by quality.js
+ * @property {THREE.Vector3} playerVel - local player velocity; set .y to launch (see launchPlayer in player.js)
+ * @property {boolean} grounded - local player is standing on something
+ * @property {number} moveFlags - local MOVE_FLAGS bitmask, sent with every state update
+ * @property {{ pid: string, dust: number, xp: number, level: number }} wallet - server-owned
+ * @property {number} pingMs
+ *
  * @property {boolean} localPlayerMoving - Updated each frame from movement input (for network).
  * @property {string} localPlayerName - Display name above head (trimmed from name input; initial default from constants).
  *
@@ -133,6 +144,13 @@ export const state = {
   meatSold: false,
   meatBuyer: '',
   itemViewCounts: new Map(),
+
+  quality: 'medium',
+  playerVel: new THREE.Vector3(),
+  grounded: true,
+  moveFlags: 0,
+  wallet: { pid: '', dust: 0, xp: 0, level: 1 },
+  pingMs: 0,
 
   localPlayerId: null,
   localPlayerMoving: false,

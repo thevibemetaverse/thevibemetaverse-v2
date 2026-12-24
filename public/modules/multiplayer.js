@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { gltfLoader } from './loader.js';
 import { state } from './state.js';
+import { emit, on } from './bus.js';
+import { connectNet, onNet, sendNet } from './net.js';
 import {
   MULTIPLAYER_SEND_INTERVAL_MS,
   MULTIPLAYER_REMOTE_LERP,
@@ -9,286 +10,203 @@ import {
 } from './constants.js';
 import {
   BUNDLED_METAVERSE_EXPLORER,
-  buildPlayerVisualFromGltf,
   disposePlayerVisualResources,
+  loadAvatarInstance,
   setMovingAnimationForContext,
 } from './character.js';
 import { createNametagSprite, updateNametagText } from './nametag.js';
 
-/** @type {WebSocket | null} */
-let ws = null;
+/**
+ * Player presence: sends the local player's movement, mirrors everyone else's.
+ * Emits `remote:add` / `remote:remove` / `remote:model` so features can attach
+ * things (cosmetics, chat bubbles) to other players without touching this file.
+ */
+
+/** Unchanged positions are re-sent this often so late packets can't leave anyone stranded. */
+const IDLE_RESEND_MS = 2_000;
+/** Remotes that jump further than this in one update teleported; don't slide them across the map. */
+const TELEPORT_DIST = 60;
 
 /** @type {Array<(itemId: string, count: number) => void>} */
 const onItemViewCountCallbacks = [];
 let lastSendAt = 0;
-/** @type {ReturnType<typeof setInterval> | null} */
-let pingInterval = null;
-/** @type {ReturnType<typeof setTimeout> | null} */
-let reconnectTimer = null;
+let lastSent = '';
 
-function wsUrl() {
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${location.host}/ws`;
+function localAvatarUrl() {
+  return new URLSearchParams(window.location.search).get('avatar_url') || '';
 }
 
-function getLocalAvatarUrlForNetwork() {
-  const u = new URLSearchParams(window.location.search).get('avatar_url');
-  return u || '';
-}
-
-function resolveAvatarModelPath(avatarUrl) {
-  if (!avatarUrl) return BUNDLED_METAVERSE_EXPLORER;
-  return avatarUrl;
-}
-
-function disposeRemoteById(id) {
+function removeRemote(id) {
   const r = state.remotePlayers.get(id);
   if (!r) return;
-  if (r.animationMixer) r.animationMixer.stopAllAction();
-  if (r.modelRoot) {
-    r.group.remove(r.modelRoot);
-    disposePlayerVisualResources(r.modelRoot);
-  }
+  emit('remote:remove', r);
+  detachModel(r);
   if (r.nametagSprite) {
     r.nametagSprite.material.map?.dispose();
     r.nametagSprite.material.dispose();
   }
-  if (state.scene) state.scene.remove(r.group);
+  state.scene?.remove(r.group);
   state.remotePlayers.delete(id);
 }
 
-function clearAllRemotes() {
-  for (const id of [...state.remotePlayers.keys()]) {
-    disposeRemoteById(id);
+function detachModel(r) {
+  r.animationMixer?.stopAllAction();
+  if (r.modelRoot) {
+    r.group.remove(r.modelRoot);
+    disposePlayerVisualResources(r.modelRoot);
+  }
+  r.modelRoot = null;
+  r.animationMixer = null;
+  r.idleAnimAction = null;
+  r.runAnimAction = null;
+  r.lastMovingState = null;
+}
+
+/** @param {import('./state.js').RemotePlayerRecord} r */
+async function loadModel(r) {
+  const url = r.avatarUrl;
+  try {
+    const v = await loadAvatarInstance(url || BUNDLED_METAVERSE_EXPLORER);
+    // They may have left or switched avatars while this loaded.
+    if (state.remotePlayers.get(r.id) !== r || r.avatarUrl !== url) {
+      disposePlayerVisualResources(v.modelRoot);
+      return;
+    }
+    detachModel(r);
+    r.group.add(v.modelRoot);
+    Object.assign(r, v);
+    emit('remote:model', r);
+  } catch (err) {
+    console.error('Remote avatar load failed:', r.id, err);
   }
 }
 
-function ensureRemotePlayer(id, avatarUrl, name) {
-  const resolvedName =
-    typeof name === 'string' ? name : DEFAULT_PLAYER_NAME;
-  if (id === state.localPlayerId) return;
-  const existing = state.remotePlayers.get(id);
-  if (existing) {
-    if (existing.avatarUrl === avatarUrl) return;
-    disposeRemoteById(id);
-  }
-
+function addRemote(info) {
+  if (!info?.id || info.id === state.localPlayerId || state.remotePlayers.has(info.id)) return;
+  const name = typeof info.name === 'string' && info.name ? info.name : DEFAULT_PLAYER_NAME;
   const group = new THREE.Group();
-  group.position.set(0, 0, PLAYER_SPAWN_Z);
+  group.position.set(info.x ?? 0, info.y ?? 0, info.z ?? PLAYER_SPAWN_Z);
+  group.rotation.y = info.ry ?? 0;
   state.scene.add(group);
 
-  const nametagSprite = createNametagSprite(resolvedName);
+  const nametagSprite = createNametagSprite(name);
   group.add(nametagSprite);
 
+  /** @type {import('./state.js').RemotePlayerRecord} */
   const record = {
-    id,
-    avatarUrl,
-    name: resolvedName,
+    id: info.id,
+    pid: info.pid ?? '',
+    avatarUrl: typeof info.avatarUrl === 'string' ? info.avatarUrl : '',
+    name,
+    level: info.level ?? 1,
+    flags: info.flags ?? 0,
+    info,
     group,
     modelRoot: null,
     animationMixer: null,
     idleAnimAction: null,
     runAnimAction: null,
-    lastMovingState: /** @type {boolean | null} */ (null),
-    targetPosition: new THREE.Vector3(0, 0, PLAYER_SPAWN_Z),
-    targetRotY: 0,
+    lastMovingState: null,
+    targetPosition: group.position.clone(),
+    targetRotY: group.rotation.y,
     moving: false,
     nametagSprite,
   };
-  state.remotePlayers.set(id, record);
-
-  const path = resolveAvatarModelPath(avatarUrl);
-  gltfLoader.load(
-    path,
-    (gltf) => {
-      const current = state.remotePlayers.get(id);
-      if (!current || current.avatarUrl !== avatarUrl) return;
-      if (current.modelRoot) return;
-      const v = buildPlayerVisualFromGltf(current.group, gltf, path);
-      current.modelRoot = v.modelRoot;
-      current.animationMixer = v.animationMixer;
-      current.idleAnimAction = v.idleAnimAction;
-      current.runAnimAction = v.runAnimAction;
-      current.lastMovingState = v.lastMovingState;
-    },
-    undefined,
-    (err) => console.error('Remote avatar load failed:', id, err)
-  );
+  state.remotePlayers.set(info.id, record);
+  loadModel(record);
+  emit('remote:add', record);
 }
 
-function handleMessage(raw) {
-  let msg;
-  try {
-    msg = JSON.parse(raw);
-  } catch {
-    return;
-  }
-  if (!msg?.type) return;
+function clearRemotes() {
+  for (const id of [...state.remotePlayers.keys()]) removeRemote(id);
+}
 
-  switch (msg.type) {
-    case 'welcome': {
-      clearAllRemotes();
-      state.localPlayerId = msg.id;
-      const list = Array.isArray(msg.players) ? msg.players : [];
-      for (const p of list) {
-        if (p?.id && typeof p.avatarUrl === 'string') {
-          ensureRemotePlayer(
-            p.id,
-            p.avatarUrl,
-            typeof p.name === 'string' ? p.name : DEFAULT_PLAYER_NAME
-          );
-        }
+function subscribe() {
+  onNet('welcome', (msg) => {
+    clearRemotes();
+    for (const p of msg.players ?? []) addRemote(p);
+    for (const [itemId, count] of Object.entries(msg.itemViewCounts ?? {})) {
+      state.itemViewCounts.set(itemId, count);
+      onItemViewCountCallbacks.forEach((cb) => cb(itemId, count));
+    }
+    lastSent = '';
+  });
+  onNet('player_joined', addRemote);
+  onNet('player_left', (msg) => removeRemote(msg.id));
+
+  onNet('snap', (msg) => {
+    for (const [id, x, y, z, ry, moving, flags] of msg.p) {
+      const r = state.remotePlayers.get(id);
+      if (!r) continue;
+      r.targetPosition.set(x, y, z);
+      r.targetRotY = ry;
+      r.moving = moving === 1;
+      r.flags = flags;
+      if (r.group.position.distanceTo(r.targetPosition) > TELEPORT_DIST) {
+        r.group.position.copy(r.targetPosition);
       }
-      if (msg.itemViewCounts && typeof msg.itemViewCounts === 'object') {
-        for (const [itemId, count] of Object.entries(msg.itemViewCounts)) {
-          state.itemViewCounts.set(itemId, /** @type {number} */ (count));
-        }
-        onItemViewCountCallbacks.forEach((cb) => {
-          for (const [itemId, count] of state.itemViewCounts) cb(itemId, count);
-        });
-      }
-      break;
     }
-    case 'player_joined': {
-      if (msg.id && msg.id !== state.localPlayerId) {
-        ensureRemotePlayer(
-          msg.id,
-          typeof msg.avatarUrl === 'string' ? msg.avatarUrl : '',
-          typeof msg.name === 'string' ? msg.name : DEFAULT_PLAYER_NAME
-        );
-      }
-      break;
-    }
-    case 'player_left': {
-      if (msg.id) disposeRemoteById(msg.id);
-      break;
-    }
-    case 'player_state': {
-      if (!msg.id || msg.id === state.localPlayerId) break;
-      let r = state.remotePlayers.get(msg.id);
-      if (!r) {
-        ensureRemotePlayer(msg.id, '');
-        r = state.remotePlayers.get(msg.id);
-      }
-      if (!r) break;
-      r.targetPosition.set(
-        Number(msg.x) || 0,
-        Number(msg.y) || 0,
-        Number(msg.z) || 0
-      );
-      r.targetRotY = Number(msg.ry) || 0;
-      r.moving = Boolean(msg.moving);
-      break;
-    }
-    case 'player_avatar': {
-      if (!msg.id || msg.id === state.localPlayerId) break;
-      const existingName =
-        state.remotePlayers.get(msg.id)?.name ?? DEFAULT_PLAYER_NAME;
-      disposeRemoteById(msg.id);
-      ensureRemotePlayer(
-        msg.id,
-        typeof msg.avatarUrl === 'string' ? msg.avatarUrl : '',
-        existingName
-      );
-      break;
-    }
-    case 'player_name': {
-      if (!msg.id || msg.id === state.localPlayerId) break;
-      const r = state.remotePlayers.get(msg.id);
-      if (r) {
-        r.name =
-          typeof msg.name === 'string' ? msg.name : DEFAULT_PLAYER_NAME;
-        if (r.nametagSprite) updateNametagText(r.nametagSprite, r.name);
-      }
-      break;
-    }
-    case 'item_view_count': {
-      if (typeof msg.itemId === 'string' && typeof msg.count === 'number') {
-        state.itemViewCounts.set(msg.itemId, msg.count);
-        onItemViewCountCallbacks.forEach((cb) => cb(msg.itemId, msg.count));
-      }
-      break;
-    }
-    default:
-      break;
-  }
+  });
+
+  onNet('player_avatar', (msg) => {
+    const r = state.remotePlayers.get(msg.id);
+    if (!r) return;
+    r.avatarUrl = typeof msg.avatarUrl === 'string' ? msg.avatarUrl : '';
+    loadModel(r);
+  });
+
+  onNet('player_name', (msg) => {
+    const r = state.remotePlayers.get(msg.id);
+    if (!r) return;
+    r.name = msg.name || DEFAULT_PLAYER_NAME;
+    if (r.nametagSprite) updateNametagText(r.nametagSprite, r.name);
+    emit('remote:name', r);
+  });
+
+  onNet('player_level', (msg) => {
+    const r = state.remotePlayers.get(msg.id);
+    if (r) r.level = msg.level;
+  });
+
+  onNet('item_view_count', (msg) => {
+    state.itemViewCounts.set(msg.itemId, msg.count);
+    onItemViewCountCallbacks.forEach((cb) => cb(msg.itemId, msg.count));
+  });
+
+  on('net:close', clearRemotes);
 }
 
 function sendState() {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
   if (!state.localPlayerId || !state.player) return;
   const now = performance.now();
   if (now - lastSendAt < MULTIPLAYER_SEND_INTERVAL_MS) return;
-  lastSendAt = now;
   const p = state.player.position;
-  ws.send(
-    JSON.stringify({
-      type: 'state',
-      x: p.x,
-      y: p.y,
-      z: p.z,
-      ry: state.player.rotation.y,
-      moving: state.localPlayerMoving,
-    })
-  );
-}
-
-function scheduleReconnect() {
-  if (reconnectTimer) return;
-  reconnectTimer = setTimeout(() => {
-    reconnectTimer = null;
-    connect();
-  }, 3000);
-}
-
-function connect() {
-  if (reconnectTimer) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
-  }
-
-  try {
-    ws = new WebSocket(wsUrl());
-  } catch (e) {
-    console.warn('WebSocket failed', e);
-    scheduleReconnect();
-    return;
-  }
-
-  ws.onopen = () => {
-    ws.send(
-      JSON.stringify({
-        type: 'hello',
-        avatarUrl: getLocalAvatarUrlForNetwork(),
-        name: state.localPlayerName,
-      })
-    );
-    if (pingInterval) clearInterval(pingInterval);
-    pingInterval = setInterval(() => {
-      if (ws?.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'ping' }));
-      }
-    }, 25_000);
+  const msg = {
+    type: 'state',
+    x: +p.x.toFixed(2),
+    y: +p.y.toFixed(2),
+    z: +p.z.toFixed(2),
+    ry: +state.player.rotation.y.toFixed(2),
+    moving: state.localPlayerMoving,
+    flags: state.moveFlags,
   };
-
-  ws.onmessage = (ev) => handleMessage(/** @type {string} */ (ev.data));
-
-  ws.onclose = () => {
-    if (pingInterval) {
-      clearInterval(pingInterval);
-      pingInterval = null;
-    }
-    ws = null;
-    state.localPlayerId = null;
-    clearAllRemotes();
-    scheduleReconnect();
-  };
-
-  ws.onerror = () => {};
+  const key = `${msg.x},${msg.y},${msg.z},${msg.ry},${msg.moving},${msg.flags}`;
+  if (key === lastSent && now - lastSendAt < IDLE_RESEND_MS) return;
+  if (sendNet(msg)) {
+    lastSendAt = now;
+    lastSent = key;
+  }
 }
 
 export function initMultiplayer() {
-  connect();
+  subscribe();
+  connectNet(() => ({ avatarUrl: localAvatarUrl(), name: state.localPlayerName }));
+}
+
+/** Shortest-path angle interpolation. */
+function lerpAngle(a, b, k) {
+  const d = THREE.MathUtils.euclideanModulo(b - a + Math.PI, Math.PI * 2) - Math.PI;
+  return a + d * k;
 }
 
 export function updateMultiplayer(delta) {
@@ -297,30 +215,18 @@ export function updateMultiplayer(delta) {
   const k = 1 - Math.exp(-MULTIPLAYER_REMOTE_LERP * delta);
   for (const r of state.remotePlayers.values()) {
     r.group.position.lerp(r.targetPosition, k);
-    r.group.rotation.y = THREE.MathUtils.lerp(
-      r.group.rotation.y,
-      r.targetRotY,
-      k
-    );
-
-    const ctx = {
-      animationMixer: r.animationMixer,
-      idleAnimAction: r.idleAnimAction,
-      runAnimAction: r.runAnimAction,
-      playerModel: r.modelRoot,
-      lastMovingState: r.lastMovingState,
-    };
-    setMovingAnimationForContext(ctx, r.moving);
-    r.lastMovingState = ctx.lastMovingState;
-    if (r.animationMixer) r.animationMixer.update(delta);
+    r.group.rotation.y = lerpAngle(r.group.rotation.y, r.targetRotY, k);
+    if (!r.animationMixer) continue;
+    // The record has every field the animation context needs (playerModel aliased below).
+    r.playerModel = r.modelRoot;
+    setMovingAnimationForContext(r, r.moving);
+    r.animationMixer.update(delta);
   }
 }
 
 /** @param {string} itemId */
 export function sendItemViewed(itemId) {
-  if (ws?.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: 'item_viewed', itemId }));
-  }
+  sendNet({ type: 'item_viewed', itemId });
 }
 
 /** Register a callback fired when any item's view count changes. */
@@ -329,14 +235,9 @@ export function onItemViewCount(cb) {
 }
 
 export function notifyLocalAvatarChanged() {
-  const url = getLocalAvatarUrlForNetwork();
-  if (ws?.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: 'avatar', avatarUrl: url }));
-  }
+  sendNet({ type: 'avatar', avatarUrl: localAvatarUrl() });
 }
 
 export function notifyLocalNameChanged() {
-  if (ws?.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: 'name', name: state.localPlayerName }));
-  }
+  sendNet({ type: 'name', name: state.localPlayerName });
 }

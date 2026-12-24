@@ -1,0 +1,48 @@
+// @ts-check
+import * as THREE from 'three';
+import { DAY_LENGTH_MS } from './constants.js';
+import { serverNow } from './net.js';
+
+/**
+ * Shared time of day, derived from the server clock so everyone sees the same sky.
+ * Read-only for everyone except updateEnv().
+ *
+ * phase: 0 sunrise · 0.25 noon · 0.5 sunset · 0.75 midnight (nights are shortened)
+ */
+export const env = {
+  phase: 0.15,
+  /** 0 in full daylight, 1 in deep night. */
+  night: 0,
+  /** Peaks at 1 around sunrise and sunset. */
+  golden: 0,
+  /** Unit vector toward the sun (below the horizon at night). */
+  sunDir: new THREE.Vector3(0.5, 0.7, 0.3).normalize(),
+  /** Unit vector toward the moon. */
+  moonDir: new THREE.Vector3(0, -1, 0),
+  /** Seconds, wrapped at 1000 so it stays precise as a GLSL float. */
+  shaderTime: 0,
+};
+
+/** Fraction of the cycle that is daytime. */
+const DAY_SHARE = 0.64;
+const debugPhase = Number.parseFloat(new URLSearchParams(location.search).get('time') ?? '');
+
+/** Call once per frame before anything that reads `env`. */
+export function updateEnv() {
+  const t = serverNow();
+  const raw = Number.isFinite(debugPhase) ? debugPhase : (t % DAY_LENGTH_MS) / DAY_LENGTH_MS;
+  // ?time= pins the phase directly; the live cycle stretches day and compresses night.
+  env.phase = Number.isFinite(debugPhase)
+    ? debugPhase % 1
+    : raw < DAY_SHARE
+      ? (raw / DAY_SHARE) * 0.5
+      : 0.5 + ((raw - DAY_SHARE) / (1 - DAY_SHARE)) * 0.5;
+
+  const a = env.phase * Math.PI * 2;
+  env.sunDir.set(Math.cos(a) * 0.85, Math.sin(a), 0.42).normalize();
+  env.moonDir.set(-Math.cos(a) * 0.85, -Math.sin(a), 0.3).normalize();
+  const h = env.sunDir.y;
+  env.night = 1 - THREE.MathUtils.smoothstep(h, -0.22, 0.12);
+  env.golden = Math.exp(-((h / 0.2) ** 2));
+  env.shaderTime = (performance.now() / 1000) % 1000;
+}

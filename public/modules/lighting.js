@@ -49,3 +49,6 @@ export function setupLighting() {
   state.scene.environment = envMap;
   pmremGenerator.dispose();
 }
+
+/** Per-frame light + fog updates from the shared time of day. */
+export function updateLighting() {}

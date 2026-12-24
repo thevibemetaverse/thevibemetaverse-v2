@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import { state } from './state.js';
 import { FOG_DENSITY, MAX_DELTA } from './constants.js';
 import { createRenderer, onResize } from './renderer.js';
+import { initQuality, updateQuality } from './quality.js';
+import { on } from './bus.js';
+import { updateEnv } from './env.js';
 import { createCamera, updateCamera } from './camera.js';
 import { createWorld, updateTrees } from './world.js';
-import { setupLighting } from './lighting.js';
+import { setupLighting, updateLighting } from './lighting.js';
+import { initPostFx, renderFrame } from './postfx.js';
 import { createPlayer, updatePlayer } from './player.js';
 import { loadPlayerModel } from './character.js';
 import { initAvatarPicker } from './avatar-picker.js';
@@ -22,14 +26,76 @@ import { initMultiplayer, updateMultiplayer, notifyLocalNameChanged } from './mu
 import { initNametag, setLocalNametagVisible } from './nametag.js';
 import { beginInputFrame } from './input.js';
 import { initWebXR, syncXrControllersToWorldAnchor } from './webxr.js';
+import { initUi } from './ui.js';
+import { initInteract, updateInteract } from './interact.js';
+import { initFx, updateFx } from './fx.js';
+import { initWater, updateWater } from './water.js';
+import { initCritters, updateCritters } from './critters.js';
+import { initPlaza, updatePlaza } from './plaza.js';
+import { initSkyIslands, updateSkyIslands } from './sky-islands.js';
+import { initRace, updateRace } from './race.js';
+import { initPlots, updatePlots } from './plots.js';
+import { initSocial, updateSocial } from './social.js';
+import { initLanterns, updateLanterns } from './lanterns.js';
+import { initPhotoMode, updatePhotoMode } from './photo-mode.js';
+import { initCosmetics, updateCosmetics } from './cosmetics.js';
+import { initProgress, updateProgress } from './progress.js';
+import { initWhale, updateWhale } from './whale.js';
+import { initWorldEvents, updateWorldEvents } from './world-events.js';
+import { initAudio, updateAudio } from './audio.js';
+import { initPulse, updatePulse } from './pulse.js';
+import { initFishing, updateFishing } from './fishing.js';
+import { initEmotes, updateEmotes } from './emotes.js';
+
+/**
+ * One broken feature must never cost someone the whole world: a feature that
+ * throws is logged and switched off, everything else keeps running.
+ * @type {Set<string>}
+ */
+const disabled = new Set();
+
+function guard(name, fn, arg) {
+  if (disabled.has(name)) return;
+  try {
+    fn(arg);
+  } catch (err) {
+    disabled.add(name);
+    console.error(`[game] ${name} failed and was disabled:`, err);
+  }
+}
+
+/** Self-contained features: [name, init, update]. Order = init order and update order. */
+const FEATURES = [
+  ['water', initWater, updateWater],
+  ['plaza', initPlaza, updatePlaza],
+  ['sky-islands', initSkyIslands, updateSkyIslands],
+  ['whale', initWhale, updateWhale],
+  ['pulse', initPulse, updatePulse],
+  ['plots', initPlots, updatePlots],
+  ['fishing', initFishing, updateFishing],
+  ['race', initRace, updateRace],
+  ['world-events', initWorldEvents, updateWorldEvents],
+  ['critters', initCritters, updateCritters],
+  ['progress', initProgress, updateProgress],
+  ['cosmetics', initCosmetics, updateCosmetics],
+  ['emotes', initEmotes, updateEmotes],
+  ['social', initSocial, updateSocial],
+  ['lanterns', initLanterns, updateLanterns],
+  ['photo-mode', initPhotoMode, updatePhotoMode],
+  ['audio', initAudio, updateAudio],
+];
 
 export function init() {
-  // Populate DOM refs
   state.dom.errorToast = document.getElementById('error-toast');
+  // Console / screenshot-tool handle (tools/shot.mjs).
+  window.__vibe = { state, THREE };
 
   createRenderer();
+  initQuality();
+  initUi();
+  initInteract();
+  updateEnv();
 
-  // Scene
   state.scene = new THREE.Scene();
   state.scene.fog = new THREE.FogExp2(0xCCE8FF, FOG_DENSITY);
 
@@ -38,6 +104,7 @@ export function init() {
   initClouds();
   initGrass();
   setupLighting();
+  initFx();
   createPlayer();
 
   setupPlayerControls();
@@ -48,13 +115,17 @@ export function init() {
   initPortals(state.scene, state.player);
   initModels();
   initChestMenu();
+  for (const [name, initFeature] of FEATURES) guard(name, initFeature);
+  initPostFx();
   initSettings();
   initDevTools();
   initPortalEditor();
+  // Last: every onNet() subscription must exist before `welcome` arrives.
   initMultiplayer();
   initWebXR();
 
   window.addEventListener('resize', onResize);
+  on('resize', onResize);
   state.renderer.setAnimationLoop(animate);
 }
 
@@ -64,18 +135,26 @@ export function init() {
  */
 function animate(_time, frame) {
   beginInputFrame(frame);
-  const delta = Math.min(state.clock.getDelta(), MAX_DELTA);
+  const rawDelta = state.clock.getDelta();
+  const delta = Math.min(rawDelta, MAX_DELTA);
+  updateQuality(rawDelta);
+  updateEnv();
   updatePlayer(delta);
   updateMultiplayer(delta);
   updateGrass();
   updateTrees();
   updateClouds(delta);
   updatePortals();
-  updateCamera();
+  for (const [name, , updateFeature] of FEATURES) guard(name, updateFeature, delta);
+  updateInteract();
+  updateFx(delta);
+  // Camera last, so it follows wherever riding / launching left the player.
+  updateCamera(delta);
+  updateLighting();
   if (state.animationMixer) state.animationMixer.update(delta);
   updateSettings();
   updateLocalAvatarForVr();
-  state.renderer.render(state.scene, state.camera);
+  renderFrame(delta);
   syncXrControllersToWorldAnchor(frame);
 }
 

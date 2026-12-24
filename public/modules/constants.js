@@ -11,7 +11,7 @@ export const PLAYER_MOVE_SPEED = 32;        // units per second
 export const PLAYER_SPAWN_Z = 100;
 /** Initial local player Y rotation (rad); π faces the opposite heading from the former default. */
 export const PLAYER_SPAWN_YAW = Math.PI;
-export const PLAYER_WORLD_LIMIT = 300;      // clamp position to ±limit
+export const PLAYER_WORLD_LIMIT = 400;      // clamp position to ±limit (server clamps at 420)
 export const PLAYER_TARGET_HEIGHT = 10.0;   // avatar scale target (units)
 /**
  * Per-avatar animation time scale overrides. Keys are model paths (must match the
@@ -27,7 +27,7 @@ export const DEFAULT_PLAYER_NAME = 'metaverse-explorer';
 // -- Camera --
 export const CAMERA_FOV = 60;
 export const CAMERA_NEAR = 0.1;
-export const CAMERA_FAR = 1000;
+export const CAMERA_FAR = 2400;
 export const CAMERA_ORBIT_DISTANCE = 28;
 export const CAMERA_ORBIT_HEIGHT = 12;
 export const CAMERA_LOOK_Y_WITH_MODEL = 4.0;
@@ -37,12 +37,40 @@ export const CAMERA_ORBIT_SENSITIVITY_TOUCH = 0.012; // radians per pixel of tou
 
 // -- World --
 export const GROUND_SIZE = 800;
-export const SKY_RADIUS = 800;
-export const FOG_DENSITY = 0.004;
+export const SKY_RADIUS = 1800;
+export const FOG_DENSITY = 0.0022;
 export const TREE_COUNT = 30;
 export const TREE_MIN_DIST = 40;
 export const TREE_MAX_DIST = 250;
 export const TREE_CLEARANCE = 10;           // min distance between trees (larger for bigger trees)
+
+/**
+ * Named places. Procedural scatter (trees, grass, hills, portals) keeps out of
+ * these, so check here before putting anything new on the ground.
+ * Circles are {x, z, r}; NEIGHBORHOOD is a rectangle (half extents).
+ */
+export const ZONES = Object.freeze({
+  /** Paved hub straight ahead of spawn. */
+  PLAZA: { x: 0, z: 48, r: 26 },
+  /** Swimmable fishing lake with a dock. */
+  LAKE: { x: -165, z: 95, r: 48 },
+  /** Dance floor + stage, right of spawn. */
+  PULSE: { x: 66, z: 102, r: 20 },
+  /** Sky Race start gate, left of spawn. */
+  RACE: { x: -52, z: 92, r: 12 },
+  /** Player-built homes. */
+  NEIGHBORHOOD: { x: 170, z: 60, halfX: 80, halfZ: 62 },
+});
+/** Island coastline; ocean beyond. */
+export const ISLAND_RADIUS = 310;
+export const SEA_LEVEL = -4;
+/** Lake surface height (lake bed is lower). */
+export const LAKE_LEVEL = -1;
+
+// -- Time --
+/** Real milliseconds for a full day/night cycle. */
+export const DAY_LENGTH_MS = 20 * 60_000;
+
 /** Trees avoid this radius around world origin (0,0,0); ring of trees sits outside this disk. */
 export const TREE_CENTER_CLEAR_RADIUS = 110;
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { gltfLoader } from './loader.js';
 import { state } from './state.js';
 import {
@@ -9,12 +10,8 @@ import {
 export const BUNDLED_METAVERSE_EXPLORER = 'assets/models/metaverse-explorer.glb';
 export const BUNDLED_ROBOT = 'assets/models/animated_humanoid_robot.glb';
 export const BUNDLED_HARE = 'assets/models/hare_animated.glb';
-export const SAMPLE_FOX_GLB =
-  'https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models@master/2.0/Fox/glTF-Binary/Fox.glb';
-export const SAMPLE_DUCK_GLB =
-  'https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models@master/2.0/Duck/glTF-Binary/Duck.glb';
-
 export function disposePlayerVisualResources(root) {
+  if (root.userData.sharedResources) return; // template still backs other players
   root.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
     if (o.material) {
@@ -174,6 +171,33 @@ export function buildPlayerVisualFromGltf(parentGroup, gltf, modelPath = '') {
     runAnimAction: anim.runAnimAction,
     lastMovingState: anim.lastMovingState,
   };
+}
+
+/** @type {Map<string, Promise<import('three/examples/jsm/loaders/GLTFLoader.js').GLTF>>} */
+const avatarTemplates = new Map();
+
+/** Parse each avatar file once; every player using it gets a cheap skeleton clone. */
+function loadAvatarTemplate(path) {
+  let p = avatarTemplates.get(path);
+  if (!p) {
+    p = gltfLoader.loadAsync(path);
+    p.catch(() => avatarTemplates.delete(path)); // allow a retry after a network blip
+    avatarTemplates.set(path, p);
+  }
+  return p;
+}
+
+/**
+ * Independent, animated copy of an avatar. The caller parents `modelRoot`.
+ * Geometry and materials are shared with the template, so disposing an instance
+ * must not free them — see `userData.sharedResources`.
+ * @param {string} path
+ */
+export async function loadAvatarInstance(path) {
+  const gltf = await loadAvatarTemplate(path);
+  const scene = cloneSkinned(gltf.scene);
+  scene.userData.sharedResources = true;
+  return buildPlayerVisualFromGltf(new THREE.Group(), { ...gltf, scene }, path);
 }
 
 function applyLoadedGltf(gltf, /** @type {string} */ modelPath) {

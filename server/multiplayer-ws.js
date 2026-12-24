@@ -1,10 +1,23 @@
 import { randomUUID } from 'crypto';
 import { WebSocketServer } from 'ws';
+import { openStore } from './store.js';
+import { profileForToken, publicWallet, pruneProfiles, saveProfiles, levelForXp } from './profiles.js';
+import { cleanAvatarUrl, cleanPublicText, clampNumber } from './sanitize.js';
+import { registerFeatures } from './features/index.js';
 
-const WORLD_LIMIT = 300;
+const WORLD_LIMIT = 420;
+const WORLD_MIN_Y = -30;
+const WORLD_MAX_Y = 400;
 const STALE_MS = 45_000;
 const PRUNE_INTERVAL_MS = 10_000;
 const MAX_NAME_LENGTH = 20;
+const MAX_PAYLOAD_BYTES = 8 * 1024;
+/** Player positions are batched and broadcast at this rate (one message per tick, not per player). */
+const SNAPSHOT_INTERVAL_MS = 50;
+/** Slow readers get snapshots skipped rather than an ever-growing send buffer. */
+const MAX_BUFFERED_BYTES = 256 * 1024;
+/** Per-socket budget across all message types. */
+const GLOBAL_RATE = { perSecond: 45, burst: 90 };
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL || '';
 
 function notifyDiscord(playerName, playerCount) {
@@ -14,58 +27,262 @@ function notifyDiscord(playerName, playerCount) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       content: `**${playerName}** joined the metaverse! (${playerCount} player${playerCount === 1 ? '' : 's'} online)`,
+      allowed_mentions: { parse: [] },
     }),
   }).catch(() => {});
 }
 
-function clampWorld(n) {
-  if (!Number.isFinite(n)) return 0;
-  return Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, n));
+/**
+ * @typedef {Object} Client
+ * @property {string} id - per-connection id
+ * @property {import('ws').WebSocket} ws
+ * @property {string} name
+ * @property {string} avatarUrl
+ * @property {number} x
+ * @property {number} y
+ * @property {number} z
+ * @property {number} ry
+ * @property {boolean} moving
+ * @property {number} flags - movement bitmask (see MOVE_FLAGS in public/modules/net.js)
+ * @property {boolean} dirty - moved since the last snapshot
+ * @property {number} lastSeen
+ * @property {import('./profiles.js').Profile} profile
+ * @property {Map<string, { tokens: number, at: number }>} buckets
+ */
+
+/** Token bucket. Returns false when the caller should be ignored. */
+function takeToken(client, key, { perSecond, burst }) {
+  const now = Date.now();
+  let b = client.buckets.get(key);
+  if (!b) {
+    b = { tokens: burst, at: now };
+    client.buckets.set(key, b);
+  }
+  b.tokens = Math.min(burst, b.tokens + ((now - b.at) / 1000) * perSecond);
+  b.at = now;
+  if (b.tokens < 1) return false;
+  b.tokens -= 1;
+  return true;
 }
 
 /**
  * Attach multiplayer WebSocket hub to an existing HTTP server.
+ * Core owns presence + movement; everything else is a plugin in ./features.
  * @param {import('http').Server} server
  */
 export function attachMultiplayerWebSocket(server) {
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_PAYLOAD_BYTES });
 
-  /** @type {Map<import('ws').WebSocket, { id: string, avatarUrl: string, name: string, lastSeen: number }>} */
+  /** @type {Map<import('ws').WebSocket, Client>} */
   const sockets = new Map();
+  /** @type {Map<string, Client>} */
+  const clients = new Map();
+  /** @type {Map<string, { handler: (client: Client, msg: any) => void, rate: { perSecond: number, burst: number } }>} */
+  const handlers = new Map();
+  /** @type {Array<(client: Client, welcome: Record<string, any>) => void>} */
+  const joinHooks = [];
+  /** @type {Array<(client: Client) => void>} */
+  const leaveHooks = [];
+  /** @type {Array<(client: Client, info: Record<string, any>) => void>} */
+  const presenceHooks = [];
 
-  /** @type {Map<string, number>} */
-  const itemViewCounts = new Map();
+  function send(client, obj) {
+    if (client.ws.readyState === 1) client.ws.send(JSON.stringify(obj));
+  }
 
-  function broadcast(obj, except) {
+  /**
+   * @param {any} obj
+   * @param {Client | null} [except]
+   */
+  function broadcast(obj, except = null) {
     const raw = JSON.stringify(obj);
-    for (const client of wss.clients) {
-      if (client.readyState !== 1) continue;
-      if (client === except) continue;
-      client.send(raw);
+    for (const c of clients.values()) {
+      if (c !== except && c.ws.readyState === 1) c.ws.send(raw);
     }
   }
 
-  function removeClient(ws, reason) {
-    const meta = sockets.get(ws);
-    if (!meta) return;
-    sockets.delete(ws);
-    broadcast({ type: 'player_left', id: meta.id }, null);
-    if (reason) console.warn('[ws] client removed:', meta.id, reason);
+  /** Public description of a player, sent in `welcome.players` and `player_joined`. */
+  function describe(client) {
+    const info = {
+      id: client.id,
+      pid: client.profile.pid,
+      avatarUrl: client.avatarUrl,
+      name: client.name,
+      level: levelForXp(client.profile.xp),
+      x: client.x,
+      y: client.y,
+      z: client.z,
+      ry: client.ry,
+      flags: client.flags,
+    };
+    for (const hook of presenceHooks) hook(client, info);
+    return info;
   }
 
-  setInterval(() => {
-    const now = Date.now();
-    for (const [ws, meta] of sockets) {
-      if (now - meta.lastSeen > STALE_MS) {
+  /** API surface handed to server/features/*.js — see docs/ARCHITECTURE.md. */
+  const hub = {
+    clients,
+    send,
+    broadcast,
+    describe,
+    openStore,
+    saveProfiles,
+    now: () => Date.now(),
+    /** Handle a message type. Handlers only run after `hello`, inside a rate limit. */
+    on(type, handler, rate = { perSecond: 5, burst: 10 }) {
+      if (handlers.has(type)) throw new Error(`duplicate ws handler: ${type}`);
+      handlers.set(type, { handler, rate });
+    },
+    /** Runs before `welcome` is sent; mutate `welcome` to attach initial state. */
+    onJoin: (cb) => joinHooks.push(cb),
+    onLeave: (cb) => leaveHooks.push(cb),
+    /** Add public per-player fields (cosmetics, …) to what others see. */
+    onDescribe: (cb) => presenceHooks.push(cb),
+    /** Per-player, per-feature persistent object. Call saveProfiles() after mutating. */
+    ext(client, feature, defaults = {}) {
+      const ext = client.profile.ext;
+      if (!ext[feature]) ext[feature] = structuredClone(defaults);
+      return ext[feature];
+    },
+    /** Pay a player. The only way dust/xp should ever go up. */
+    grant(client, { dust = 0, xp = 0, reason = '' }) {
+      const before = levelForXp(client.profile.xp);
+      client.profile.dust += Math.max(0, Math.floor(dust));
+      client.profile.xp += Math.max(0, Math.floor(xp));
+      const level = levelForXp(client.profile.xp);
+      saveProfiles();
+      send(client, {
+        type: 'reward', dust, xp, reason, levelUp: level > before, wallet: publicWallet(client.profile),
+      });
+      if (level > before) broadcast({ type: 'player_level', id: client.id, name: client.name, level });
+    },
+    /** @returns {boolean} false when the player can't afford it */
+    spend(client, dust) {
+      if (!(dust >= 0) || client.profile.dust < dust) return false;
+      client.profile.dust -= dust;
+      saveProfiles();
+      send(client, { type: 'wallet', wallet: publicWallet(client.profile) });
+      return true;
+    },
+    /** setInterval that can't take the process down. */
+    every(ms, cb) {
+      setInterval(() => {
         try {
-          ws.close(4000, 'stale');
-        } catch {
-          /* ignore */
+          cb();
+        } catch (err) {
+          console.error('[ws] tick failed:', err);
         }
+      }, ms).unref();
+    },
+  };
+
+  function removeClient(ws, reason) {
+    const client = sockets.get(ws);
+    if (!client) return;
+    sockets.delete(ws);
+    clients.delete(client.id);
+    client.profile.lastSeen = Date.now();
+    saveProfiles();
+    for (const hook of leaveHooks) hook(client);
+    broadcast({ type: 'player_left', id: client.id });
+    if (reason) console.warn('[ws] client removed:', client.id, reason);
+  }
+
+  hub.every(PRUNE_INTERVAL_MS, () => {
+    const now = Date.now();
+    for (const [ws, client] of sockets) {
+      if (now - client.lastSeen > STALE_MS) {
+        ws.close(4000, 'stale');
         removeClient(ws, 'stale');
       }
     }
-  }, PRUNE_INTERVAL_MS);
+  });
+  hub.every(6 * 3_600_000, () => pruneProfiles());
+
+  hub.every(SNAPSHOT_INTERVAL_MS, () => {
+    const p = [];
+    for (const c of clients.values()) {
+      if (!c.dirty) continue;
+      c.dirty = false;
+      p.push([c.id, +c.x.toFixed(2), +c.y.toFixed(2), +c.z.toFixed(2), +c.ry.toFixed(2), c.moving ? 1 : 0, c.flags]);
+    }
+    if (!p.length) return;
+    const raw = JSON.stringify({ type: 'snap', p });
+    for (const c of clients.values()) {
+      if (c.ws.readyState === 1 && c.ws.bufferedAmount < MAX_BUFFERED_BYTES) c.ws.send(raw);
+    }
+  });
+
+  // ── Core message types ──────────────────────────────────────
+
+  hub.on('ping', (client) => send(client, { type: 'pong', t: Date.now() }), { perSecond: 2, burst: 5 });
+
+  hub.on('state', (client, msg) => {
+    client.x = clampNumber(msg.x, -WORLD_LIMIT, WORLD_LIMIT);
+    client.y = clampNumber(msg.y, WORLD_MIN_Y, WORLD_MAX_Y);
+    client.z = clampNumber(msg.z, -WORLD_LIMIT, WORLD_LIMIT);
+    client.ry = clampNumber(msg.ry, -1e4, 1e4);
+    client.moving = Boolean(msg.moving);
+    client.flags = clampNumber(msg.flags, 0, 0xffff) | 0;
+    client.dirty = true;
+  }, { perSecond: 25, burst: 40 });
+
+  hub.on('avatar', (client, msg) => {
+    client.avatarUrl = cleanAvatarUrl(msg.avatarUrl);
+    broadcast({ type: 'player_avatar', id: client.id, avatarUrl: client.avatarUrl }, client);
+  }, { perSecond: 1, burst: 5 });
+
+  hub.on('name', (client, msg) => {
+    client.name = cleanPublicText(msg.name, MAX_NAME_LENGTH);
+    client.profile.name = client.name;
+    saveProfiles();
+    broadcast({ type: 'player_name', id: client.id, name: client.name }, client);
+  }, { perSecond: 2, burst: 5 });
+
+  registerFeatures(hub);
+
+  // ── Connections ─────────────────────────────────────────────
+
+  function handleHello(ws, msg) {
+    const profile = profileForToken(msg.token);
+    const name = cleanPublicText(msg.name, MAX_NAME_LENGTH);
+    /** @type {Client} */
+    const client = {
+      id: randomUUID(),
+      ws,
+      name,
+      avatarUrl: cleanAvatarUrl(msg.avatarUrl),
+      x: 0,
+      y: 0,
+      z: 100,
+      ry: Math.PI,
+      moving: false,
+      flags: 0,
+      dirty: false,
+      lastSeen: Date.now(),
+      profile,
+      buckets: new Map(),
+    };
+    profile.name = name || profile.name;
+
+    const welcome = {
+      type: 'welcome',
+      id: client.id,
+      t: Date.now(),
+      wallet: publicWallet(profile),
+      players: [...clients.values()].map(describe),
+    };
+    // Join hooks may stamp lastSeen-dependent state (streaks), so update it after them.
+    for (const hook of joinHooks) hook(client, welcome);
+    profile.lastSeen = Date.now();
+    saveProfiles();
+
+    sockets.set(ws, client);
+    clients.set(client.id, client);
+    send(client, welcome);
+    broadcast({ type: 'player_joined', ...describe(client) }, client);
+    notifyDiscord(name || 'Anonymous', clients.size);
+  }
 
   wss.on('connection', (ws) => {
     ws.on('message', (data) => {
@@ -77,94 +294,25 @@ export function attachMultiplayerWebSocket(server) {
       }
       if (!msg || typeof msg.type !== 'string') return;
 
-      const meta = sockets.get(ws);
-      if (meta) meta.lastSeen = Date.now();
-
-      if (msg.type === 'hello') {
-        if (meta) return;
-        const id = randomUUID();
-        const avatarUrl = typeof msg.avatarUrl === 'string' ? msg.avatarUrl : '';
-        const name =
-          typeof msg.name === 'string'
-            ? msg.name.trim().slice(0, MAX_NAME_LENGTH)
-            : '';
-        sockets.set(ws, { id, avatarUrl, name, lastSeen: Date.now() });
-
-        const others = [];
-        for (const [otherWs, m] of sockets) {
-          if (otherWs === ws) continue;
-          others.push({ id: m.id, avatarUrl: m.avatarUrl, name: m.name });
+      const client = sockets.get(ws);
+      try {
+        if (!client) {
+          if (msg.type === 'hello') handleHello(ws, msg);
+          return;
         }
-        ws.send(
-          JSON.stringify({
-            type: 'welcome',
-            id,
-            players: others,
-            itemViewCounts: Object.fromEntries(itemViewCounts),
-          })
-        );
-        broadcast({ type: 'player_joined', id, avatarUrl, name }, ws);
-        notifyDiscord(name || 'Anonymous', sockets.size);
-        return;
-      }
-
-      if (!meta) return;
-
-      if (msg.type === 'ping') {
-        ws.send(JSON.stringify({ type: 'pong' }));
-        return;
-      }
-
-      if (msg.type === 'avatar') {
-        const next = typeof msg.avatarUrl === 'string' ? msg.avatarUrl : '';
-        meta.avatarUrl = next;
-        broadcast({ type: 'player_avatar', id: meta.id, avatarUrl: next }, ws);
-        return;
-      }
-
-      if (msg.type === 'name') {
-        const next =
-          typeof msg.name === 'string'
-            ? msg.name.trim().slice(0, MAX_NAME_LENGTH)
-            : meta.name;
-        meta.name = next;
-        broadcast({ type: 'player_name', id: meta.id, name: next }, ws);
-        return;
-      }
-
-      if (msg.type === 'item_viewed') {
-        const itemId = typeof msg.itemId === 'string' ? msg.itemId.slice(0, 64) : null;
-        if (!itemId) return;
-        itemViewCounts.set(itemId, (itemViewCounts.get(itemId) ?? 0) + 1);
-        const raw = JSON.stringify({ type: 'item_view_count', itemId, count: itemViewCounts.get(itemId) });
-        for (const client of wss.clients) {
-          if (client.readyState === 1) client.send(raw);
-        }
-        return;
-      }
-
-      if (msg.type === 'state') {
-        const x = clampWorld(Number(msg.x));
-        const y = Number.isFinite(Number(msg.y)) ? Number(msg.y) : 0;
-        const z = clampWorld(Number(msg.z));
-        const ry = Number.isFinite(Number(msg.ry)) ? Number(msg.ry) : 0;
-        const moving = Boolean(msg.moving);
-        broadcast(
-          {
-            type: 'player_state',
-            id: meta.id,
-            x,
-            y,
-            z,
-            ry,
-            moving,
-          },
-          ws
-        );
+        client.lastSeen = Date.now();
+        if (!takeToken(client, '*', GLOBAL_RATE)) return;
+        const entry = handlers.get(msg.type);
+        if (!entry || !takeToken(client, msg.type, entry.rate)) return;
+        entry.handler(client, msg);
+      } catch (err) {
+        console.error('[ws] handler failed:', msg.type, err);
       }
     });
 
     ws.on('close', () => removeClient(ws));
     ws.on('error', () => removeClient(ws));
   });
+
+  return hub;
 }
