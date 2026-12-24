@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { randomBytes } from 'crypto';
 import { WebSocketServer } from 'ws';
 import { openStore } from './store.js';
 import { profileForToken, publicWallet, pruneProfiles, saveProfiles, levelForXp } from './profiles.js';
@@ -14,6 +14,9 @@ const MAX_NAME_LENGTH = 20;
 const MAX_PAYLOAD_BYTES = 8 * 1024;
 /** Player positions are batched and broadcast at this rate (one message per tick, not per player). */
 const SNAPSHOT_INTERVAL_MS = 50;
+/** Players further apart than this (units) get each other's movement every FAR_EVERY snapshots; clients glide over the gap. */
+const FAR_DISTANCE = 130;
+const FAR_EVERY = 3;
 /** Slow readers get snapshots skipped rather than an ever-growing send buffer. */
 const MAX_BUFFERED_BYTES = 256 * 1024;
 /** Per-socket budget across all message types. */
@@ -59,6 +62,7 @@ function notifyDiscord(playerName, playerCount) {
  * @property {boolean} moving
  * @property {number} flags - movement bitmask (see MOVE_FLAGS in public/modules/net.js)
  * @property {boolean} dirty - moved since the last snapshot
+ * @property {number} movedAt - snapshot tick of the latest movement
  * @property {number} lastSeen
  * @property {import('./profiles.js').Profile} profile
  * @property {Map<string, { tokens: number, at: number }>} buckets
@@ -254,17 +258,41 @@ export function attachMultiplayerWebSocket(server) {
   });
   hub.every(6 * 3_600_000, () => pruneProfiles());
 
-  hub.every(SNAPSHOT_INTERVAL_MS, () => {
-    const p = [];
-    for (const c of clients.values()) {
-      if (!c.dirty) continue;
-      c.dirty = false;
-      p.push([c.id, +c.x.toFixed(2), +c.y.toFixed(2), +c.z.toFixed(2), +c.ry.toFixed(2), c.moving ? 1 : 0, c.flags]);
+  /** Short, because every snapshot repeats it for everyone. */
+  function newClientId() {
+    for (;;) {
+      const id = randomBytes(4).toString('base64url');
+      if (!clients.has(id)) return id;
     }
-    if (!p.length) return;
-    const raw = JSON.stringify({ type: 'snap', p });
+  }
+
+  let tick = 0;
+  hub.every(SNAPSHOT_INTERVAL_MS, () => {
+    tick++;
+    /** @type {{ c: Client, raw: string, near: boolean, far: boolean }[]} */
+    const moved = [];
+    let i = 0;
     for (const c of clients.values()) {
-      if (c.ws.readyState === 1 && c.ws.bufferedAmount < MAX_BUFFERED_BYTES) c.ws.send(raw);
+      if (c.dirty) c.movedAt = tick;
+      const near = c.dirty;
+      // Staggered, so far-away updates don't all land in the same snapshot. The window
+      // covers the skipped ones: someone who just stopped still gets their last step sent.
+      const far = (tick + i++) % FAR_EVERY === 0 && tick - c.movedAt < FAR_EVERY;
+      c.dirty = false;
+      if (!near && !far) continue;
+      const entry = [c.id, +c.x.toFixed(2), +c.y.toFixed(2), +c.z.toFixed(2), +c.ry.toFixed(2), c.moving ? 1 : 0, c.flags];
+      moved.push({ c, raw: JSON.stringify(entry), near, far });
+    }
+    if (!moved.length) return;
+    for (const to of clients.values()) {
+      if (to.ws.readyState !== 1 || to.ws.bufferedAmount >= MAX_BUFFERED_BYTES) continue;
+      const seen = [];
+      for (const { c, raw, near, far } of moved) {
+        if (c === to) continue;
+        const isNear = (c.x - to.x) ** 2 + (c.z - to.z) ** 2 < FAR_DISTANCE ** 2;
+        if (isNear ? near : far) seen.push(raw);
+      }
+      if (seen.length) to.ws.send(`{"type":"snap","p":[${seen.join()}]}`);
     }
   });
 
@@ -303,7 +331,7 @@ export function attachMultiplayerWebSocket(server) {
     const name = cleanPublicText(msg.name, MAX_NAME_LENGTH);
     /** @type {Client} */
     const client = {
-      id: randomUUID(),
+      id: newClientId(),
       ws,
       name,
       avatarUrl: cleanAvatarUrl(msg.avatarUrl),
@@ -318,6 +346,7 @@ export function attachMultiplayerWebSocket(server) {
       profile,
       buckets: new Map(),
       dropped: 0,
+      movedAt: 0,
     };
     profile.name = name || profile.name;
 
