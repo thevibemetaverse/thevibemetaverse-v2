@@ -414,10 +414,13 @@ const SKY_FRAGMENT = /* glsl */ `
 
   vec3 meteor(vec3 dir) {
     vec3 trail = uMeteorTail - uMeteorHead;
-    float along = clamp(dot(dir - uMeteorHead, trail) / dot(trail, trail), 0.0, 1.0);
-    float away = length(dir - uMeteorHead - trail * along);
-    float width = mix(0.0026, 0.0006, along);
-    return vec3(0.8, 0.92, 1.0) * (1.0 - smoothstep(0.0, width, away)) * (1.0 - along) * (1.0 - along) * 4.0;
+    float along = dot(dir - uMeteorHead, trail) / dot(trail, trail);
+    if (along < 0.0 || along > 1.0 || dot(dir, uMeteorHead) < 0.0) return vec3(0.0);
+    // Distance to the great circle, not to the chord, which cuts inside the sky sphere.
+    float away = abs(dot(dir, normalize(cross(uMeteorHead, trail))));
+    float width = mix(0.0045, 0.0012, along);
+    float fade = (1.0 - along) * (1.0 - along);
+    return vec3(0.8, 0.92, 1.0) * (1.0 - smoothstep(0.0, width, away)) * fade * 4.0;
   }
 
   void main() {

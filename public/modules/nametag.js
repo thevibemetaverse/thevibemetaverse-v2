@@ -13,9 +13,9 @@ import { LABEL_FADE_END, LABEL_FADE_START, LABEL_MAX_GROWTH, LABEL_MIN_GROWTH, P
 /** Bottom edge of the tag, above the avatar's head. */
 export const NAMETAG_Y = PLAYER_TARGET_HEIGHT + 0.8;
 /** World height of a tag at arm's length; speech bubbles stack on top of it. */
-export const NAMETAG_HEIGHT = 2;
-/** Your own tag is smaller: you know who you are, and it sits in the middle of the view. */
-const LOCAL_SCALE = 0.72;
+export const NAMETAG_HEIGHT = 1.4;
+/** You only see your own tag right after changing your name; the rest of the time it would cover the view. */
+const LOCAL_TAG_MS = 4_000;
 const CANVAS_W = 640;
 const CANVAS_H = 96;
 const FONT_STACK = "ui-rounded, 'SF Pro Rounded', Quicksand, Nunito, 'Segoe UI Variable Display', system-ui, sans-serif";
@@ -180,6 +180,7 @@ export function updateNametagText(sprite, name) {
 
 /** @type {THREE.Sprite | null} */
 let localNametag = null;
+let localShownUntil = 0;
 let allHidden = false;
 
 /** Clean plates for photo mode. @param {boolean} hidden */
@@ -188,11 +189,11 @@ export function setNametagsHidden(hidden) {
 }
 
 /**
- * Toggle local nametag visibility (e.g. hide in VR first-person).
+ * Allow or forbid the local nametag (e.g. never in VR first-person). Even when allowed it only shows after a rename.
  * @param {boolean} visible
  */
 export function setLocalNametagVisible(visible) {
-  if (localNametag) localNametag.visible = visible && !allHidden;
+  if (localNametag) localNametag.visible = visible && !allHidden && performance.now() < localShownUntil;
 }
 
 /** @param {number} level */
@@ -254,7 +255,6 @@ export function initNametag({ onNameChanged }) {
   input.setAttribute('aria-label', 'Your name');
 
   localNametag = createNametagSprite(state.localPlayerName);
-  localNametag.scale.multiplyScalar(LOCAL_SCALE);
   state.player?.add(localNametag);
 
   /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -263,6 +263,7 @@ export function initNametag({ onNameChanged }) {
     const name = input.value.trim();
     state.localPlayerName = name;
     if (localNametag) updateNametagText(localNametag, name);
+    localShownUntil = performance.now() + LOCAL_TAG_MS;
     clearTimeout(debounce);
     debounce = setTimeout(() => {
       rememberName(name);

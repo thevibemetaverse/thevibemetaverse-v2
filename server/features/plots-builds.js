@@ -71,6 +71,14 @@ class Build {
     return this;
   }
 
+  /** Turn the full blocks of `mat` on layer `y` into half blocks. */
+  lower(y, mat) {
+    for (let i = cellIndex(0, y, 0); i < cellIndex(0, y + 1, 0); i++) {
+      if (this.grid[i] === mat) this.grid[i] = packBlock(mat, S.HALF);
+    }
+    return this;
+  }
+
   /** Doorway two blocks wide with a rounded head. `y1` is the top row of the opening. */
   door(x, y0, z, y1) {
     this.fill(x, y0, z, x + 1, y1, z, 0);
@@ -159,7 +167,7 @@ function lighthouse() {
   const b = new Build();
   const cx = 5.5;
   const cz = 5;
-  b.disc(cx, cz, 5.4, 0, M.WATER).disc(cx, cz, 4.4, 0, M.STONE);
+  b.disc(cx, cz, 5.4, 0, M.WATER).lower(0, M.WATER).disc(cx, cz, 4.4, 0, M.STONE);
   for (const [x, z, h] of [[1, 3, 1], [2, 8, 0], [9, 2, 1], [10, 6, 0], [9, 8, 0], [2, 1, 0]]) b.fill(x, 0, z, x, h, z, M.STONE);
   for (let y = 1; y <= 12; y++) {
     const r = y <= 6 ? 3.1 : 2.6;

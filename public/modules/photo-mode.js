@@ -320,6 +320,7 @@ function applyFramePreview() {
   const side = Math.min(window.innerWidth, window.innerHeight);
   const foot = side * FRAME_FOOT;
   frameEl.style.borderWidth = `${side * FRAME_EDGE}px ${side * FRAME_EDGE}px ${foot}px`;
+  frameEl.parentElement?.style.setProperty('--foot', framed ? `${foot}px` : '0px');
   const caption = /** @type {HTMLElement} */ (frameEl.firstElementChild);
   caption.style.height = `${foot}px`;
   caption.style.fontSize = `${foot * 0.38}px`;

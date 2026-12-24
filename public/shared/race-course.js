@@ -22,7 +22,7 @@ export const RINGS = Object.freeze([
   { x: 118.6, y: 112, z: -39 }, // updraft
   { x: 92, y: 129, z: -64 }, // Crystal Spire
   { x: 70.7, y: 152, z: -71.5 }, // updraft
-  { x: 52, y: 167, z: -12 }, // Fernfall
+  { x: 52, y: 169, z: -12 }, // Fernfall
   { x: 0, y: 174, z: -44 }, // the Observatory
   { x: 0, y: 173, z: -91 }, // off the ledge
   { x: 24, y: 112, z: -122 },

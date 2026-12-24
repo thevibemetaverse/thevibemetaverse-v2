@@ -116,6 +116,7 @@ function closeFromOutside(/** @type {PointerEvent} */ e) {
 }
 
 function toggleWheel() {
+  if (state.buildMode) return;
   if (wheel) {
     closeWheel();
     return;
@@ -130,6 +131,7 @@ function toggleWheel() {
 export function initEmotes() {
   EMOTES.forEach(({ id }, i) => {
     onKey(`Digit${i + 1}`, () => {
+      if (state.buildMode) return; // the numbers pick blocks there
       closeWheel();
       playEmote(id);
     });

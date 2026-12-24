@@ -13,6 +13,8 @@ import { toast } from './ui.js';
 const PARAM = 'with';
 const PID_RE = /^[0-9a-f]{10}$/;
 const STAND_OFF = 8;
+/** Radians between the camera and the line joining the two of you. */
+const ARRIVAL_ANGLE = 0.6;
 /** If the spot beside them is this much lower they're on a ledge, so land on their exact spot instead. */
 const MAX_DROP = 6;
 
@@ -62,7 +64,8 @@ export function goToPlayer(r) {
   teleportPlayer(x, y, z);
   const away = x === p.x && z === p.z ? state.orbitAngle : Math.atan2(x - p.x, z - p.z);
   state.player.rotation.y = away + Math.PI;
-  state.orbitAngle = away;
+  // Off to one side, so you don't stand in front of the person you came to see.
+  state.orbitAngle = away + ARRIVAL_ANGLE;
   burst({ position: state.player.position, count: 40, color: [0xffd977, 0xb79bff, 0x8fe3ff], speed: 16, size: 0.8, life: 1, spread: 3, gravity: -6 });
   playSfx('star', { volume: 0.7 });
 }

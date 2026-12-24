@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { state } from './state.js';
 import { env } from './env.js';
 import { burst } from './fx.js';
+import { itemById } from '../shared/catalog.js';
 
 /**
  * Everything the ground, water and air do in reply to someone moving: expanding
@@ -140,11 +141,21 @@ export function airJumpPuff(/** @type {{ x: number, y: number, z: number }} */ a
 // -- Light trails: glider wingtips and the board's wake, one draw call --
 
 /** Local player's ribbons: two thin wingtips and one wide wake. */
+const WINGTIP_COLOR = 0xffe2c4;
+const WAKE_COLOR = 0x4b5cff;
 const TRAILS = [
-  { width: 0.1, color: new THREE.Color(0xffe2c4) },
-  { width: 0.1, color: new THREE.Color(0xffe2c4) },
-  { width: 0.8, color: new THREE.Color(0x4b5cff) },
+  { width: 0.1, color: new THREE.Color(WINGTIP_COLOR) },
+  { width: 0.1, color: new THREE.Color(WINGTIP_COLOR) },
+  { width: 0.8, color: new THREE.Color(WAKE_COLOR) },
 ];
+
+/** Match the glider and board the player is wearing. @param {{ glider?: string, board?: string }} look */
+export function tintTrails(look) {
+  const wing = itemById(look.glider)?.colors?.[0] ?? WINGTIP_COLOR;
+  TRAILS[0].color.set(wing);
+  TRAILS[1].color.set(wing);
+  TRAILS[2].color.set(itemById(look.board)?.colors?.[0] ?? WAKE_COLOR);
+}
 
 /** @type {THREE.Mesh | null} */
 let trailMesh = null;

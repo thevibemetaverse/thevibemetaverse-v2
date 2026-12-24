@@ -17,24 +17,23 @@ import { TREE_COUNT_BY_QUALITY, TREE_CLEARANCE, SEA_LEVEL } from './constants.js
  */
 
 const VARIANTS = 4;
-/** Hand-placed to frame the first view and the plaza: [x, z, scale, blossom]. */
+/** Hand-placed at the edges of the first view, never across it: [x, z, scale, blossom]. */
 const FRAMING_TREES = [
-  [-33, 66, 0.5, true],
-  [40, 72, 0.52, false],
-  [-38, 26, 0.46, false],
-  [36, 20, 0.5, true],
-  [-86, 78, 0.55, false],
-  [-22, 128, 0.5, false],
-  [30, 134, 0.54, true],
+  [-66, 58, 0.5, true],
+  [69, 65, 0.48, true],
+  [-88, 80, 0.55, false],
+  [-54, 144, 0.5, false],
+  [56, 146, 0.52, true],
   [-104, 62, 0.5, true],
   [-218, 112, 0.6, true],
 ];
 const GREENS = [0x5d9a2e, 0x76ad36, 0x4b8a34, 0x8fb53a];
-const BLOSSOMS = [0xff9ec4, 0xffb7d2, 0xffc46b];
-/** Places without wild trees: [minX, maxX, minZ, maxZ] for the portal field, and the tower with its launch pad. */
+const BLOSSOMS = [0xff9ec4, 0xffb7d2, 0xffb09a];
+/** Places without wild trees, as [minX, maxX, minZ, maxZ]. */
 const CLEARINGS = [
-  [-145, 84, -48, 64],
-  [-58, 62, -140, -40],
+  [-145, 84, -48, 64], // portal field
+  [-58, 62, -140, -40], // tower and its launch pad
+  [-52, 52, 40, 152], // spawn lawn: keep the plaza, islands and neighborhood in view
 ];
 
 const wind = {
@@ -96,8 +95,6 @@ function placeTrees() {
 function canPlant(x, z) {
   if (coastDistance(x, z) > -34 || inZone(x, z, 9)) return false;
   if (CLEARINGS.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) return false;
-  // Spawn and the camera behind it need open sky.
-  if (Math.abs(x) < 24 && z > 60 && z < 150) return false;
   return pathAmount(x, z) === 0 && pathAmount(x + 5, z) === 0 && pathAmount(x - 5, z) === 0;
 }
 

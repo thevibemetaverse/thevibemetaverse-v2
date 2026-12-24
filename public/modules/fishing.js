@@ -6,7 +6,7 @@ import { emit, on } from './bus.js';
 import { env } from './env.js';
 import { burst } from './fx.js';
 import { MOVE_FLAGS, onNet, sendNet } from './net.js';
-import { groundHeightAt } from './physics.js';
+import { addCylinder, groundHeightAt } from './physics.js';
 import { addInteractable } from './interact.js';
 import { closePanel, onKey, openPanelId, toast, togglePanel } from './ui.js';
 import { playSfx } from './audio.js';
@@ -364,7 +364,7 @@ function reveal(msg) {
   burst({ position: { x: p.x, y: p.y + 9, z: p.z }, count: grand ? 160 : 50, color: RARITY_BURST[fish.rarity], speed: grand ? 26 : 15, size: grand ? 0.9 : 0.6, life: 1.4, gravity: 6, shell: grand });
   playSfx(fish.rarity === 'legendary' ? 'levelup' : 'catch');
   if (grand) playSfx('star');
-  showCard(msg, { onAgain: cast, onLog: openLog, touch: state.isTouchDevice });
+  showCard(msg, { onAgain: cast, onLog: openLog, onClose: reelIn, touch: state.isTouchDevice });
   emit('quest', { id: 'fish' });
 }
 
@@ -414,8 +414,11 @@ function buildNoticeboard() {
   group.add(sign);
   group.position.set(BOARD_AT.x, y, BOARD_AT.z);
   group.rotation.y = 1.05;
+  for (const side of [-3.6, 3.6]) {
+    addCylinder({ x: BOARD_AT.x + Math.cos(1.05) * side, z: BOARD_AT.z - Math.sin(1.05) * side, r: 0.4, minY: y - 1, maxY: y + 8 });
+  }
   state.scene?.add(group);
-  addInteractable({ position: { x: BOARD_AT.x + 2, y, z: BOARD_AT.z + 1 }, radius: 9, label: 'Open the fish log', onInteract: openLog, enabled: () => phase === 'idle' });
+  addInteractable({ position: { x: BOARD_AT.x, y, z: BOARD_AT.z }, radius: 9, label: 'Open the fish log', onInteract: openLog, enabled: () => phase === 'idle' });
 }
 
 function signTexture() {
@@ -565,7 +568,10 @@ function plop(/** @type {{ x: number, y: number, z: number }} */ at) {
 
 // -- Lifecycle --
 
-/** Follows the player from overhead, so anything truly nearby wins the "press E" prompt. */
+/**
+ * Follows the player. Overhead while idle, so a friend or the noticeboard close by wins the
+ * "press E" prompt; at their feet once a line is out, so nothing can steal the hook.
+ */
 const promptAt = { x: 0, y: 0, z: 0 };
 
 export function initFishing() {
@@ -641,7 +647,7 @@ export function updateFishing(delta) {
   clock = (performance.now() - enteredAt) / 1000;
   const p = state.player.position;
   promptAt.x = p.x;
-  promptAt.y = p.y + 8;
+  promptAt.y = p.y + (phase === 'idle' ? 9 : 0);
   promptAt.z = p.z;
 
   updateOthers(delta);

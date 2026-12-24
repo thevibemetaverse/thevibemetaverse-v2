@@ -49,9 +49,10 @@
 .chat--touch .chat__log { max-height: 132px; }
 .chat--touch .chat__bar { visibility: hidden; position: absolute; }
 .chat--touch.is-open .chat__bar {
-  visibility: visible; position: fixed; z-index: 45; left: calc(var(--pad) * -1 + 8px); width: calc(100vw - 16px);
-  bottom: calc(var(--keyboard) - var(--pad) - var(--safe-b) + 8px); min-height: 48px;
+  visibility: visible; position: fixed; left: 8px; width: calc(100vw - 16px);
+  bottom: calc(var(--keyboard) + 8px + var(--safe-b)); min-height: 48px;
 }
+#slot-bottom-left:has(.chat--touch.is-open) { z-index: 45; }
 .chat--touch .chat__input { height: 48px; font-size: 16px; }
 
 /* ── People ──────────────────────────────────────────────────── */
@@ -165,7 +166,7 @@ body.photo-mode > *:not(canvas):not(.photo):not(#toasts):not(script) { display: 
 @media (max-width: 640px) {
   .wish-card { right: 16px; left: 16px; width: auto; bottom: calc(230px + var(--safe-b)); padding: 14px 16px 12px; }
   .wish-card__text { font-size: 16px; }
-  .photo__bar { padding: 12px 10px; }
+  .photo__bar { padding: 12px 10px; bottom: calc(var(--foot, 0px) + 8px); }
   .photo__side .photo__opt { padding: 0 8px; }
   .photo__help { top: calc(66px + var(--safe-t)); }
 }

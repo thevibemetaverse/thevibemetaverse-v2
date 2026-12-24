@@ -85,7 +85,7 @@ const SHOTS = {
   glider: (id) => {
     const glider = createGlider();
     tintGear(glider, id);
-    return { objects: [glider], from: [9, 9, 30], at: [0, 3.8, 0] };
+    return { objects: [glider], from: [10, 19, -24], at: [0, 4.4, 0] };
   },
   board: (id) => {
     const board = createBoard();

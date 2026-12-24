@@ -133,7 +133,8 @@ export function updateBubbles(delta) {
     const grow = labelScale(dist);
     const pop = Math.max(0.001, easeOutBack(b.age / POP_SECONDS));
     b.sprite.visible = dist < LABEL_FADE_END;
-    b.sprite.position.y = NAMETAG_Y + (NAMETAG_HEIGHT + 0.25) * grow;
+    // Nothing to clear over your own head: you don't see your own nametag.
+    b.sprite.position.y = NAMETAG_Y + (key === LOCAL_BUBBLE ? 0 : (NAMETAG_HEIGHT + 0.25) * grow);
     b.sprite.scale.set(b.width * grow * pop, b.height * grow * pop, 1);
     b.sprite.material.opacity = labelOpacity(dist) * Math.min(1, (BUBBLE_SECONDS - b.age) / FADE_SECONDS);
   }

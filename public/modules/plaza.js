@@ -553,7 +553,7 @@ const DESTINATIONS = [
   { label: 'Portals', color: '#9b7bff', x: 0, z: PORTAL_ROW_Z },
 ];
 const SIGNPOSTS = [
-  { x: 13, z: 81 },
+  { x: 22, z: 84 },
   { x: -9.5, z: 17 },
 ];
 

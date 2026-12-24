@@ -90,6 +90,9 @@ import {
  * @property {number} moveFlags - local MOVE_FLAGS bitmask, sent with every state update
  * @property {{ pid: string, dust: number, xp: number, level: number }} wallet - server-owned
  * @property {number} pingMs
+ * @property {Record<string, string | null>} cosmetics - equipped item id per slot (shared/catalog.js)
+ * @property {boolean} buildMode - block editor active; digit keys pick blocks
+ * @property {((camera: THREE.PerspectiveCamera, delta: number) => void) | null} cameraOverride - photo mode / cutscenes
  *
  * @property {boolean} localPlayerMoving - Updated each frame from movement input (for network).
  * @property {string} localPlayerName - Display name above head (trimmed from name input; initial default from constants).
@@ -151,6 +154,9 @@ export const state = {
   moveFlags: 0,
   wallet: { pid: '', dust: 0, xp: 0, level: 1 },
   pingMs: 0,
+  cosmetics: {},
+  buildMode: false,
+  cameraOverride: null,
 
   localPlayerId: null,
   localPlayerMoving: false,

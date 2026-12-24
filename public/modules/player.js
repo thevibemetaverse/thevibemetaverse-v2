@@ -8,8 +8,9 @@ import { actions } from './input.js';
 import { shakeCamera } from './camera.js';
 import { body, moveBody, onLaunched, placeBody, setBoarding } from './locomotion.js';
 import { WINGTIPS } from './gear.js';
+import { groundHeightAt } from './physics.js';
 import {
-  airJumpPuff, initMovementFx, jumpPuff, landingPuff, ring, splash, updateMovementFx, updateTrails,
+  airJumpPuff, initMovementFx, jumpPuff, landingPuff, ring, splash, tintTrails, updateMovementFx, updateTrails,
 } from './movement-fx.js';
 import {
   CAMERA_PITCH_MAX,
@@ -17,9 +18,9 @@ import {
   GAMEPAD_ORBIT_SPEED,
   MOVE_FLAG_FLIP,
   PLAYER_KILL_Y,
-  PLAYER_SPAWN_YAW,
   PLAYER_SPAWN_Z,
   VR_FP_COMFORT_YAW_SPEED,
+  ZONES,
 } from './constants.js';
 
 /**
@@ -28,7 +29,7 @@ import {
  */
 
 /** Arrivals fan out a little so a crowd doesn't spawn inside itself. */
-const SPAWN_JITTER = 6;
+const SPAWN_SPREAD = 9;
 /** Remotes only see 20 snapshots a second; hold the flip bit long enough to be in one. */
 const FLIP_FLAG_SECONDS = 0.2;
 const FULL_TILT = 0.92;
@@ -53,10 +54,13 @@ export function createPlayer() {
 }
 
 function placeAtSpawn() {
-  const jitter = () => (Math.random() - 0.5) * 2 * SPAWN_JITTER;
-  placeBody(jitter(), 0, PLAYER_SPAWN_Z + jitter() * 0.5);
-  body.heading = PLAYER_SPAWN_YAW;
-  if (state.player) state.player.rotation.y = PLAYER_SPAWN_YAW;
+  const angle = Math.random() * Math.PI * 2;
+  const reach = Math.sqrt(Math.random()) * SPAWN_SPREAD; // sqrt spreads evenly over the disc
+  const x = Math.sin(angle) * reach;
+  const z = PLAYER_SPAWN_Z + Math.cos(angle) * reach;
+  placeBody(x, groundHeightAt(x, z, 20), z);
+  body.heading = Math.atan2(ZONES.PLAZA.x - x, ZONES.PLAZA.z - z);
+  if (state.player) state.player.rotation.y = body.heading;
 }
 
 function wireEffects() {
@@ -74,6 +78,7 @@ function wireEffects() {
   on('local:board', ({ position, on: riding }) => {
     ring(position, { radius: riding ? 7 : 4, strength: 0.8, color: 0x8fdcff });
   });
+  on('local:cosmetics', tintTrails);
   on('local:glide', ({ on: open }) => {
     if (open) state.avatar?.kick(1.4);
   });
@@ -136,7 +141,9 @@ export function updatePlayer(/** @type {number} */ delta) {
     applyLookStick(delta, firstPersonVr);
     readInput(firstPersonVr ? state.headYaw + state.vrComfortYaw : state.orbitAngle);
     jumpPressed = actions.jumpQueued;
-    if (actions.boardQueued && body.mode !== 'glide') setBoarding(!body.boarding);
+    // Builders keep both feet on the ground, and F stays free for the build tools.
+    if (state.buildMode) setBoarding(false);
+    else if (actions.boardQueued && body.mode !== 'glide') setBoarding(!body.boarding);
     actions.jumpQueued = actions.boardQueued = false;
   } else {
     clearInput();

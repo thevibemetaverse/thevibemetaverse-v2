@@ -117,6 +117,7 @@ function addRemote(info) {
     lastMovingState: null,
     avatar: null,
     samples: [],
+    placedAt: performance.now(),
     velocity: new THREE.Vector3(),
     turn: 0,
     sinceRipple: 0,
@@ -238,7 +239,8 @@ function pushSample(r, sample) {
 function interpolate(r, delta) {
   const { samples, group } = r;
   if (!samples.length) return;
-  const t = performance.now() - REMOTE_INTERP_DELAY_MS;
+  const now = performance.now();
+  const t = now - REMOTE_INTERP_DELAY_MS;
   let i = samples.length - 1;
   while (i > 0 && samples[i].t > t) i--;
   const a = samples[i];
@@ -259,10 +261,12 @@ function interpolate(r, delta) {
     // Eased, so an extrapolation that overshot settles instead of snapping back.
     group.position.lerp(_v.set(a.x, a.y, a.z), 1 - Math.exp(-14 * delta));
   }
-  if (delta <= 0) return;
-  const smooth = 1 - Math.exp(-12 * delta);
-  r.velocity.lerp(_v.subVectors(group.position, _prev).divideScalar(delta), smooth);
-  r.turn += (angleDelta(group.rotation.y, ry) / delta - r.turn) * smooth;
+  // Wall time, not the clamped game delta: remotes keep moving at full speed through a slow frame.
+  const dt = Math.max(0.001, (now - r.placedAt) / 1000);
+  r.placedAt = now;
+  const smooth = 1 - Math.exp(-12 * dt);
+  r.velocity.lerp(_v.subVectors(group.position, _prev).divideScalar(dt), smooth);
+  r.turn += (angleDelta(group.rotation.y, ry) / dt - r.turn) * smooth;
   group.rotation.y = ry;
 }
 

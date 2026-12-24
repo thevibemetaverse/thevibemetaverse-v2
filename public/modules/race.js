@@ -248,7 +248,7 @@ export function initRace() {
   redraw();
   initRaceHud({ onQuit: quit });
   addInteractable({
-    position: GATE,
+    position: { x: GATE.x, y: 0, z: GATE.z },
     radius: START_REACH,
     label: () => (records.best ? 'Race again' : 'Start the Sky Race'),
     enabled: () => phase === 'idle' && !(state.moveFlags & MOVE_FLAGS.RIDING),

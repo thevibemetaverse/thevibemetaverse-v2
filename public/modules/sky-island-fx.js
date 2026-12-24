@@ -148,10 +148,11 @@ export function createWind() {
         float dash = smoothstep(0.35, 0.75, along) * (1.0 - smoothstep(0.92, 1.0, along));
         return (1.0 - smoothstep(0.0, 0.5 + 0.4 * r, across)) * dash;
       }
-      float chevrons() {
-        float bend = abs(fract(vUv.x * 4.0) - 0.5) * 3.2;
-        float k = fract(vHeight * 0.16 + bend * 0.55 - uTime * 1.1);
-        return smoothstep(0.55, 0.75, k) * (1.0 - smoothstep(0.85, 1.0, k));
+      // Two soft ribbons of light winding up out of the spring.
+      float swirl() {
+        float k = 0.5 + 0.5 * sin(6.28318 * (vUv.x * 2.0 + vHeight * 0.055 - uTime * 0.9));
+        float fine = 0.5 + 0.5 * sin(6.28318 * (vUv.x * 5.0 + vHeight * 0.12 - uTime * 1.7));
+        return k * k * k * (0.7 + 0.3 * fine);
       }
       void main() {
         float ends = smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.8, 1.0, vUv.y));
@@ -159,9 +160,9 @@ export function createWind() {
         vec3 tint;
         float alpha;
         if (vBeam > 0.5) {
-          if (vLayer > 0.5) discard;
-          tint = mix(vec3(1.5, 0.78, 0.36), vec3(2.2, 1.0, 0.45), uNight);
-          alpha = (chevrons() * 0.6 + 0.12 + rim * 0.2) * pow(1.0 - vUv.y, 1.6);
+          tint = mix(vec3(1.25, 0.66, 0.3), vec3(1.9, 0.85, 0.36), uNight);
+          float fade = pow(1.0 - vUv.y, 2.4) * smoothstep(0.02, 0.6, vFacing);
+          alpha = (0.05 + swirl() * mix(0.3, 0.5, uNight)) * fade * (vLayer > 0.5 ? 0.7 : 1.0);
         } else {
           tint = mix(vec3(0.95, 1.12, 1.2), vec3(0.65, 1.5, 1.9), uNight);
           float g = gusts(9.0, vLayer > 0.5 ? -0.05 : 0.034, vLayer > 0.5 ? 1.0 : 0.62);

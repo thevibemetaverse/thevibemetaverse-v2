@@ -73,11 +73,14 @@ export function publicWallet(profile) {
   };
 }
 
-/** Drop idle profiles that never earned anything, so drive-by visits don't grow the file forever. */
-export function pruneProfiles(maxIdleMs = 14 * 86_400_000) {
+/** Below this, someone only took a quick look around. */
+const DRIVE_BY_XP = 60;
+
+/** Drop long-idle drive-by visitors so the file doesn't grow forever. */
+export function pruneProfiles(maxIdleMs = 30 * 86_400_000) {
   const now = Date.now();
   for (const [key, p] of Object.entries(store.data.profiles)) {
-    if (p.xp === 0 && p.dust === 0 && now - p.lastSeen > maxIdleMs) delete store.data.profiles[key];
+    if (p.xp < DRIVE_BY_XP && now - p.lastSeen > maxIdleMs) delete store.data.profiles[key];
   }
   store.save();
 }

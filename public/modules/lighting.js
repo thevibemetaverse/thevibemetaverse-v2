@@ -92,7 +92,7 @@ function updateFog() {
   const postFx = isPostFxActive();
   if (!postFx) sceneToDisplay(state.scene.fog.color);
   const noon = Math.max(0, sunDir.y);
-  state.scene.fog.density = FOG_DENSITY * (postFx ? 0.8 : 1) * (1 - noon * NOON_FOG_THINNING);
+  state.scene.fog.density = FOG_DENSITY * (postFx ? 0.65 : 1) * (1 - noon * NOON_FOG_THINNING);
 }
 
 // --- Shadows ------------------------------------------------------------------

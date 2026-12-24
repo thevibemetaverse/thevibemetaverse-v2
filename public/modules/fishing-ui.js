@@ -157,9 +157,9 @@ const ordinal = (/** @type {number} */ n) => (n === 1 ? 'Biggest' : `${n}${n ===
 
 /**
  * @param {{ fish: string, size: number, isNew: boolean, isBest: boolean, place: number, dust: number, xp: number, best: number, found: number, of: number }} c
- * @param {{ onAgain: () => void, onLog: () => void, touch: boolean }} actions
+ * @param {{ onAgain: () => void, onLog: () => void, onClose: () => void, touch: boolean }} actions
  */
-export function showCard(c, { onAgain, onLog, touch }) {
+export function showCard(c, { onAgain, onLog, onClose, touch }) {
   const fish = fishById(c.fish);
   if (!fish) return;
   hideCard();
@@ -180,13 +180,16 @@ export function showCard(c, { onAgain, onLog, touch }) {
   const again = /** @type {HTMLButtonElement} */ (el('button', 'btn', 'Cast again'));
   if (!touch) again.append(el('kbd', '', 'E'));
   const log = /** @type {HTMLButtonElement} */ (el('button', 'btn btn--quiet', `Fish log ${c.found}/${c.of}`));
-  again.type = log.type = 'button';
+  const close = /** @type {HTMLButtonElement} */ (el('button', 'panel__close fish-card__close', '×'));
+  close.setAttribute('aria-label', 'Put the rod away');
+  close.addEventListener('click', onClose);
+  again.type = log.type = close.type = 'button';
   again.addEventListener('click', onAgain);
   log.addEventListener('click', onLog);
   const row = el('div', 'fish-card__actions');
   row.append(again, log);
 
-  card.append(badges, el('h2', 'fish-card__name', fish.name), el('p', 'fish-card__blurb', fish.blurb), facts, row);
+  card.append(close, badges, el('h2', 'fish-card__name', fish.name), el('p', 'fish-card__blurb', fish.blurb), facts, row);
   document.body.appendChild(card);
 }
 

@@ -227,7 +227,11 @@ function createSignMesh() {
   atlas = new THREE.CanvasTexture(canvas);
   atlas.colorSpace = THREE.SRGBColorSpace;
   atlas.anisotropy = 4;
-  const material = new THREE.MeshLambertMaterial({ map: atlas, emissiveMap: atlas, emissive: 0xffdcb0, emissiveIntensity: 0 });
+  const material = new THREE.MeshLambertMaterial({
+    map: atlas, emissiveMap: atlas, emissive: 0xffdcb0, emissiveIntensity: 0,
+    // The boards behind are part of the street mesh, which is itself pulled forward.
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  });
   return { mesh: new THREE.Mesh(geo, material), material };
 }
 

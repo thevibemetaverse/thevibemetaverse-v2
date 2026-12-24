@@ -37,20 +37,20 @@ const POOL = Object.freeze([
   [
     { id: 'travel', text: 'Travel 2 km', hint: 'On foot, by board, by air. It all counts.', goal: 2000, unit: 'm', dust: 50 },
     { id: 'glide', text: 'Glide for 40 seconds', hint: 'Jump, jump again, then hold.', goal: 40, unit: 's', dust: 45 },
-    { id: 'board', text: 'Hoverboard for 1 km', hint: 'F brings out the board.', goal: 1000, unit: 'm', dust: 45 },
+    { id: 'board', text: 'Hoverboard for 1 km', hint: 'Bring out the board and pick a direction.', goal: 1000, unit: 'm', dust: 45 },
     { id: 'swim', text: 'Swim for 20 seconds', hint: 'The lake is west of the plaza.', goal: 20, unit: 's', dust: 40 },
     { id: 'landings', text: 'Stand on 3 high places', hint: 'Anything more than 5 m up counts.', goal: 3, dust: 60 },
   ],
   [
     { id: 'race_finish', text: 'Finish a Sky Race', hint: 'The gate is just left of where you arrive.', goal: 1, dust: 40, reported: true },
-    { id: 'photo', text: 'Take a photo', hint: 'P opens the camera.', goal: 1, dust: 30, reported: true },
+    { id: 'photo', text: 'Take a photo', hint: 'Tap the camera and find a good angle.', goal: 1, dust: 30, reported: true },
     { id: 'fish', text: 'Catch 2 fish', hint: 'Cast from the dock at the lake.', goal: 2, dust: 40, reported: true },
-    { id: 'emote', text: 'Use 5 emotes', hint: 'Keys 1 to 8, or G for the wheel.', goal: 5, dust: 30, reported: true },
+    { id: 'emote', text: 'Use 5 emotes', hint: 'The smile button has them all.', goal: 5, dust: 30, reported: true },
     { id: 'build', text: 'Place 5 things on your plot', hint: 'The neighborhood is east of the plaza.', goal: 5, dust: 40, reported: true },
     { id: 'heart', text: 'Leave a heart on someone’s home', hint: 'Walk up to a house you like.', goal: 1, dust: 30, reported: true },
     { id: 'whale', text: 'Ride the whale', hint: 'Watch the sky. It always comes back.', goal: 1, dust: 40, reported: true },
     { id: 'lantern', text: 'Send up a lantern', hint: 'The stand is just west of the plaza.', goal: 1, dust: 30, reported: true },
-    { id: 'dance', text: 'Dance at the Pulse for 10 seconds', hint: 'Follow the music, then press 2.', goal: 1, dust: 30, reported: true },
+    { id: 'dance', text: 'Dance at the Pulse for 10 seconds', hint: 'Follow the music, then pick the dance emote.', goal: 1, dust: 30, reported: true },
   ],
 ]);
 

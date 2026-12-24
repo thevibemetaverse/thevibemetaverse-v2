@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { state } from './state.js';
 import { surfaceBelow } from './physics.js';
 import { MOVE_FLAGS } from './net.js';
+import { openPanelId } from './ui.js';
 import {
   CAMERA_AUTO_FOLLOW_DELAY,
   CAMERA_FAR,
@@ -16,6 +17,7 @@ import {
   CAMERA_PITCH_DEFAULT,
   CAMERA_PITCH_MAX,
   CAMERA_PITCH_MIN,
+  CAMERA_SKY_TILT,
   LAKE_LEVEL,
   PLAYER_MOVE_SPEED,
   SEA_LEVEL,
@@ -31,7 +33,7 @@ import {
  * with speed. Set `state.cameraOverride` to take over completely (photo mode).
  */
 
-const { clamp, euclideanModulo } = THREE.MathUtils;
+const { clamp, euclideanModulo, smoothstep } = THREE.MathUtils;
 /** Further than this from its target in one frame means a teleport: cut, don't fly. */
 const SNAP_DISTANCE = 60;
 const PORTRAIT_EXTRA_FOV = 10;
@@ -40,7 +42,7 @@ const damp = (/** @type {number} */ rate, /** @type {number} */ dt) => 1 - Math.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const focus = new THREE.Vector3();
-const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0 };
+const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, tilt: CAMERA_SKY_TILT };
 let trauma = 0;
 let settled = false;
 
@@ -113,7 +115,7 @@ function placeXrRig(p, rig, camera) {
  * so keyboard-only and one-thumb players can still see where they're going.
  */
 function autoFollow(/** @type {number} */ delta) {
-  if (state.isPointerDown || !state.localPlayerMoving) return;
+  if (state.isPointerDown || !state.localPlayerMoving || state.buildMode) return;
   const idle = (performance.now() - state.lastLookAt) / 1000 - CAMERA_AUTO_FOLLOW_DELAY;
   if (idle <= 0) return;
   const behind = /** @type {THREE.Group} */ (state.player).rotation.y + Math.PI;
@@ -151,6 +153,7 @@ function easeView(/** @type {number} */ delta) {
   const rush = clamp((speed - PLAYER_MOVE_SPEED) / 60, 0, 1);
   view.pull += ((gliding ? 0.38 : flags & MOVE_FLAGS.BOARDING ? 0.18 : 0) + rush * 0.12 - view.pull) * damp(2.2, delta);
   view.distance += (state.orbitDistance - view.distance) * damp(12, delta);
+  view.tilt += (skyTilt() - view.tilt) * damp(6, delta);
 
   const base = CAMERA_FOV + (portrait ? PORTRAIT_EXTRA_FOV : 0);
   view.fov += (base + (calm.matches ? 0 : rush * 13) - view.fov) * damp(4, delta);
@@ -167,6 +170,12 @@ function cameraFloor(/** @type {number} */ x, /** @type {number} */ z, /** @type
   return Math.max(ground, overLake ? LAKE_LEVEL : SEA_LEVEL) + CAMERA_GROUND_CLEARANCE;
 }
 
+/** Looking down, zoomed in or at the wardrobe mirror, the player is the subject: centre them again. */
+function skyTilt() {
+  if (openPanelId() === 'wardrobe') return 0;
+  return CAMERA_SKY_TILT * (1 - smoothstep(view.pitch, 0.15, 0.7)) * smoothstep(view.distance, 14, 26);
+}
+
 /** @param {THREE.PerspectiveCamera} camera */
 function placeCamera(camera) {
   const d = view.distance * (1 + view.pull);
@@ -176,6 +185,7 @@ function placeCamera(camera) {
   const y = focus.y + Math.sin(view.pitch) * d;
   camera.position.set(x, Math.max(y, cameraFloor(x, z, Math.max(y, focus.y) + 8)), z);
   camera.lookAt(focus);
+  camera.rotateX(view.tilt);
   camera.rotateZ(view.roll);
   if (trauma > 0) shake(camera);
   if (Math.abs(camera.fov - view.fov) > 0.02) {

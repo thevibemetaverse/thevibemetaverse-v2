@@ -239,6 +239,7 @@ function ledFloor() {
       float fleck = smoothstep(0.17, 0.06, length(cell * vec2(clamp(length(vPos.xz) * 0.2, 0.3, 2.6), 1.0))) * step(0.35, hash21(floor(polar)));
 
       vec3 light = hue * level + steps;
+      light *= 0.95 / max(0.95, max(light.r, max(light.g, light.b))); // a full floor stays colourful instead of white
       light = light * (0.4 + 0.6 * bulb) * glass * mix(1.0, 0.9, uNight);
       light += vec3(1.0, 0.95, 0.85) * fleck * mix(0.08, 0.3, uNight) + hue * uFlash * glass;
       vec3 base = mix(vec3(0.05, 0.04, 0.085) + 0.05 * glass, vec3(0.012, 0.01, 0.025), uNight);
@@ -413,7 +414,7 @@ function eqColumns() {
       ----
       float rung = step(0.2, fract(vTop * 1.6));
       vec3 hue = ramp(0.05 + vTop * 0.075 + uBeat / 32.0);
-      gl_FragColor = vec4(hue * (0.16 + rung * mix(0.8, 0.95, uNight)), 1.0);
+      gl_FragColor = vec4(hue * (0.12 + rung * mix(0.8, 0.6, uNight)), 1.0);
     `,
   }), EQ_COLUMNS);
   const slot = new Float32Array(EQ_COLUMNS);

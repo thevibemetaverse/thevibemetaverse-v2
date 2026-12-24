@@ -327,13 +327,15 @@ export const SWIM_LEAP_SPEED = 40;
 export const MOVE_FLAG_FLIP = 64;
 
 // -- Camera feel --
-export const CAMERA_PITCH_DEFAULT = 0.2;
+export const CAMERA_PITCH_DEFAULT = 0.08;
+/** Aim this far above the player, so sky and skyline fill the frame and the player stands in its lower third. */
+export const CAMERA_SKY_TILT = 0.17;
 export const CAMERA_PITCH_MIN = -0.55;
 export const CAMERA_PITCH_MAX = 1.35;
 export const CAMERA_LOOK_HEIGHT = 6.4;
 export const CAMERA_MIN_DISTANCE = 9;
 export const CAMERA_MAX_DISTANCE = 75;
-export const CAMERA_GROUND_CLEARANCE = 1.6;
+export const CAMERA_GROUND_CLEARANCE = 3.4; // clears the grass
 /** Seconds after a manual look before the camera drifts back behind you. */
 export const CAMERA_AUTO_FOLLOW_DELAY = 1.1;
 
