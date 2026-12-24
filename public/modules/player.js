@@ -72,3 +72,16 @@ export function updatePlayer(delta) {
   state.player.position.x = THREE.MathUtils.clamp(state.player.position.x, -PLAYER_WORLD_LIMIT, PLAYER_WORLD_LIMIT);
   state.player.position.z = THREE.MathUtils.clamp(state.player.position.z, -PLAYER_WORLD_LIMIT, PLAYER_WORLD_LIMIT);
 }
+
+/** Throw the player: replaces vertical velocity, adds horizontal. */
+export function launchPlayer(vx, vy, vz) {
+  state.playerVel.x += vx;
+  state.playerVel.y = vy;
+  state.playerVel.z += vz;
+  state.grounded = false;
+}
+
+export function teleportPlayer(x, y, z) {
+  state.playerVel.set(0, 0, 0);
+  state.player.position.set(x, y, z);
+}
