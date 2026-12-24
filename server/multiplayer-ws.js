@@ -18,6 +18,12 @@ const SNAPSHOT_INTERVAL_MS = 50;
 const MAX_BUFFERED_BYTES = 256 * 1024;
 /** Per-socket budget across all message types. */
 const GLOBAL_RATE = { perSecond: 45, burst: 90 };
+/** A socket this far past its budget isn't lagging, it's flooding. */
+const MAX_DROPPED_MESSAGES = 1_000;
+/** Generous enough for a classroom behind one NAT, tight enough to stop one script filling the world. */
+const MAX_SOCKETS_PER_IP = 40;
+const MAX_CONNECTS_PER_IP_PER_MINUTE = 90;
+const HELLO_TIMEOUT_MS = 10_000;
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL || '';
 
 function notifyDiscord(playerName, playerCount) {
@@ -48,6 +54,7 @@ function notifyDiscord(playerName, playerCount) {
  * @property {number} lastSeen
  * @property {import('./profiles.js').Profile} profile
  * @property {Map<string, { tokens: number, at: number }>} buckets
+ * @property {number} dropped - messages ignored for exceeding GLOBAL_RATE
  */
 
 /** Token bucket. Returns false when the caller should be ignored. */
@@ -63,6 +70,39 @@ function takeToken(client, key, { perSecond, burst }) {
   if (b.tokens < 1) return false;
   b.tokens -= 1;
   return true;
+}
+
+/** Client address. The load balancer appends the real peer last, so earlier entries can't be trusted. */
+function addressOf(req) {
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1).trim();
+  return forwarded || req.socket.remoteAddress || 'unknown';
+}
+
+/** Per-address connection limits. */
+function createDoorman() {
+  /** @type {Map<string, { open: number, recent: number }>} */
+  const visitors = new Map();
+  setInterval(() => {
+    for (const [ip, v] of visitors) {
+      v.recent = 0;
+      if (v.open === 0) visitors.delete(ip);
+    }
+  }, 60_000).unref();
+  return {
+    /** @returns {boolean} whether the connection may stay; pair every `true` with leave() */
+    enter(ip) {
+      const v = visitors.get(ip) ?? { open: 0, recent: 0 };
+      visitors.set(ip, v);
+      v.recent++;
+      if (v.open >= MAX_SOCKETS_PER_IP || v.recent > MAX_CONNECTS_PER_IP_PER_MINUTE) return false;
+      v.open++;
+      return true;
+    },
+    leave(ip) {
+      const v = visitors.get(ip);
+      if (v) v.open--;
+    },
+  };
 }
 
 /**
@@ -183,7 +223,13 @@ export function attachMultiplayerWebSocket(server) {
     clients.delete(client.id);
     client.profile.lastSeen = Date.now();
     saveProfiles();
-    for (const hook of leaveHooks) hook(client);
+    for (const hook of leaveHooks) {
+      try {
+        hook(client);
+      } catch (err) {
+        console.error('[ws] leave hook failed:', err);
+      }
+    }
     broadcast({ type: 'player_left', id: client.id });
     if (reason) console.warn('[ws] client removed:', client.id, reason);
   }
@@ -262,6 +308,7 @@ export function attachMultiplayerWebSocket(server) {
       lastSeen: Date.now(),
       profile,
       buckets: new Map(),
+      dropped: 0,
     };
     profile.name = name || profile.name;
 
@@ -284,7 +331,17 @@ export function attachMultiplayerWebSocket(server) {
     notifyDiscord(name || 'Anonymous', clients.size);
   }
 
-  wss.on('connection', (ws) => {
+  const doorman = createDoorman();
+
+  wss.on('connection', (ws, req) => {
+    ws.on('error', () => ws.terminate());
+    const ip = addressOf(req);
+    if (!doorman.enter(ip)) {
+      ws.close(4001, 'too many connections');
+      return;
+    }
+    const helloTimer = setTimeout(() => ws.close(4002, 'no hello'), HELLO_TIMEOUT_MS);
+
     ws.on('message', (data) => {
       let msg;
       try {
@@ -297,11 +354,16 @@ export function attachMultiplayerWebSocket(server) {
       const client = sockets.get(ws);
       try {
         if (!client) {
-          if (msg.type === 'hello') handleHello(ws, msg);
+          if (msg.type !== 'hello') return;
+          clearTimeout(helloTimer);
+          handleHello(ws, msg);
           return;
         }
         client.lastSeen = Date.now();
-        if (!takeToken(client, '*', GLOBAL_RATE)) return;
+        if (!takeToken(client, '*', GLOBAL_RATE)) {
+          if (++client.dropped > MAX_DROPPED_MESSAGES) ws.close(4003, 'flooding');
+          return;
+        }
         const entry = handlers.get(msg.type);
         if (!entry || !takeToken(client, msg.type, entry.rate)) return;
         entry.handler(client, msg);
@@ -310,8 +372,11 @@ export function attachMultiplayerWebSocket(server) {
       }
     });
 
-    ws.on('close', () => removeClient(ws));
-    ws.on('error', () => removeClient(ws));
+    ws.on('close', () => {
+      clearTimeout(helloTimer);
+      doorman.leave(ip);
+      removeClient(ws);
+    });
   });
 
   return hub;

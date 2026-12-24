@@ -1,0 +1,126 @@
+/**
+ * End-to-end server checks against a throwaway instance: node tools/smoke-server.mjs
+ * Starts its own server on a spare port with a temp DATA_DIR, plays a few bots, restarts it, checks what survived.
+ */
+import { spawn } from 'child_process';
+import { mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import WebSocket from 'ws';
+import { ZONES } from '../public/modules/constants.js';
+import { plotFrame } from '../public/shared/plots-codec.js';
+
+const PORT = 4970;
+const dir = mkdtempSync(join(tmpdir(), 'vibe-smoke-'));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
+
+function check(name, ok) {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`);
+  if (!ok) failures++;
+}
+
+async function startServer() {
+  const proc = spawn('node', ['server.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir }, stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((r) => proc.stdout.on('data', (d) => String(d).includes('running') && r()));
+  return proc;
+}
+
+async function stopServer(proc) {
+  const gone = new Promise((r) => proc.on('exit', r));
+  proc.kill('SIGTERM');
+  await gone;
+}
+
+/** @param {string} token @param {string} name */
+function join_(token, name) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://localhost:${PORT}/ws`);
+    const log = [];
+    const bot = {
+      ws, log, welcome: null,
+      send: (m) => ws.send(JSON.stringify(m)),
+      at: (x, y, z) => bot.send({ type: 'state', x, y, z, ry: 0, moving: true, flags: 0 }),
+      last: (type) => log.findLast((m) => m.type === type),
+      count: (type) => log.filter((m) => m.type === type).length,
+    };
+    ws.on('message', (d) => {
+      const m = JSON.parse(String(d));
+      log.push(m);
+      if (m.type === 'welcome') {
+        bot.welcome = m;
+        resolve(bot);
+      }
+    });
+    ws.on('error', reject);
+    ws.on('open', () => bot.send({ type: 'hello', token, name }));
+  });
+}
+
+let server = await startServer();
+try {
+  const ada = await join_('a'.repeat(32), 'Ada');
+  const bo = await join_('b'.repeat(32), 'Bo');
+  await sleep(100);
+
+  check('welcome carries a wallet and features', ada.welcome.wallet?.pid && ada.welcome.progress && ada.welcome.plots && ada.welcome.race && ada.welcome.fish);
+  check('others are announced', ada.last('player_joined')?.name === 'Bo');
+
+  bo.at(9e9, 'x', 5);
+  await sleep(200);
+  const snap = ada.last('snap')?.p.find(([id]) => id === bo.welcome.id);
+  check('positions are clamped and sanitised', snap && snap[1] <= 420 && Number.isFinite(snap[2]));
+
+  ada.send({ type: 'chat', text: 'hello <b>world</b>\u202e' });
+  await sleep(200);
+  check('chat is relayed as plain text', bo.last('chat')?.text.startsWith('hello <b>world</b>') && !bo.last('chat').text.includes('\u202e'));
+  for (let i = 0; i < 20; i++) ada.send({ type: 'chat', text: `spam ${i}` });
+  await sleep(300);
+  check('chat is rate limited', bo.count('chat') < 8);
+
+  for (const type of ['buy', 'equip', 'plot_edit', 'plot_claim', 'dust', 'friend', 'race_ring', 'fish_cast', 'star', 'echo', 'lantern_release']) {
+    ada.send({ type });
+    ada.send({ type, id: '__proto__', p: '__proto__', e: [{}], pid: {}, i: -1, slot: 'constructor', n: 1e99, x: null });
+  }
+  ada.ws.send('{"type":');
+  ada.ws.send('null');
+  await sleep(300);
+  const before = ada.count('pong');
+  ada.send({ type: 'ping' });
+  await sleep(200);
+  check('malformed input is survived', ada.count('pong') === before + 1);
+  check('nothing was given away for free', !ada.last('wallet') && !ada.log.some((m) => m.type === 'reward' && m.dust > 30));
+
+  const plot = plotFrame(7);
+  ada.at(plot.x, 0, plot.z);
+  await sleep(100);
+  ada.send({ type: 'plot_claim', p: 7 });
+  await sleep(300);
+  check('a plot can be claimed', bo.last('plot')?.plot.owner === ada.welcome.wallet.pid);
+  bo.at(plot.x, 0, plot.z);
+  await sleep(100);
+  bo.send({ type: 'plot_claim', p: 7 });
+  await sleep(200);
+  check('a taken plot cannot', bo.last('plot_no')?.why === 'taken');
+  bo.send({ type: 'plot_heart', p: 7 });
+  await sleep(200);
+  check('hearts reach the owner', ada.last('plot_loved')?.n === 1);
+
+  ada.at(ZONES.PLAZA.x, 0, ZONES.PLAZA.z);
+  await sleep(100);
+  const flood = await join_('f'.repeat(32), 'Flood');
+  for (let i = 0; i < 1500; i++) flood.send({ type: 'ping' });
+  await sleep(600);
+  check('flooders are disconnected', flood.ws.readyState !== WebSocket.OPEN);
+
+  await stopServer(server);
+  server = await startServer();
+  const again = await join_('a'.repeat(32), 'Ada');
+  check('identity survives a restart', again.welcome.wallet.pid === ada.welcome.wallet.pid);
+  check('homes survive a restart', again.welcome.plots[7].owner === ada.welcome.wallet.pid && again.welcome.plots[7].hearts === 1);
+} finally {
+  await stopServer(server);
+  rmSync(dir, { recursive: true, force: true });
+}
+console.log(failures ? `${failures} failed` : 'all good');
+process.exit(failures ? 1 : 0);

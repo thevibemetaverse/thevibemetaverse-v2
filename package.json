@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node -e \"process.exit(0)\"",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node tools/smoke-server.mjs"
   },
   "dependencies": {
     "compression": "^1.8.2",
