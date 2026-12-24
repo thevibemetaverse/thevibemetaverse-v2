@@ -1,0 +1,95 @@
+/* Controls: touch joystick and buttons, emote wheel, avatar picker */
+
+/* ── Touch ───────────────────────────────────────────────────── */
+#mobile-controls { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Looking around happens on the world itself (modules/controls.js). */
+#orbit-zone { display: none; }
+
+#joystick-zone {
+  left: 14px; bottom: calc(82px + var(--safe-b)); width: 116px; height: 116px;
+  background: radial-gradient(circle, rgba(27, 20, 48, 0.12) 40%, rgba(27, 20, 48, 0.42));
+  border: 1px solid var(--line-strong); transition: border-color 0.15s, background-color 0.15s;
+}
+#joystick-zone::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; }
+#joystick-zone.is-sprinting { border-color: var(--accent); background-color: rgba(255, 157, 108, 0.16); }
+#joystick-knob {
+  width: 52px; height: 52px; margin: -26px 0 0 -26px; border: 0; background: rgba(255, 246, 238, 0.82);
+  box-shadow: 0 4px 14px rgba(10, 4, 28, 0.35); pointer-events: none; transition: transform 0.18s var(--ease-out), background 0.15s;
+}
+#joystick-zone.is-active #joystick-knob { transition: background 0.15s; }
+#joystick-zone.is-sprinting #joystick-knob { background: var(--accent); }
+
+.touch-btn {
+  position: absolute; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%;
+  background: var(--glass); color: var(--text); pointer-events: auto; touch-action: none;
+  backdrop-filter: blur(10px); transition: transform 0.12s var(--ease-out), background 0.12s;
+}
+.touch-btn svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.touch-btn--jump { right: 16px; bottom: calc(84px + var(--safe-b)); width: 78px; height: 78px; }
+.touch-btn--board { right: 88px; bottom: calc(150px + var(--safe-b)); width: 58px; height: 58px; }
+.touch-btn.is-on { border-color: var(--cool); color: var(--cool); }
+.touch-btn.is-down { transform: scale(0.92); background: var(--accent); color: var(--accent-ink); }
+
+/* The prompt sits between the thumbs. */
+.has-touch-controls #interact-prompt { padding: 10px 16px; font-size: 14px; max-width: calc(100vw - 250px); }
+.has-touch-controls #interact-prompt kbd { display: none; }
+.has-touch-controls #interact-prompt span { overflow: hidden; text-overflow: ellipsis; }
+
+/* Phones held sideways: corners are free, so thumbs can rest lower. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #joystick-zone { left: calc(22px + env(safe-area-inset-left, 0px)); bottom: calc(24px + var(--safe-b)); }
+  .touch-btn--jump { right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(26px + var(--safe-b)); }
+  .touch-btn--board { right: calc(108px + env(safe-area-inset-right, 0px)); bottom: calc(78px + var(--safe-b)); }
+}
+
+/* ── Emote wheel ─────────────────────────────────────────────── */
+.emote-wheel {
+  --size: 292px;
+  position: fixed; z-index: 42; left: 50%; top: 46%; width: var(--size); height: var(--size); margin: calc(var(--size) / -2);
+  border-radius: 50%; background: radial-gradient(circle, transparent 29%, var(--glass-strong) 29.5%);
+  border: 1px solid var(--line); box-shadow: var(--shadow); animation: wheel-in 0.24s var(--ease-out);
+}
+.emote-wheel__item {
+  --turn: calc(var(--i) * 45deg);
+  position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 66px; height: 66px; margin: -33px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer;
+  transform: rotate(var(--turn)) translateY(-103px) rotate(calc(var(--turn) * -1)); transition: background 0.12s, color 0.12s;
+}
+.emote-wheel__item svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.emote-wheel__item kbd { position: absolute; right: 4px; bottom: 4px; min-width: 16px; height: 16px; padding: 0 3px; font-size: 10px; color: inherit; border-color: transparent; }
+.emote-wheel__item:hover, .emote-wheel__item:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.emote-wheel__name {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 5px 12px; border-radius: 999px;
+  background: var(--glass-strong); font-weight: 700; font-size: 14px; pointer-events: none;
+}
+.has-touch-controls .emote-wheel__item kbd { display: none; }
+@keyframes wheel-in { from { opacity: 0; transform: scale(0.86) rotate(-10deg); } }
+
+/* ── Avatar picker ───────────────────────────────────────────── */
+#avatar-picker {
+  display: flex; flex-direction: row; gap: 0; padding: 3px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--glass); backdrop-filter: blur(14px) saturate(1.3);
+}
+#avatar-picker button {
+  display: grid; place-items: center; width: 0; height: 36px; padding: 0; border: 0; border-radius: 50%; overflow: hidden;
+  background: transparent; color: var(--text); opacity: 0; visibility: hidden;
+  transition: width 0.24s var(--ease-out), opacity 0.16s, background 0.15s;
+}
+#avatar-picker button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#avatar-picker button.active, #avatar-picker.is-open button { width: 36px; opacity: 1; visibility: visible; background: transparent; }
+#avatar-picker button:hover:not(:disabled) { transform: none; background: rgba(255, 236, 220, 0.16); }
+#avatar-picker.is-open button.active { background: var(--accent); color: var(--accent-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .emote-wheel { animation: none; }
+  #avatar-picker button, #joystick-knob { transition: none; }
+}
+
+/* ── VR ──────────────────────────────────────────────────────── */
+/* Only worth a button when it can actually be pressed. */
+#enter-vr:disabled { display: none; }
+#enter-vr {
+  top: calc(116px + var(--safe-t)); right: var(--pad); min-height: 36px; padding: 0 16px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--glass); color: var(--text); font: 700 13px/1 var(--font); letter-spacing: 0; filter: none;
+}
+#enter-vr:hover:not(:disabled) { border-color: var(--accent); background: var(--glass-strong); }

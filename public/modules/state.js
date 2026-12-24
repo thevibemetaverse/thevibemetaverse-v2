@@ -22,8 +22,12 @@ import {
 /**
  * @typedef {Object} RemotePlayerRecord
  * @property {string} id
+ * @property {string} pid - persistent public id (stable across visits)
  * @property {string} avatarUrl
  * @property {string} name
+ * @property {number} level
+ * @property {number} flags - MOVE_FLAGS bitmask from net.js
+ * @property {Record<string, any>} info - raw join info (feature-added fields such as `cosmetics`)
  * @property {import('three').Group} group
  * @property {import('three').Object3D | null} modelRoot
  * @property {import('three').AnimationMixer | null} animationMixer
@@ -34,6 +38,13 @@ import {
  * @property {number} targetRotY
  * @property {boolean} moving
  * @property {import('three').Sprite | null} nametagSprite
+ * @property {import('./avatar-rig.js').Avatar | null} avatar - poses and anchors for the current model
+ * @property {{ t: number, x: number, y: number, z: number, ry: number, moving: boolean, flags: number }[]} samples - recent snapshots to glide between
+ * @property {number} placedAt - performance.now() of the last placement
+ * @property {import('three').Vector3} velocity
+ * @property {number} turn - smoothed turn rate, rad/s
+ * @property {number} sinceRipple
+ * @property {number} skippedDelta - time owed to a far-away avatar that animates less often
  */
 
 /**
@@ -45,6 +56,9 @@ import {
  *
  * @property {THREE.Group | null} player - Root group for the player entity
  * @property {THREE.Object3D | null} playerModel - The loaded GLTF avatar model
+ * @property {import('./avatar-rig.js').Avatar | null} avatar - poses and anchors for playerModel
+ * @property {number} orbitPitch - camera pitch the player asked for
+ * @property {number} lastLookAt - performance.now() of the last look input
  * @property {THREE.AnimationMixer | null} animationMixer
  * @property {THREE.AnimationAction | null} idleAnimAction
  * @property {THREE.AnimationAction | null} runAnimAction
@@ -80,6 +94,16 @@ import {
  * @property {Map<string, number>} itemViewCounts - Per-item global view counts synced from server
  *
  * @property {string | null} localPlayerId - Assigned by multiplayer welcome (UUID).
+ * @property {'low' | 'medium' | 'high'} quality - fixed per session, set by quality.js
+ * @property {THREE.Vector3} playerVel - local player velocity; set .y to launch (see launchPlayer in player.js)
+ * @property {boolean} grounded - local player is standing on something
+ * @property {number} moveFlags - local MOVE_FLAGS bitmask, sent with every state update
+ * @property {{ pid: string, dust: number, xp: number, level: number }} wallet - server-owned
+ * @property {number} pingMs
+ * @property {Record<string, string | null>} cosmetics - equipped item id per slot (shared/catalog.js)
+ * @property {boolean} buildMode - block editor active; digit keys pick blocks
+ * @property {((camera: THREE.PerspectiveCamera, delta: number) => void) | null} cameraOverride - photo mode / cutscenes
+ *
  * @property {boolean} localPlayerMoving - Updated each frame from movement input (for network).
  * @property {string} localPlayerName - Display name above head (trimmed from name input; initial default from constants).
  *
@@ -98,6 +122,9 @@ export const state = {
   // Player
   player: null,
   playerModel: null,
+  avatar: null,
+  orbitPitch: 0,
+  lastLookAt: 0,
   animationMixer: null,
   idleAnimAction: null,
   runAnimAction: null,
@@ -133,6 +160,16 @@ export const state = {
   meatSold: false,
   meatBuyer: '',
   itemViewCounts: new Map(),
+
+  quality: 'medium',
+  playerVel: new THREE.Vector3(),
+  grounded: true,
+  moveFlags: 0,
+  wallet: { pid: '', dust: 0, xp: 0, level: 1 },
+  pingMs: 0,
+  cosmetics: {},
+  buildMode: false,
+  cameraOverride: null,
 
   localPlayerId: null,
   localPlayerMoving: false,

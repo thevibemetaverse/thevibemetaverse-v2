@@ -23,6 +23,7 @@ import {
 import { createTorusPortal, animateTorusPortal } from './portal-meshes.js';
 import { checkProximity, setPortalPlayer } from './portal-proximity.js';
 import { gltfLoader } from './loader.js';
+import { inZone, pathAmount } from './terrain.js';
 
 // Same-origin; Express proxies to PORTALS_SERVER.
 const PORTALS_URL = '/portals.json';
@@ -32,6 +33,9 @@ const PORTALS_URL = '/portals.json';
  * swapped in here without other code changes.
  */
 const PORTAL_MODEL_PATH = 'assets/models/portal_black_and_gold.glb';
+
+/** Portal arches are about this wide; keep them that far from any named place. */
+const PORTAL_ZONE_MARGIN = 8;
 
 const portalClock = new THREE.Clock();
 let portals = [];
@@ -297,11 +301,14 @@ export async function initPortals(scene, player) {
       );
       x = spawnPos.x + xOffset + PORTAL_VIEW_LEFT_BIAS_X;
       z = spawnPos.z + zOffset;
-      tooClose = placedPositions.some(
-        (p) => Math.hypot(p.x - x, p.z - z) < PORTAL_SCATTER_MIN_SEPARATION
-      );
+      tooClose =
+        inZone(x, z, PORTAL_ZONE_MARGIN) ||
+        pathAmount(x, z) > 0 ||
+        placedPositions.some(
+          (p) => Math.hypot(p.x - x, p.z - z) < PORTAL_SCATTER_MIN_SEPARATION
+        );
       attempts++;
-    } while (tooClose && attempts < 50);
+    } while (tooClose && attempts < 200);
 
     placedPositions.push({ x, z });
     portals[i].group.scale.setScalar(PORTAL_SCALE);
