@@ -166,7 +166,7 @@ export function createWind() {
         } else {
           tint = mix(vec3(0.95, 1.12, 1.2), vec3(0.65, 1.5, 1.9), uNight);
           float g = gusts(9.0, vLayer > 0.5 ? -0.05 : 0.034, vLayer > 0.5 ? 1.0 : 0.62);
-          alpha = (g * mix(0.65, 0.45, uNight) + 0.05 + rim * rim * 0.14) * ends;
+          alpha = (g * mix(0.26, 0.36, uNight) + 0.03 + rim * rim * 0.12) * ends;
         }
         gl_FragColor = vec4(tint, alpha);
         ${OUTPUT_GLSL}
