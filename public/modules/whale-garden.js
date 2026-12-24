@@ -74,14 +74,18 @@ function blossomPuff(centre, radius, rand) {
   const n = new THREE.Vector3();
   const q = new THREE.Quaternion();
   const m = new THREE.Matrix4();
-  const petal = new THREE.CircleGeometry(1, 4);
+  // Teardrop: round at the tip, pinched where it meets the branch.
+  const petal = new THREE.CircleGeometry(1, 7);
+  const shape = petal.getAttribute('position');
+  for (let k = 0; k < shape.count; k++) shape.setX(k, shape.getX(k) * (0.62 + shape.getY(k) * 0.26));
   const facing = new THREE.Vector3(0, 0, 1);
   for (let i = 0; i < 120; i++) {
     n.set(rand() * 2 - 1, rand() * 1.7 - 0.7, rand() * 2 - 1).normalize();
     const at = n.clone().multiply(new THREE.Vector3(radius, radius * 0.74, radius)).multiplyScalar(0.8 + rand() * 0.28).add(centre);
+    const spin = rand() * Math.PI * 2;
     const tilt = n.clone().add(new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(1.3)).normalize();
     m.compose(at, q.setFromUnitVectors(facing, tilt), new THREE.Vector3().setScalar(0.38 + rand() * 0.42));
-    const card = paint(petal.clone().applyMatrix4(m), BLOSSOM[(rand() * BLOSSOM.length) | 0], 0.12);
+    const card = paint(petal.clone().rotateZ(spin).applyMatrix4(m), BLOSSOM[(rand() * BLOSSOM.length) | 0], 0.12);
     // Light every petal as part of the puff, not as a loose card.
     const normal = card.getAttribute('normal');
     for (let k = 0; k < normal.count; k++) normal.setXYZ(k, n.x, n.y, n.z);

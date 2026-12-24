@@ -3,6 +3,7 @@ import compression from 'compression';
 import express from 'express';
 import { createServer } from 'http';
 import { existsSync } from 'fs';
+import { readFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { PORTALS_PRODUCTION_ORIGIN } from './vendor/portals/sdk/network.js';
@@ -75,6 +76,20 @@ app.get('/portals.json', async (req, res) => {
 // Vendored libs and models are never edited in place — let browsers keep them.
 app.use('/vendor', express.static(join(__dirname, 'public', 'vendor'), { maxAge: '30d' }));
 app.use('/assets', express.static(join(__dirname, 'assets'), { maxAge: '7d' }));
+
+/** Link previews need an absolute image address, and only the request knows which domain we're on. */
+app.get('/', async (req, res, next) => {
+  try {
+    const page = await readFile(join(__dirname, 'public', 'index.html'), 'utf8');
+    const host = req.get('host') ?? '';
+    const local = /^(localhost|127\.0\.0\.1)(:|$)/.test(host);
+    // TLS ends at the load balancer, so the request itself always looks like plain http.
+    const origin = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${local ? 'http' : 'https'}://${host}` : '';
+    res.set('Cache-Control', 'no-cache').type('html').send(page.replace('content="/og.jpg"', `content="${origin}/og.jpg"`));
+  } catch (err) {
+    next(err);
+  }
+});
 app.use(express.static(join(__dirname, 'public')));
 // Portal mesh: always served from vendor/ (separate portals repo is not bundled on deploy).
 // If you clone the portals repo beside this app (../portals), that copy wins locally for iteration.
