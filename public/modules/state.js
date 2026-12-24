@@ -38,6 +38,13 @@ import {
  * @property {number} targetRotY
  * @property {boolean} moving
  * @property {import('three').Sprite | null} nametagSprite
+ * @property {import('./avatar-rig.js').Avatar | null} avatar - poses and anchors for the current model
+ * @property {{ t: number, x: number, y: number, z: number, ry: number, moving: boolean, flags: number }[]} samples - recent snapshots to glide between
+ * @property {number} placedAt - performance.now() of the last placement
+ * @property {import('three').Vector3} velocity
+ * @property {number} turn - smoothed turn rate, rad/s
+ * @property {number} sinceRipple
+ * @property {number} skippedDelta - time owed to a far-away avatar that animates less often
  */
 
 /**
@@ -49,6 +56,9 @@ import {
  *
  * @property {THREE.Group | null} player - Root group for the player entity
  * @property {THREE.Object3D | null} playerModel - The loaded GLTF avatar model
+ * @property {import('./avatar-rig.js').Avatar | null} avatar - poses and anchors for playerModel
+ * @property {number} orbitPitch - camera pitch the player asked for
+ * @property {number} lastLookAt - performance.now() of the last look input
  * @property {THREE.AnimationMixer | null} animationMixer
  * @property {THREE.AnimationAction | null} idleAnimAction
  * @property {THREE.AnimationAction | null} runAnimAction
@@ -112,6 +122,9 @@ export const state = {
   // Player
   player: null,
   playerModel: null,
+  avatar: null,
+  orbitPitch: 0,
+  lastLookAt: 0,
   animationMixer: null,
   idleAnimAction: null,
   runAnimAction: null,

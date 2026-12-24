@@ -162,7 +162,7 @@ export function createWind() {
         if (vBeam > 0.5) {
           tint = mix(vec3(1.25, 0.66, 0.3), vec3(1.9, 0.85, 0.36), uNight);
           float fade = pow(1.0 - vUv.y, 2.4) * smoothstep(0.02, 0.6, vFacing);
-          alpha = (0.05 + swirl() * mix(0.3, 0.5, uNight)) * fade * (vLayer > 0.5 ? 0.7 : 1.0);
+          alpha = (0.05 + swirl() * mix(0.45, 0.5, uNight)) * fade * (vLayer > 0.5 ? 0.7 : 1.0);
         } else {
           tint = mix(vec3(0.95, 1.12, 1.2), vec3(0.65, 1.5, 1.9), uNight);
           float g = gusts(9.0, vLayer > 0.5 ? -0.05 : 0.034, vLayer > 0.5 ? 1.0 : 0.62);

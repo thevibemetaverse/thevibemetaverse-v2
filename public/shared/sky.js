@@ -41,7 +41,7 @@ export const ISLANDS = Object.freeze([
 export const UPDRAFTS = Object.freeze([
   { x: 86.7, z: -38.9, y0: 42, y1: 88, r: 8 },
   { x: 118.6, z: -39, y0: 78, y1: 129, r: 8 },
-  { x: 70.7, z: -71.5, y0: 118, y1: 177, r: 8 },
+  { x: 70.7, z: -71.5, y0: 118, y1: 187, r: 8 },
   { x: -99.4, z: -49.9, y0: 48, y1: 87, r: 7.5 },
   { x: -125, z: -26.2, y0: 76, y1: 126, r: 8 },
   { x: -83, z: -79.7, y0: 114, y1: 179, r: 8 },
@@ -74,7 +74,7 @@ export const ECHOES = Object.freeze([
   { x: 74, y: 156, z: -82, ground: false }, // crown of the tallest crystal
   { x: -51, y: 66, z: 277, ground: false }, // far side of Castaway
   { x: -8, y: 100, z: -83, ground: false }, // slung under the long bridge
-  { x: -165, y: 6, z: 95, ground: true }, // out in the middle of the lake
+  { x: -165, y: 2, z: 95, ground: true }, // out in the middle of the lake
   { x: -40, y: 6, z: -290, ground: true }, // the beach behind the hills
   { x: 0, y: 116, z: -40, ground: false }, // lowest point of the Observatory's rock
   { x: -14, y: 272, z: -24, ground: false }, // where the last breath runs out

@@ -5,7 +5,7 @@ import { BOARD_HOVER, MOVE_FLAG_FLIP } from './constants.js';
 import { createBoard, createGlider, GRIP_HALF_WIDTH } from './gear.js';
 import {
   B, EMOTE_POSES, J, JOINT_COUNT, POSE_SIZE,
-  boardPose, fallPose, flipArc, glidePose, idlePose, jumpPose, runPose, swimPose, tuckPose,
+  boardPose, fallPose, flipArc, glidePose, holdTPose, idlePose, jumpPose, runPose, swimPose, tuckPose, walkPose,
 } from './avatar-poses.js';
 
 /**
@@ -17,10 +17,13 @@ import {
  */
 
 const FLIP_SECONDS = 0.46;
+const EMERGE_SECONDS = 0.8;
 const POSE_RATE = 15;
 const EMOTE_RATE = 24;
 /** Speed the bundled run clips were authored for. */
 const CLIP_RUN_SPEED = 32;
+/** Slower than this (a gentle push on the stick), walk. */
+const WALK_SPEED = 17;
 /** The dance follows the shared clock so a whole crowd moves on the same beat. */
 const DANCE_LOOP_SECONDS = 12;
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -92,8 +95,9 @@ export class Avatar {
   /**
    * @param {THREE.Object3D} model - scaled so it is PLAYER_TARGET_HEIGHT tall with its feet at y = 0
    * @param {{ idle?: THREE.AnimationClip | null, run?: THREE.AnimationClip | null, idleRate?: number, runRate?: number }} [clips]
+   * @param {((motion: any, t: number, dt: number) => void) | null} [sway] - moves loose bits after the pose is applied
    */
-  constructor(model, clips = {}) {
+  constructor(model, clips = {}, sway = null) {
     /** Leans, flips and squashes; gear hangs off it. Parent this under the player's group. */
     this.root = new THREE.Group();
     this.root.name = 'avatar';
@@ -110,6 +114,14 @@ export class Avatar {
     this.emote = null;
 
     this.clips = clips;
+    this.sway = sway;
+    /** Moves with its arms in a T (see holdTPose). */
+    this.tPoses = false;
+    /** Only on a figure of light: how much of it has dissolved. @type {((share: number) => void) | null} */
+    this.setReveal = null;
+    /** The figure of light this avatar is stepping out of. @type {Avatar | null} */
+    this.shell = null;
+    this.shellTime = 0;
     const joints = findJoints(model);
     this.humanoid = joints.size > 0;
     /** @type {THREE.Object3D | null} */
@@ -237,18 +249,40 @@ export class Avatar {
     const { flags, moving, speed } = this.motion;
     this.#reactToFlags(flags);
     const grounded = !(flags & (MOVE_FLAGS.AIRBORNE | MOVE_FLAGS.GLIDING | MOVE_FLAGS.SWIMMING));
-    const running = grounded && moving && !(flags & MOVE_FLAGS.BOARDING);
-    this.phase += dt * (flags & MOVE_FLAGS.SWIMMING ? 5 + speed * 0.12 : 7 + speed * 0.19);
+    const onFoot = grounded && moving && !(flags & MOVE_FLAGS.BOARDING);
+    const walking = onFoot && this.humanoid && speed < WALK_SPEED;
+    const running = onFoot && !walking;
+    this.phase += dt * (flags & MOVE_FLAGS.SWIMMING ? 5 + speed * 0.12 : walking ? 3 + speed * 0.42 : 7 + speed * 0.19);
 
     if (this.emote) this.#advanceEmote(dt);
     target.fill(0);
-    this.#writeTargetPose(flags, running);
+    this.#writeTargetPose(flags, running, walking);
     const k = dt === 0 ? 1 : 1 - Math.exp(-(this.emote ? EMOTE_RATE : POSE_RATE) * dt);
     for (let i = 0; i < POSE_SIZE; i++) this.pose[i] += (target[i] - this.pose[i]) * k;
 
     this.#updateSprings(dt, flags);
-    this.#writeBones(dt, running, grounded && !this.emote && !(flags & MOVE_FLAGS.BOARDING));
+    this.#writeBones(dt, running, grounded && !walking && !this.emote && !(flags & MOVE_FLAGS.BOARDING));
     this.#writeBody();
+    if (this.shell) this.#emerge(this.shell, dt);
+  }
+
+  /** Take over from a stand-in, which dissolves around this avatar. */
+  emergeFrom(/** @type {Avatar} */ shell) {
+    this.shell = shell;
+    this.shellTime = 0;
+  }
+
+  #emerge(/** @type {Avatar} */ shell, /** @type {number} */ dt) {
+    this.shellTime += dt;
+    // Two boards or gliders would show, so skip the effect while either is out.
+    if (this.shellTime < EMERGE_SECONDS && !(this.motion.flags & (MOVE_FLAGS.BOARDING | MOVE_FLAGS.GLIDING))) {
+      shell.setReveal?.(this.shellTime / EMERGE_SECONDS);
+      shell.motion = this.motion;
+      shell.update(dt);
+      return;
+    }
+    shell.dispose();
+    this.shell = null;
   }
 
   #reactToFlags(/** @type {number} */ flags) {
@@ -267,7 +301,7 @@ export class Avatar {
     if (e.t >= EMOTE_POSES[e.id].length) this.stopEmote();
   }
 
-  #writeTargetPose(/** @type {number} */ flags, /** @type {boolean} */ running) {
+  #writeTargetPose(/** @type {number} */ flags, /** @type {boolean} */ running, /** @type {boolean} */ walking) {
     const { speed, turn, slope } = this.motion;
     if (this.flipTime < FLIP_SECONDS) {
       tuckPose(target, this.flipTime / FLIP_SECONDS);
@@ -281,15 +315,23 @@ export class Avatar {
     } else if (flags & MOVE_FLAGS.AIRBORNE) {
       if (this.motion.vy > 0) jumpPose(target, this);
       else fallPose(target, this);
+      if (this.tPoses && this.motion.moving) holdTPose(target);
     } else if (this.emote) {
       const { id, t } = this.emote;
       const time = id === 'dance' ? (serverNow() / 1000) % DANCE_LOOP_SECONDS : t;
       EMOTE_POSES[id].pose(target, { t: time, phase: 0, speed: 0, vy: 0, turn: 0, seed: this.seed });
+    } else if (walking) {
+      walkPose(target, this);
+      if (this.tPoses) holdTPose(target);
     } else if (running) {
       runPose(target, this);
       const lean = THREE.MathUtils.clamp((speed - 20) / 35, 0, 1.4);
-      target[B.PITCH] = lean * 0.15;
+      target[B.PITCH] = lean * 0.22;
       target[B.ROLL] = THREE.MathUtils.clamp(-turn * 0.045 * (0.5 + lean), -0.3, 0.3);
+      if (this.tPoses) {
+        holdTPose(target);
+        target[B.ROLL] *= 1.7; // banks into turns like a plane
+      }
     } else {
       idlePose(target, this);
     }
@@ -348,6 +390,7 @@ export class Avatar {
     }
     const runShare = idle ? this.runWeight : run ? 1 : 0;
     for (const b of this.bones) this.#writeBone(b, runShare);
+    this.sway?.(this.motion, this.t + this.seed, dt);
   }
 
   #writeBone(/** @type {RigBone} */ b, /** @type {number} */ runShare) {
@@ -433,6 +476,7 @@ export class Avatar {
 
   /** Free what belongs to this avatar alone; models, gear geometry and materials are shared. */
   dispose() {
+    this.shell?.dispose();
     this.stopEmote();
     this.root.removeFromParent();
     this.root.traverse((o) => /** @type {any} */ (o).skeleton?.dispose());

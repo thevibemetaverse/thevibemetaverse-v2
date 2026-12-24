@@ -31,7 +31,7 @@ export function loadGhost(coded) {
     path.push(field < 3 ? sum[field] / GHOST_SCALE : sum[field]);
   });
   if (group) return;
-  avatar = createPlaceholderAvatar('ghost');
+  avatar = createPlaceholderAvatar();
   group = new THREE.Group();
   group.name = 'race-ghost';
   group.visible = false;

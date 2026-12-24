@@ -22,15 +22,15 @@ export const RINGS = Object.freeze([
   { x: 118.6, y: 112, z: -39 }, // updraft
   { x: 92, y: 129, z: -64 }, // Crystal Spire
   { x: 70.7, y: 152, z: -71.5 }, // updraft
-  { x: 52, y: 169, z: -12 }, // Fernfall
+  { x: 48, y: 177, z: -20 }, // Fernfall
   { x: 0, y: 174, z: -44 }, // the Observatory
   { x: 0, y: 173, z: -91 }, // off the ledge
   { x: 24, y: 112, z: -122 },
-  { x: 10, y: 45, z: -142 },
+  { x: 25, y: 13, z: -141 }, // the bottom of the dive, still reachable on foot
   { x: 0, y: 10, z: -101 }, // between the tower's legs
   { x: -50, y: 44, z: -55 }, // thrown by the other spring
-  { x: -92, y: 59, z: -58 }, // Lantern Rest
-  { x: -76, y: 38, z: 24 },
+  { x: -78, y: 60, z: -57 }, // Lantern Rest, on the side away from its updraft
+  { x: -58, y: 48, z: 18 },
   { x: GATE.x, y: GATE.y, z: GATE.z },
 ]);
 export const RING_RADIUS = 11;

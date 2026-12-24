@@ -21,8 +21,10 @@ dracoLoader.preload();
  * and WebP. The originals stay for other sites that link to them and can't decode those. To rebuild one:
  * `npx @gltf-transform/cli optimize x.glb x.light.glb --compress meshopt --texture-compress webp
  *  --simplify false --join false --flatten false --palette false --instance false --resample false`
+ * Then compare it with the original by eye. A source that is already quantized (all but the Explorer) must go
+ * through `dequantize --pattern "*"` first, or its geometry collapses.
  */
-const HAS_LIGHT_TWIN = /(assets\/models\/(?:metaverse-explorer|animated_humanoid_robot|hare_animated|eiffel_tower|sweet_baby_rays_bbq_sauce))\.glb$/;
+const HAS_LIGHT_TWIN = /(assets\/models\/(?:metaverse-explorer|animated_humanoid_robot|hare_animated|eiffel_tower))\.glb$/;
 const manager = new LoadingManager();
 manager.setURLModifier((url) => url.replace(HAS_LIGHT_TWIN, '$1.light.glb'));
 

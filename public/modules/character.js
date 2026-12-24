@@ -6,18 +6,21 @@ import { state } from './state.js';
 import { emit, on } from './bus.js';
 import { burst } from './fx.js';
 import { Avatar } from './avatar-rig.js';
-import { createVibeling, tintVibeling } from './avatar-vibeling.js';
+import { createSilhouette } from './avatar-silhouette.js';
+import { createSway, createVibeling, tintVibeling } from './avatar-vibeling.js';
 import { AVATAR_ANIM_OVERRIDES, PLAYER_TARGET_HEIGHT } from './constants.js';
 
 /**
  * Turns an avatar URL into an animated Avatar, and owns the local player's one.
- * An empty URL is the Vibeling: no file, there from the first frame.
+ * An empty URL is the Metaverse Explorer. While a file loads, a figure of light stands in.
  * Remote players go through the same functions from multiplayer.js.
  */
 
 export const BUNDLED_METAVERSE_EXPLORER = 'assets/models/metaverse-explorer.glb';
 export const BUNDLED_ROBOT = 'assets/models/animated_humanoid_robot.glb';
 export const BUNDLED_HARE = 'assets/models/hare_animated.glb';
+/** Not a file: shaped like one so it travels through avatar_url and the server's validator. */
+export const VIBELING = 'assets/models/vibeling.glb';
 
 /**
  * @typedef {Object} AvatarTemplate
@@ -109,32 +112,62 @@ function padBounds(/** @type {THREE.Object3D} */ model) {
   });
 }
 
-/** The Vibeling, ready at once. @param {string} seed - whoever has the same seed gets the same colour */
-export function createPlaceholderAvatar(seed) {
+/** A figure of light, ready at once, for as long as the real avatar takes to load. */
+export function createPlaceholderAvatar() {
+  const { model, tick, setReveal } = createSilhouette();
+  padBounds(model);
+  const avatar = new Avatar(model, {}, tick);
+  avatar.setReveal = setReveal;
+  return avatar;
+}
+
+function createVibelingAvatar(/** @type {string} */ seed) {
   const model = createVibeling(seed);
   padBounds(model);
-  return new Avatar(model);
+  return new Avatar(model, {}, createSway(model));
 }
 
 /**
  * Independent, animated copy of an avatar. Geometry and materials stay shared.
- * @param {string} path - '' for the Vibeling
- * @param {string} seed - Vibeling colour
+ * @param {string} url - '' for the Metaverse Explorer
+ * @param {string} seed - picks the Vibeling's suit
  */
-export async function loadAvatar(path, seed) {
-  if (!path) return createPlaceholderAvatar(seed);
+export async function loadAvatar(url, seed) {
+  if (url === VIBELING) return createVibelingAvatar(seed);
+  const path = url || BUNDLED_METAVERSE_EXPLORER;
   const { scene, scale, offset, clips } = await loadTemplate(path);
   const model = cloneSkinned(scene);
   model.scale.multiplyScalar(scale);
   model.position.multiplyScalar(scale).add(offset);
   model.updateMatrixWorld(true);
   padBounds(model);
-  return new Avatar(model, clips);
+  if (path !== BUNDLED_METAVERSE_EXPLORER) return new Avatar(model, clips);
+  // Its own clip swings the arms; the T-pose run needs the procedural legs.
+  const explorer = new Avatar(model);
+  explorer.tPoses = true;
+  return explorer;
+}
+
+/** For someone still made of light whose own avatar can't be had: anything beats nothing. */
+export async function loadFallbackAvatar(/** @type {string} */ seed) {
+  return loadAvatar('', seed).catch(() => createVibelingAvatar(seed));
+}
+
+/**
+ * Put a new avatar where the old one was, mid-stride.
+ * @param {THREE.Object3D} parent @param {Avatar | null} previous @param {Avatar} avatar
+ */
+export function replaceAvatar(parent, previous, avatar) {
+  parent.add(avatar.root);
+  if (!previous) return;
+  avatar.motion = previous.motion;
+  if (previous.setReveal) avatar.emergeFrom(previous);
+  else previous.dispose();
 }
 
 const AVATAR_KEY = 'vibe:avatar';
 
-/** Current avatar_url, or '' for the Vibeling. */
+/** Current avatar_url, or '' for the Metaverse Explorer. */
 export function localAvatarUrl() {
   return new URLSearchParams(window.location.search).get('avatar_url') || '';
 }
@@ -158,19 +191,14 @@ function restoreAvatarChoice() {
   }
 }
 
-/** Others see the colour of our public id; until the server tells us ours, use the name. */
+/** Others see the suit our public id picks; until the server tells us ours, use the name. */
 const localSeed = () => state.wallet.pid || state.localPlayerName;
 
 function setLocalAvatar(/** @type {Avatar} */ avatar) {
   const player = /** @type {THREE.Group} */ (state.player);
-  const previous = state.avatar;
-  if (previous) {
-    avatar.motion = previous.motion;
-    previous.dispose();
-  }
+  replaceAvatar(player, state.avatar, avatar);
   state.avatar = avatar;
   state.playerModel = avatar.root;
-  player.add(avatar.root);
   emit('local:model', avatar.root);
 }
 
@@ -185,20 +213,23 @@ async function swapLocalAvatar(path, celebrate) {
     const { x, y, z } = state.player.position;
     burst({ position: { x, y: y + 5, z }, count: 40, color: [0xffd977, 0xff9d6c, 0xb79bff], speed: 16, size: 0.7, spread: 2, life: 0.8 });
   } catch (err) {
-    console.warn('Avatar failed to load, keeping the current one:', path, err);
+    console.warn('Avatar failed to load:', path || 'default', err);
+    if (!state.avatar?.setReveal) return; // keep the one they have
+    const fallback = await loadFallbackAvatar(localSeed());
+    if (state.avatar.setReveal) setLocalAvatar(fallback);
   }
 }
 
 export function loadPlayerModel() {
   restoreAvatarChoice();
-  setLocalAvatar(createPlaceholderAvatar(localSeed()));
-  if (localAvatarUrl()) swapLocalAvatar(localAvatarUrl(), false);
+  setLocalAvatar(createPlaceholderAvatar());
+  swapLocalAvatar(localAvatarUrl(), false);
   on('wallet', refreshLocalTint);
 }
 
 let tintedFor = '';
 
-/** Give the local Vibeling its final colour once the name or public id is known. */
+/** Give the local Vibeling its final suit once the name or public id is known. */
 export function refreshLocalTint() {
   const seed = localSeed();
   if (!state.playerModel || seed === tintedFor) return;
@@ -206,7 +237,7 @@ export function refreshLocalTint() {
   tintVibeling(state.playerModel, seed);
 }
 
-/** @param {string | null} urlOrNull - null for the Vibeling */
+/** @param {string | null} urlOrNull - null for the Metaverse Explorer */
 export function setPlayerAvatarUrl(urlOrNull) {
   writeAvatarUrl(urlOrNull ?? '');
   try {

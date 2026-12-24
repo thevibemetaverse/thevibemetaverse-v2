@@ -87,6 +87,24 @@ export function idlePose(p, { t, seed }) {
   p[B.PLANT] = 1;
 }
 
+/** An easy stroll: long legs, loose arms, always one foot down. @type {Pose} */
+export function walkPose(p, { phase }) {
+  const s = sin(phase);
+  const c = cos(phase);
+  set(p, J.HIPS, 0, s * 0.1, c * 0.04);
+  set(p, J.CHEST, 0.04, -s * 0.13, -c * 0.03);
+  set(p, J.HEAD, -0.03, s * 0.05);
+  set(p, J.ARM_L, s * 0.42 + 0.04, 0, 0.13);
+  set(p, J.FORE_L, -0.28 + min(0, s) * 0.3);
+  set(p, J.ARM_R, -s * 0.42 + 0.04, 0, -0.13);
+  set(p, J.FORE_R, -0.28 + min(0, -s) * 0.3);
+  leg(p, J.THIGH_L, -0.08 - s * 0.46, 0.12 + max(0, c) * 0.75);
+  leg(p, J.THIGH_R, -0.08 + s * 0.46, 0.12 + max(0, -c) * 0.75);
+  p[J.FOOT_L * 3] *= 0.6; // toes push off behind and lift in front
+  p[J.FOOT_R * 3] *= 0.6;
+  p[B.PLANT] = 1;
+}
+
 /** @type {Pose} */
 export function runPose(p, { phase, speed }) {
   const effort = clamp01((speed - 24) / 32);
@@ -108,6 +126,20 @@ export function runPose(p, { phase, speed }) {
   set(p, J.SHIN_R, 0.35 + max(0, -c) * 1.25);
   set(p, J.FOOT_R, -0.1 + s * 0.35);
   p[B.Y] = abs(c) * (0.35 + effort * 0.35);
+}
+
+/**
+ * The Metaverse Explorer's signature: legs do the running, arms stay in a stiff T.
+ * It's an old joke from the game and people love it, so don't "fix" it. Layer over a finished pose.
+ * @param {Float32Array} p
+ */
+export function holdTPose(p) {
+  both(p, J.ARM_L, 0, 0, PI / 2);
+  both(p, J.FORE_L);
+  both(p, J.HAND_L);
+  // Undo the hips' sway, so the arms stay dead level while the legs go.
+  p[J.CHEST * 3 + 1] = -p[J.HIPS * 3 + 1] - p[J.SPINE * 3 + 1];
+  p[J.CHEST * 3 + 2] = -p[J.HIPS * 3 + 2] - p[J.SPINE * 3 + 2];
 }
 
 /** @type {Pose} */
@@ -231,11 +263,12 @@ export function sitPose(p, { t, seed }) {
   both(p, J.ARM_L, -0.62, 0, 0.32);
   both(p, J.FORE_L, -0.75, 0, -0.45);
   // Cross-legged: thighs out and twisted, so the knees fold the shins inward.
-  both(p, J.THIGH_L, -1.75, 0.9, 0.6);
-  both(p, J.SHIN_L, 2.2);
-  both(p, J.FOOT_L, 0.4);
+  set(p, J.THIGH_L, -2.59, 0.93, 1.26);
+  set(p, J.THIGH_R, -2.48, -0.93, -1.26); // a little higher, so this shin rests on the other
+  both(p, J.SHIN_L, 2.45);
+  both(p, J.FOOT_L, 1.26);
   p[B.PLANT] = 1;
-  p[B.Y] = -0.5; // feet lie on their sides, so the ankles rest lower than when standing
+  p[B.Y] = -0.15; // feet lie on their sides, so the ankles rest lower than when standing
   p[B.ROLL] = sin(s * 0.9) * 0.025;
   p[B.PIVOT] = 0;
 }

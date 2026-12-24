@@ -15,8 +15,10 @@ import {
 import {
   createPlaceholderAvatar,
   loadAvatar,
+  loadFallbackAvatar,
   localAvatarUrl,
   refreshLocalTint,
+  replaceAvatar,
 } from './character.js';
 import { tintVibeling } from './avatar-vibeling.js';
 import { airJumpPuff, landingPuff, ring } from './movement-fx.js';
@@ -63,31 +65,35 @@ function removeRemote(id) {
 
 /** @param {import('./state.js').RemotePlayerRecord} r @param {import('./avatar-rig.js').Avatar} avatar */
 function attachAvatar(r, avatar) {
-  if (r.avatar) avatar.motion = r.avatar.motion;
-  r.avatar?.dispose();
+  replaceAvatar(r.group, r.avatar, avatar);
   r.avatar = avatar;
   r.modelRoot = avatar.root;
-  r.group.add(avatar.root);
 }
 
-/** The same colour their own screen shows. @param {import('./state.js').RemotePlayerRecord} r */
-const colorSeed = (r) => r.pid || r.name;
+/** @param {import('./state.js').RemotePlayerRecord} r @param {import('./avatar-rig.js').Avatar} avatar */
+function showAvatar(r, avatar) {
+  attachAvatar(r, avatar);
+  avatar.kick(3);
+  emit('remote:model', r);
+}
+
+/** The same suit their own screen shows. @param {import('./state.js').RemotePlayerRecord} r */
+const suitSeed = (r) => r.pid || r.name;
 
 /** @param {import('./state.js').RemotePlayerRecord} r */
 async function loadModel(r) {
   const url = r.avatarUrl;
   try {
-    const avatar = await loadAvatar(url, colorSeed(r));
+    const avatar = await loadAvatar(url, suitSeed(r));
     // They may have left or switched avatars while this loaded.
-    if (state.remotePlayers.get(r.id) !== r || r.avatarUrl !== url) {
-      avatar.dispose();
-      return;
-    }
-    attachAvatar(r, avatar);
-    avatar.kick(3);
-    emit('remote:model', r);
+    if (state.remotePlayers.get(r.id) !== r || r.avatarUrl !== url) avatar.dispose();
+    else showAvatar(r, avatar);
   } catch (err) {
-    console.warn('Remote avatar failed to load, keeping the stand-in:', r.id, err);
+    console.warn('Remote avatar failed to load:', r.id, err);
+    if (!r.avatar?.setReveal) return; // keep the one they have
+    const fallback = await loadFallbackAvatar(suitSeed(r));
+    if (state.remotePlayers.get(r.id) === r && r.avatar.setReveal) showAvatar(r, fallback);
+    else fallback.dispose();
   }
 }
 
@@ -130,10 +136,9 @@ function addRemote(info) {
     nametagSprite,
   };
   state.remotePlayers.set(info.id, record);
-  attachAvatar(record, createPlaceholderAvatar(colorSeed(record)));
+  attachAvatar(record, createPlaceholderAvatar());
   emit('remote:add', record);
-  if (record.avatarUrl) loadModel(record);
-  else emit('remote:model', record); // already the real thing
+  loadModel(record);
 }
 
 function clearRemotes() {
@@ -179,7 +184,7 @@ function subscribe() {
     if (!r) return;
     r.name = msg.name || DEFAULT_PLAYER_NAME;
     if (r.nametagSprite) updateNametagText(r.nametagSprite, r.name);
-    if (r.modelRoot) tintVibeling(r.modelRoot, colorSeed(r));
+    if (r.modelRoot) tintVibeling(r.modelRoot, suitSeed(r));
     emit('remote:name', r);
   });
 

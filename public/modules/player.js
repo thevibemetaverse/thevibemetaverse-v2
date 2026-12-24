@@ -149,7 +149,9 @@ export function updatePlayer(/** @type {number} */ delta) {
     clearInput();
   }
 
-  moveBody(delta, input, jumpPressed);
+  // Photo mode takes the camera away: hang in the air until it's back, then carry on.
+  const hovering = state.cameraOverride !== null && (body.mode === 'air' || body.mode === 'glide');
+  if (!hovering) moveBody(delta, input, jumpPressed);
   if (body.pos.y < PLAYER_KILL_Y) respawnPlayer();
 
   state.player.rotation.y = body.heading;

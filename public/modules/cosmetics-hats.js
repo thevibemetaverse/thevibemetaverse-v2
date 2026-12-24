@@ -41,7 +41,8 @@ const HATS = {
         part(cone(0.46, 0.95, 4), fur, { at: [side * 0.6, 0.12, 0], turn: [0, Math.PI / 4, side * -0.3], size: [1, 1, 0.55] }),
         part(cone(0.3, 0.68, 4), pink, { at: [side * 0.6, 0.08, 0.14], turn: [0.06, Math.PI / 4, side * -0.3], size: [1, 1, 0.45], glow: 0.15 }),
       ];
-      const band = new THREE.TorusGeometry(1.02, 0.07, 8, 24, Math.PI);
+      // Stops above the temples, so it hugs narrow heads as well as round ones.
+      const band = new THREE.TorusGeometry(1.02, 0.07, 8, 20, Math.PI * 0.7).rotateZ(Math.PI * 0.15);
       return merge([...ear(-1), ...ear(1), part(band, fur, { at: [0, -1, 0] })]);
     },
     // Mostly still, with a quick double twitch every few seconds.
