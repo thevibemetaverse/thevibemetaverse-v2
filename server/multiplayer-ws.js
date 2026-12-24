@@ -20,6 +20,14 @@ const MAX_BUFFERED_BYTES = 256 * 1024;
 const GLOBAL_RATE = { perSecond: 45, burst: 90 };
 /** A socket this far past its budget isn't lagging, it's flooding. */
 const MAX_DROPPED_MESSAGES = 1_000;
+/** All sockets, greeted or not. Protects memory whatever sits in front of the server. */
+const MAX_SOCKETS = 1_000;
+/**
+ * Header the proxy in front of us writes the visitor's address into, e.g. `x-forwarded-for`.
+ * Per-address limits only run when it's set: behind a TCP load balancer every player shares
+ * the balancer's address, and limiting that would cap the whole world.
+ */
+const CLIENT_IP_HEADER = (process.env.CLIENT_IP_HEADER ?? '').toLowerCase();
 /** Generous enough for a classroom behind one NAT, tight enough to stop one script filling the world. */
 const MAX_SOCKETS_PER_IP = 40;
 const MAX_CONNECTS_PER_IP_PER_MINUTE = 90;
@@ -72,13 +80,13 @@ function takeToken(client, key, { perSecond, burst }) {
   return true;
 }
 
-/** Client address. The load balancer appends the real peer last, so earlier entries can't be trusted. */
+/** Visitor's address, or '' when it can't be known. The nearest proxy appends last; earlier entries can be forged. */
 function addressOf(req) {
-  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1).trim();
-  return forwarded || req.socket.remoteAddress || 'unknown';
+  if (!CLIENT_IP_HEADER) return '';
+  return String(req.headers[CLIENT_IP_HEADER] ?? '').split(',').at(-1).trim();
 }
 
-/** Per-address connection limits. */
+/** Per-address connection limits; an unknown address ('') is always let in. */
 function createDoorman() {
   /** @type {Map<string, { open: number, recent: number }>} */
   const visitors = new Map();
@@ -91,6 +99,7 @@ function createDoorman() {
   return {
     /** @returns {boolean} whether the connection may stay; pair every `true` with leave() */
     enter(ip) {
+      if (!ip) return true;
       const v = visitors.get(ip) ?? { open: 0, recent: 0 };
       visitors.set(ip, v);
       v.recent++;
@@ -336,7 +345,7 @@ export function attachMultiplayerWebSocket(server) {
   wss.on('connection', (ws, req) => {
     ws.on('error', () => ws.terminate());
     const ip = addressOf(req);
-    if (!doorman.enter(ip)) {
+    if (wss.clients.size > MAX_SOCKETS || !doorman.enter(ip)) {
       ws.close(4001, 'too many connections');
       return;
     }

@@ -1,8 +1,45 @@
 # The Vibe Metaverse v2
 
-A Three.js world on the **portal network**: players walk through portals into other games and back. If you only care about wiring your own game, start below.
+A shared world that opens in a browser tab. No login, no download, no loading screen: open the link and you're standing in it with everyone else.
+
+- **Go anywhere.** Sprint, double jump, glide, hoverboard, climb to the sky islands, ride the whale when it passes.
+- **Live there.** Claim a plot in the neighborhood, build a home block by block, invite friends to build with you, collect hearts.
+- **Meet people.** Chat bubbles, emotes, high fives, friends, invite links that land a friend right beside you, lanterns that carry a wish.
+- **Do things.** A dance floor that plays in sync for everyone, a ring race with ghosts to beat, fishing, star showers, photo mode.
+- **Come back.** Daily quests, streaks, hidden echoes, and a wardrobe of hats, trails and pets to earn.
+- **Leave.** Portals lead to other people's games, and back.
+
+Models, music and sky are mostly generated in code, so there's very little to download.
+
+## Run it
+
+```bash
+npm install
+npm start       # http://localhost:3000
+npm test        # plays bots against a throwaway server and checks what survives a restart
+```
+
+Needs [Node.js](https://nodejs.org/) 18 or newer. There is no build step.
+
+| Setting | What it does |
+|---------|--------------|
+| `PORT` | Port to listen on (default 3000) |
+| `DATA_DIR` | Where profiles, homes and records are saved (default `./data`) |
+| `CLIENT_IP_HEADER` | Header that carries visitors' real addresses, e.g. `x-forwarded-for`. Turns on per-address connection limits. Leave unset behind a plain TCP/TLS load balancer |
+| `DISCORD_WEBHOOK_URL` | Posts to a channel when someone joins |
+| `PORTALS_SERVER` | Alternative portal registry |
+
+> **Before deploying:** point `DATA_DIR` at a persistent volume. Container disks are wiped on every deploy, and everyone's homes, friends and stardust go with them. Run a single instance; the world lives in one process.
+
+How it fits together, and how to add a feature: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+Handy while developing: `?time=0..1` pins the time of day, `?quality=low|medium|high` pins quality, `?event=whale|stars` starts an event.
 
 ---
+
+# Connect your own game to the portal network
+
+Players walk through portals into other games and back. Here's how to add yours.
 
 ## Copy this into your coding agent
 
@@ -93,41 +130,3 @@ Other games read your label from the page title:
 ### Return trips
 
 If the URL contains `?ref=...`, the embed builds a **Return** portal that sends the player back. No extra code.
-
----
-
-## Run this repo locally
-
-Browser game (Three.js) plus an Express backend that proxies **Claude** for prompt-to-voxel generation.
-
-**Install**
-
-```bash
-npm install
-```
-
-**Config**
-
-Copy `.env.example` to `.env` and set at least:
-
-```
-CLAUDE_API_KEY=sk-ant-...
-```
-
-**Start**
-
-```bash
-npm start
-```
-
-Open **http://localhost:3000**.
-
-**Controls**
-
-- **WASD** — move  
-- **Click + drag** — rotate camera  
-- **TAB** — prompt bar (describe an object, Enter)  
-- **Escape** — close prompt bar  
-- **5 prompts per session** (pips in the corner)
-
-**Requirements:** [Node.js](https://nodejs.org/) v18+

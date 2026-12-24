@@ -100,29 +100,29 @@ export function init() {
   state.scene.fog = new THREE.FogExp2(0xCCE8FF, FOG_DENSITY);
 
   createCamera();
-  createWorld();
-  initClouds();
-  initGrass();
-  setupLighting();
-  initFx();
+  guard('world', createWorld);
+  guard('clouds', initClouds);
+  guard('grass', initGrass);
+  guard('lighting', setupLighting);
+  guard('fx', initFx);
   createPlayer();
 
   setupPlayerControls();
-  initMobileControls();
-  loadPlayerModel();
-  initNametag({ onNameChanged: notifyLocalNameChanged });
-  initAvatarPicker();
-  initPortals(state.scene, state.player);
-  initModels();
-  initChestMenu();
+  guard('mobile-controls', initMobileControls);
+  guard('avatar', loadPlayerModel);
+  guard('nametag', () => initNametag({ onNameChanged: notifyLocalNameChanged }));
+  guard('avatar-picker', initAvatarPicker);
+  guard('portals', () => initPortals(state.scene, state.player));
+  guard('models', initModels);
+  guard('chest-menu', initChestMenu);
   for (const [name, initFeature] of FEATURES) guard(name, initFeature);
-  initPostFx();
-  initSettings();
-  initDevTools();
-  initPortalEditor();
+  guard('postfx', initPostFx);
+  guard('settings', initSettings);
+  guard('dev-tools', initDevTools);
+  guard('portal-editor', initPortalEditor);
   // Last: every onNet() subscription must exist before `welcome` arrives.
   initMultiplayer();
-  initWebXR();
+  guard('webxr', initWebXR);
 
   window.addEventListener('resize', onResize);
   on('resize', onResize);
@@ -141,18 +141,18 @@ function animate(_time, frame) {
   updateEnv();
   updatePlayer(delta);
   updateMultiplayer(delta);
-  updateGrass();
-  updateTrees();
-  updateClouds(delta);
-  updatePortals();
+  guard('grass', updateGrass);
+  guard('world', updateTrees);
+  guard('clouds', updateClouds, delta);
+  guard('portals', updatePortals);
   for (const [name, , updateFeature] of FEATURES) guard(name, updateFeature, delta);
   updateInteract();
-  updateFx(delta);
+  guard('fx', updateFx, delta);
   // Camera last, so it follows wherever riding / launching left the player.
   updateCamera(delta);
-  updateLighting();
+  guard('lighting', updateLighting);
   if (state.animationMixer) state.animationMixer.update(delta);
-  updateSettings();
+  guard('settings', updateSettings);
   updateLocalAvatarForVr();
   renderFrame(delta);
   syncXrControllersToWorldAnchor(frame);

@@ -48,7 +48,30 @@ may be imported anywhere.)
 | `panel` | open panel id or `null` | ui |
 | `event:start` / `event:end` | `{ id }` (`'whale'`, `'stars'`) | whale, world-events |
 | `quest` | `{ id, n? }` — "the player just did a thing"; client-side hints only | anyone |
+| `progress` | quests, streak and wardrobe state changed | progress |
+| `stardust` | a mote was picked up | stardust |
+| `relations` | friends or mutes changed | relations |
+| `local:cosmetics` / `local:avatar` | what the local player wears / looks like changed | cosmetics / character |
+| `local:splash` | `{ position }` entered water | player |
 | `resize` / `resized` | – | quality / renderer |
+
+### Module map
+
+| Area | Files (`public/modules/`) |
+|---|---|
+| Boot, loop, shared state | `game` `state` `constants` `renderer` `quality` `postfx` `env` `bus` `net` `loader` |
+| Moving about | `player` `locomotion` `physics` `movement-fx` `gear` `camera` `controls` `input` `mobile-controls` `webxr` |
+| Avatars | `character` `avatar-*` `emotes` `nametag` `cosmetics*` `wardrobe` |
+| Other people | `multiplayer` `social` `chat` `bubbles` `people` `relations` `invite` |
+| Land | `world` `terrain` `ground` `grass` `trees` `water` `lakeside` `plaza*` `glow` `critters` `places` |
+| Sky | `sky` `clouds` `lighting` `sky-island*` `whale*` `lanterns` `lantern-ui` |
+| Shared events | `world-events` `event-clock` `event-hud` `star-shower` `fireworks` |
+| Things to do | `plots*` `race*` `fishing*` `fish-model` `pulse*` `photo-*` |
+| Coming back | `progress*` `stardust` `onboarding` `journal` |
+| Sound | `audio*` `beat` |
+| Portal network | `portals` `portal-*` |
+
+Rules both sides must agree on (catalog, quests, fish, race course, whale path, plot codec) live in `public/shared/`.
 
 ## Server
 
@@ -101,6 +124,9 @@ Enter chat · 1–8 emotes · G emote wheel · B build (on your plot) · C wardr
 M mute · Esc close
 
 ## Testing
+
+`npm test` starts a throwaway server, plays bots against it (bad input, spam, claims, a restart) and exits non-zero on
+failure.
 
 ```
 PORT=4001 DATA_DIR=$(mktemp -d) node server.js

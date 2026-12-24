@@ -113,6 +113,10 @@ try {
   await sleep(600);
   check('flooders are disconnected', flood.ws.readyState !== WebSocket.OPEN);
 
+  const crowd = await Promise.all(Array.from({ length: 60 }, (_, i) => join_(`c${i}`.padEnd(32, '0'), `Crowd${i}`)));
+  await sleep(300);
+  check('sixty players behind one address all get in', crowd.every((c) => c.ws.readyState === WebSocket.OPEN));
+
   await stopServer(server);
   server = await startServer();
   const again = await join_('a'.repeat(32), 'Ada');
