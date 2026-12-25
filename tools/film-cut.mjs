@@ -263,7 +263,7 @@ const raw = ['-f', 's16le', '-ar', '48000', '-ac', '2', '-i', join(work, 'sound.
       last = `v${i}`;
       return s;
     });
-    graph.push(`[${last}]fade=in:st=0:d=0.1,fade=out:st=${total - 0.7}:d=0.7,format=yuv420p[v]`);
+    graph.push(`[${last}]fade=out:st=${total - 0.7}:d=0.7,format=yuv420p[v]`);
     execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', join(seq, '%05d.jpg'), '-i', join(work, 'sound.wav'), ...inputs, '-filter_complex', graph.join(';'),
       '-map', '[v]', '-map', '1:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', '3100k', '-bufsize', '9000k', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '160k', '-t', String(total), '-movflags', '+faststart', out], { stdio: 'inherit' });
   }

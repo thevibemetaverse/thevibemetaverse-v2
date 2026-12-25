@@ -9,7 +9,7 @@ export const edits = {
   main: {
     size: [1920, 1080],
     pieces: [
-      { shot: 'picture', from: 0.4, dur: 3.5, text: 'Remember the metaverse?', at: [0.2, 1.9] },
+      { shot: 'picture', from: 0.36, dur: 3.5, text: 'Remember the metaverse?', at: [0.2, 1.9] },
       { shot: 'lamp', from: 0, dur: 5, text: 'We’re starting over.', at: [-0.9, 1.3] },
       { shot: 'house', from: 0.5, dur: 7, text: 'Build a home, piece by piece.', at: [0.6, 3.4] },
       { shot: 'wired', from: 0.5, dur: 4.5, text: 'Wire it up.', at: [0.4, 2.6] },
@@ -26,7 +26,7 @@ export const edits = {
   vertical: {
     size: [1080, 1920],
     pieces: [
-      { shot: 'picture', from: 0.9, dur: 3, text: 'Remember the\nmetaverse?', at: [0.1, 1.5] },
+      { shot: 'picture', from: 0.86, dur: 3, text: 'Remember the\nmetaverse?', at: [0.1, 1.5] },
       { shot: 'lamp', from: 0, dur: 4, text: 'We’re starting over.', at: [-0.9, 1.3] },
       { shot: 'house', from: 1.5, dur: 5, text: 'Build a home,\npiece by piece.', at: [0.3, 3] },
       { shot: 'links', from: 0.6, dur: 3.5, text: 'Reach out, and\nthe world grows.', at: [1.8, 3.3] },
