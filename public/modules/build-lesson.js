@@ -21,6 +21,8 @@ import { COMPONENTS } from '../shared/power.js';
 /** Where the stack lies, from the lot's centre: beside the way in, clear of a first house. */
 const STACK = { x: -26, z: 48 };
 const DONE_AT = 60;
+/** From any side of the timber, the street's too. */
+const REACH = 27;
 
 /** @type {BuildView | null} */
 let stack = null;
@@ -88,7 +90,7 @@ function say(/** @type {string} */ text) {
 
 export function initLesson() {
   addInteractable({
-    position: at, radius: 16, label: 'Start building',
+    position: at, radius: REACH, label: 'Start building',
     enabled: () => !!stack && !state.buildMode,
     onInteract: toggleBuild,
   });
