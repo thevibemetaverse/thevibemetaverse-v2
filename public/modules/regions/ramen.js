@@ -27,7 +27,7 @@ const AMBER = 0xd8872c;
 const RED = 0xc0301a;
 /** @type {{ part: number, x: number, z: number, label: string }[]} */
 const STATIONS = [
-  { part: BOWL.EMPTY, x: C.x - 12.6, z: C.z - 4.6, label: 'Take a bowl' },
+  { part: BOWL.EMPTY, x: C.x - 12.6, z: BACK_Z + 1.4, label: 'Take a bowl' },
   { part: BOWL.AMBER, x: C.x - 8.4, z: BACK_Z, label: 'Ladle the amber' },
   { part: BOWL.RED, x: C.x - 3.6, z: BACK_Z, label: 'Ladle the red' },
   { part: BOWL.NOODLES, x: C.x + 1.2, z: BACK_Z, label: 'Drop in noodles' },
@@ -92,8 +92,8 @@ export function buildRamen(site) {
   solidBox(site, 'wood', C.x + 12, C.x + 15.2, 0, 4.9, C.z - 8, C.z - 2.6, 0x7a5136);
   tray(C.x + 13.4, C.z - 5.4, [0xf0e2dc, 0xe07a8a], 4.9);
   // Stack of clean bowls by the way in.
-  solidBox(site, 'wood', x0 + 0.8, x0 + 2.6, 0, 4.6, C.z - 7.4, C.z - 2, 0x7a5136);
-  for (let i = 0; i < 8; i++) kit.bar('paint', [x0 + 1.7, 4.7 + i * 0.34, C.z - 4.6], [x0 + 1.7, 5.3 + i * 0.34, C.z - 4.6], 0.5, i % 3 ? 0xd6cfbf : 0x8f3a2c, { r2: 0.86, sides: 12 });
+  solidBox(site, 'wood', x0 + 0.8, x0 + 2.6, 0, 4.6, BACK_Z - 0.4, BACK_Z + 2.4, 0x7a5136);
+  for (let i = 0; i < 8; i++) kit.bar('paint', [x0 + 1.7, 4.7 + i * 0.34, BACK_Z + 1], [x0 + 1.7, 5.3 + i * 0.34, BACK_Z + 1], 0.5, i % 3 ? 0xd6cfbf : 0x8f3a2c, { r2: 0.86, sides: 12 });
   // Roof, cloth, lamps.
   kit.box('steel', C.x - 1.2, roof + 0.3, C.z - 4.2, 30, 0.5, 19, 0x3c4144, { tip: 0.05 });
   site.covers.push({ x0, x1, z0: C.z - 14, z1: C.z + 6, y: roof });
