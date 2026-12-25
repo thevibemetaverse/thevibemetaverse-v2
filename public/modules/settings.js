@@ -1,4 +1,3 @@
-import { state } from './state.js';
 import { COMMIT_HASH } from './version.js';
 
 let panel;

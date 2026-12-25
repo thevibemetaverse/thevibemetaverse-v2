@@ -67,24 +67,9 @@
 .has-touch-controls .emote-wheel__item kbd { display: none; }
 @keyframes wheel-in { from { opacity: 0; transform: scale(0.86) rotate(-10deg); } }
 
-/* ── Avatar picker ───────────────────────────────────────────── */
-#avatar-picker {
-  display: flex; flex-direction: row; gap: 0; padding: 3px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--glass); backdrop-filter: blur(14px) saturate(1.3);
-}
-#avatar-picker button {
-  display: grid; place-items: center; width: 0; height: 36px; padding: 0; border: 0; border-radius: 50%; overflow: hidden;
-  background: transparent; color: var(--text); opacity: 0; visibility: hidden;
-  transition: width 0.24s var(--ease-out), opacity 0.16s, background 0.15s;
-}
-#avatar-picker button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#avatar-picker button.active, #avatar-picker.is-open button { width: 36px; opacity: 1; visibility: visible; background: transparent; }
-#avatar-picker button:hover:not(:disabled) { transform: none; background: rgba(255, 236, 220, 0.16); }
-#avatar-picker.is-open button.active { background: var(--accent); color: var(--accent-ink); }
-
 @media (prefers-reduced-motion: reduce) {
   .emote-wheel { animation: none; }
-  #avatar-picker button, #joystick-knob { transition: none; }
+  #joystick-knob { transition: none; }
 }
 
 /* ── VR ──────────────────────────────────────────────────────── */

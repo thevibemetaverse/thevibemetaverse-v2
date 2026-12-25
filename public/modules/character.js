@@ -4,7 +4,6 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { gltfLoader } from './loader.js';
 import { state } from './state.js';
 import { emit, on } from './bus.js';
-import { burst } from './fx.js';
 import { Avatar } from './avatar-rig.js';
 import { createSilhouette } from './avatar-silhouette.js';
 import { createSway, createVibeling, tintVibeling } from './avatar-vibeling.js';
@@ -17,8 +16,6 @@ import { AVATAR_ANIM_OVERRIDES, PLAYER_TARGET_HEIGHT } from './constants.js';
  */
 
 export const BUNDLED_METAVERSE_EXPLORER = 'assets/models/metaverse-explorer.glb';
-export const BUNDLED_ROBOT = 'assets/models/animated_humanoid_robot.glb';
-export const BUNDLED_HARE = 'assets/models/hare_animated.glb';
 /** Not a file: shaped like one so it travels through avatar_url and the server's validator. */
 export const VIBELING = 'assets/models/vibeling.glb';
 
@@ -202,16 +199,12 @@ function setLocalAvatar(/** @type {Avatar} */ avatar) {
   emit('local:model', avatar.root);
 }
 
-/** @param {string} path @param {boolean} celebrate - sparkle when the player chose it */
-async function swapLocalAvatar(path, celebrate) {
+async function swapLocalAvatar(/** @type {string} */ path) {
   try {
     const avatar = await loadAvatar(path, localSeed());
     if (localAvatarUrl() !== path) return; // picked another meanwhile
     setLocalAvatar(avatar);
     avatar.kick(3);
-    if (!celebrate || !state.player) return;
-    const { x, y, z } = state.player.position;
-    burst({ position: { x, y: y + 5, z }, count: 40, color: [0xffd977, 0xff9d6c, 0xb79bff], speed: 16, size: 0.7, spread: 2, life: 0.8 });
   } catch (err) {
     console.warn('Avatar failed to load:', path || 'default', err);
     if (!state.avatar?.setReveal) return; // keep the one they have
@@ -223,7 +216,7 @@ async function swapLocalAvatar(path, celebrate) {
 export function loadPlayerModel() {
   restoreAvatarChoice();
   setLocalAvatar(createPlaceholderAvatar());
-  swapLocalAvatar(localAvatarUrl(), false);
+  swapLocalAvatar(localAvatarUrl());
   on('wallet', refreshLocalTint);
 }
 
@@ -235,16 +228,4 @@ export function refreshLocalTint() {
   if (!state.playerModel || seed === tintedFor) return;
   tintedFor = seed;
   tintVibeling(state.playerModel, seed);
-}
-
-/** @param {string | null} urlOrNull - null for the Metaverse Explorer */
-export function setPlayerAvatarUrl(urlOrNull) {
-  writeAvatarUrl(urlOrNull ?? '');
-  try {
-    localStorage.setItem(AVATAR_KEY, urlOrNull ?? '');
-  } catch {
-    /* storage blocked */
-  }
-  swapLocalAvatar(urlOrNull ?? '', true);
-  emit('local:avatar', urlOrNull ?? '');
 }

@@ -7,7 +7,7 @@
   --accent: #e8b679; --accent-ink: #1c1206; --cool: #9fd8e6; --violet: #aab4d8;
   --r-s: 4px; --r-m: 6px; --r-l: 8px;
 }
-#hud, #enter-vr, #player-name-input, .avatar-picker-shell, #slot-dock, #slot-top-left, #slot-top-right, #slot-right { display: none !important; }
+#hud, #enter-vr, #player-name-input, #slot-dock, #slot-top-left, #slot-top-right, #slot-right { display: none !important; }
 
 #veil { position: fixed; inset: 0; z-index: 40; background: #05070b; pointer-events: none; transition: opacity 1.4s ease; }
 #veil.is-up { opacity: 0; transition-duration: 1.4s; }
