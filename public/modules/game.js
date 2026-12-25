@@ -30,6 +30,7 @@ import { initSocial, updateSocial } from './social.js';
 import { initPhotoMode, updatePhotoMode } from './photo-mode.js';
 import { initClothes } from './clothes.js';
 import { initMirror, updateMirror } from './mirror.js';
+import { initWhoami } from './whoami.js';
 import { initAudio, updateAudio } from './audio.js';
 import { initEmotes, updateEmotes } from './emotes.js';
 import { initLand, updateLand } from './land.js';
@@ -111,6 +112,7 @@ const FEATURES = [
   ['critters', initCritters, updateCritters],
   ['clothes', initClothes, () => {}],
   ['mirror', initMirror, updateMirror],
+  ['whoami', initWhoami, () => {}], // after lamps and mirror
   ['emotes', initEmotes, updateEmotes],
   ['social', initSocial, updateSocial],
   ['photo-mode', initPhotoMode, updatePhotoMode],

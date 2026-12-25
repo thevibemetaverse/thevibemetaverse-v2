@@ -159,18 +159,21 @@ function createHalo() {
   return mesh;
 }
 
+/** The name on the post, while it's being written (whoami.js). Everyone else sees it once the lamp is lit. @param {string} name */
+export const drawPlate = (name) => { if (home.lot >= 0) engrave(name); };
+
 /** The name on the post. One plate, for the lamp at home; it's read up close. */
 function engrave(/** @type {string} */ name) {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 96;
+  c.width = 512;
+  c.height = 192;
   const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   g.fillStyle = '#15171c';
-  g.fillRect(0, 0, 256, 96);
+  g.fillRect(0, 0, 512, 192);
   g.fillStyle = '#e9dcc6';
   g.textAlign = 'center';
-  g.font = '500 34px system-ui, sans-serif';
-  g.fillText(name.slice(0, 20), 128, 60, 236);
+  g.font = '500 68px system-ui, sans-serif';
+  g.fillText(name.slice(0, 20), 256, 120, 472);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   if (!plate) {

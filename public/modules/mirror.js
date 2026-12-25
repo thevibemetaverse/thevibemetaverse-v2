@@ -35,6 +35,8 @@ let line;
 let garment;
 /** @type {HTMLElement} */
 let choice;
+/** The first time only. @type {HTMLElement} */
+let hint;
 const isOpen = () => state.cameraOverride === frame;
 
 /** The closest mirror in any house here. */
@@ -60,6 +62,9 @@ function find() {
   }
 }
 
+/** What to do once they're done looking. @type {(() => void) | undefined} */
+let after;
+
 /** From inside the glass. */
 function frame(/** @type {THREE.PerspectiveCamera} */ camera) {
   const p = state.player?.position ?? spot;
@@ -77,11 +82,36 @@ function open() {
   const p = state.player.position;
   const [x, z] = [glass.x + front.x * STAND, glass.z + front.z * STAND];
   if (Math.abs(surfaceBelow(x, z, glass.y + 2).y - glass.y) < 0.6) teleportPlayer(x, glass.y, z);
+  begin();
+}
+
+/**
+ * The same without a mirror: turn away from `behind`, and see yourself with it at your back. It starts on whatever you
+ * were given that you aren't wearing yet.
+ * @param {{ x: number, z: number }} behind @param {() => void} [then]
+ */
+export function lookAtYourself(behind, then) {
+  const p = state.player?.position;
+  if (!p || isOpen()) return;
+  const a = Math.atan2(p.x - behind.x, p.z - behind.z);
+  glass.set(p.x + Math.sin(a) * STAND, p.y, p.z + Math.cos(a) * STAND);
+  front.set(-Math.sin(a), 0, -Math.cos(a));
+  const given = WARDROBE.findIndex(({ options }, i) => offered(i) && options.some((o, n) => o.item && mayWear(i, n) && myLook()[i] !== n));
+  part = given < 0 ? 0 : given;
+  after = then;
+  hint.textContent = state.isTouchDevice ? 'Tap the word for something else to change.' : 'Left and right to try things. Up and down for something else to change.';
+  hint.hidden = false;
+  begin();
+}
+
+function begin() {
+  const p = /** @type {THREE.Group} */ (state.player).position;
   turnTo(Math.atan2(glass.x - p.x, glass.z - p.z));
   state.keys = {};
   state.gameState = 'PROMPTING';
   state.cameraOverride = frame;
   setNametagsHidden(true);
+  document.body.classList.add('is-close');
   line.hidden = false;
   show();
 }
@@ -89,10 +119,15 @@ function open() {
 function close() {
   if (!isOpen()) return;
   line.hidden = true;
+  document.body.classList.remove('is-close');
   state.cameraOverride = null;
   setNametagsHidden(false);
   // A moment later, so the key that closes it doesn't open it again.
+  hint.hidden = true;
   setTimeout(() => { state.gameState = 'EXPLORING'; });
+  const then = after;
+  after = undefined;
+  then?.();
 }
 
 /** Nothing to choose about the color of a jacket you aren't wearing, or hats before anyone's given you one. */
@@ -138,8 +173,10 @@ export function initMirror() {
   garment = button('mirror__garment', 'Next garment', '', () => nextPart(1));
   choice = el('span', 'mirror__choice');
   choice.setAttribute('aria-live', 'polite');
+  hint = el('p', 'mirror__hint');
+  hint.hidden = true;
   line.append(
-    garment,
+    hint, garment,
     button('mirror__step', 'Previous', '‹', () => nextOption(-1)), choice, button('mirror__step', 'Next', '›', () => nextOption(1)),
     button('mirror__done', 'Done', 'Done', close),
   );

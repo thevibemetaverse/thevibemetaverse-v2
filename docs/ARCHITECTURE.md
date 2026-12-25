@@ -77,7 +77,7 @@ Prefer the bus, the network and the services below to importing another feature.
 | Avatars and clothes | `character` `avatar-*` `emotes` `nametag` `clothes` `mirror` |
 | Other people | `multiplayer` `social` `chat` `bubbles` `people` `relations` `invite` `account` |
 | Neighbors and story | `npc*` `neighbors*` `story` `say` |
-| Choices and quests | `quests` `quest-steps` `pocket` `lost-things` `street` `notebook` `trinkets` `worn` `build-keepsakes`, rules in `shared/quests.js` and `shared/unlocks.js` |
+| Choices and quests | `quests` `quest-steps` `pocket` `lost-things` `street` `notebook` `whoami` `trinkets` `worn` `build-keepsakes`, rules in `shared/quests.js` and `shared/unlocks.js` |
 | Building | `build*` (what's placed is in `build-store`), `components*` (machines, cables, power) |
 | Far places | `regions` and `regions/*` |
 | Things to do | `play`, which fetches `lake/*`, `run/*` and `toys/*` when they could matter; `photo-*` |
