@@ -23,7 +23,7 @@ A player should feel, in this order:
 - **Metaverse Explorer is the default character, and the T-pose is the signature move.** Arms out, you're a signal
   mast: what you built loads in. Touch fingertips with another player and signals join. Rings of people do huge things.
 - **The first task is one streetlight,** alone, in under a minute, no tutorial wall.
-- **Building is free-form, and it's the heart of the game.** See section 3. Power comes from components you place inside
+- **Building is free-form, and it's the heart of the game.** See section 4. Power comes from components you place inside
   your own creation and wire up. A room is never one big prefab block.
 - **You're never stuck on a lot.** Home is your base, and you also build and grow the world beyond it.
 - **Your crew can edit what you build, strangers can only add, nobody can erase.** The owner can hide an addition.
@@ -43,14 +43,66 @@ A player should feel, in this order:
   place and loses nothing. Never log or commit secrets. Test signing in from a second, clean browser.
 - The invite is offered once, when a player is one step from something big. It never nags.
 
-## 3. Building: the heart of the game
+## 3. Quiet, mature and full of discovery
+
+The owner's verdict on today's version: overwhelming, too many buttons and flying things, and it felt like Roblox. This
+section wins whenever it conflicts with another. The world is rich; the screen and the moment are calm.
+
+**References for the feel:** the open quiet of *Breath of the Wild*, the wordless trust of *Journey*, the curiosity of
+*Outer Wilds*, the craft of *Valheim*, the night mood of *Blade Runner*. Made for adults who love games. Playful, dry
+and a little melancholy; never cute for its own sake, never shouting.
+
+**The screen is nearly empty.**
+- While exploring: no permanent buttons, bars, banners, counters or tutorial boxes. At most one small prompt at a time,
+  and only when you're close enough to act. Today's bottom bar, level pill, event banner and corner icons all go.
+- One key or tap opens one calm menu with everything else: home, look, journal, people, photo, settings, account. It
+  shows only what you've met so far. Phones show move and look, plus one action button that changes with context.
+- Building has its own mode. Its tools appear when you enter it and vanish when you leave. Start with about ten pieces;
+  more arrive as you find materials, so the full kit is never dumped on anyone.
+- Information lives in the world: power is light moving through a cable, signal is the glow at your fingertips, a goal is
+  something dark you can see, a friend online is a light on in their window.
+- No popups for rewards, streaks, daily quests, levels or events. Keep saved progress, and move it to the journal.
+
+**One focal point at a time.** Every view has one hero, a quiet middle and room to breathe. Nothing floats, spins,
+bobs or sparkles without a reason in the world. Clear most of what flies today: sky lanterns, loose sparkles, light
+beams and clutter. The whale becomes rare and enormous, not a banner. At most one event at once, with real silence
+between. Movement toys such as gliding and the hoverboard are found or earned, not all handed over at the start.
+
+**Discovery replaces instructions.**
+- No quest arrows, minimap dots or exclamation marks. Curiosity points the way: a light far off, a sound behind a wall, a
+  cable that leads somewhere, a gap in a skyline. The map starts blank and draws itself where you've been.
+- Teach by doing. Each idea is met alone and safely, then with a twist, then mixed with another. One new idea at a time.
+- If a player is stuck for a while, the world helps softly: a flicker, a resident's glance, a hum getting closer.
+- Mysteries pay off. Things seen in the first ten minutes mean something new in the third act. Knowledge is a key: some
+  doors were always open to anyone who understood them.
+- Rest is part of the design. Leave long walks, empty rooftops and places whose only purpose is the view.
+
+**Few verbs, deep combinations.** The whole game is built from five: **move, carry, place, connect, broadcast** (the
+T-pose). Every activity, puzzle, minigame and story beat uses these before adding anything. Depth comes from how they
+combine with the world's rules and other people, not from more buttons or currencies. One currency at most.
+
+**Pacing.** A steady rhythm: notice something, wander, find, make, see the world change, rest. The opening introduces
+only looking, walking, carrying, placing and the T-pose. Power arrives with the first home, land with the first
+neighbor helped, minigames as places open. A new player never faces more than two open goals.
+
+**Mature look.** Natural human proportions and weight, realistic scale, restrained color with one or two accents per
+scene, real materials, darkness that is allowed to be dark. No candy colors on everything, thick outlines, chunky toy
+shapes, bouncing icons, confetti, giant signposts or novelty props in the main spaces. Clothes and gear look designed,
+and the silly ones are rare finds. One elegant typeface, small sizes, sentence case, no exclamation marks.
+
+**The test.** Fresh agents look at ten random screenshots from normal play and answer: what's the one thing I'm meant to
+look at? What could be removed? Would a 30-year-old who loves great games think this is for them? Then remove things
+until the answers are good. When adding a feature, first ask what it replaces.
+
+## 4. Building: the heart of the game
 
 The feeling to match is Valheim or Minecraft: you had an idea, you made it by hand, it's yours, and you can't wait to
 show someone. Today's homes are too small and the lot feels like a cage. Fix that first.
 
 **Craft it piece by piece.**
 - Walls, floors, beams, pillars, roofs at several angles, stairs, windows, doors, railings, curves, glass, neon tubes,
-  signs, plants, furniture and lights. At least 80 pieces at launch, in materials from every region.
+  signs, plants, furniture and lights. Around 80 pieces in total, revealed gradually as
+  you find materials in each region.
 - Pieces snap to each other from sensible points, with free placement and fine rotation one key away. Small pieces for
   detail, large ones so a big shape goes up fast. Paint, material and glow on anything.
 - Placing must feel wonderful: ghost preview, a click you can hear, a small load-in, instant undo and redo, copy, move,
@@ -90,11 +142,11 @@ antenna, server rack, neon heart: small machines you place *inside* the thing yo
 **Make it scale.** This is the hardest technical part, so prove it in the slice. Homes are saved as compact piece lists
 in chunks and sent only to players nearby. Similar pieces are drawn as instances or merged once a build settles, with
 simpler versions far away. Set a generous limit per home and test a district of 40 large homes against the limits in
-section 8. The server checks permission, position, support and cost for every edit. JSON files rewritten in full won't
+section 9. The server checks permission, position, support and cost for every edit. JSON files rewritten in full won't
 hold a world this size: use per-chunk files or an append-only log with snapshots (the live image runs Node 20, so
 `node:sqlite` isn't available), and write down the choice. Today's homes must be converted, not lost, and placed on a new, larger lot.
 
-## 4. Story and characters
+## 5. Story and characters
 
 Tone: Eiji Aonuma's quiet wonder, *Snow Crash* wit, calm on top with something wrong underneath. Short lines, real
 jokes, no lore dumps. Every main character needs a want, a secret, a place, a routine and something that changes
@@ -135,7 +187,7 @@ Story: a prologue, four acts and an ending with a real choice, all playable solo
 least ten side quests with their own small twist. Write it all down in `docs/next/STORY.md` before building it. The
 world's shared state must not break one player's story, and the reverse.
 
-## 5. The world
+## 6. The world
 
 Finish them in this order. A finished region beats three rough ones.
 
@@ -147,16 +199,16 @@ Finish them in this order. A finished region beats three rough ones.
 5. **Default.** Small, perfect, unsettling.
 6. **Unclaimed.** The community picks what loads next.
 
-Players discover things by looking up and walking toward them. Something interesting should be in view from every
-standing spot, and each region needs a landmark, a secret, a sound, a movement toy and a reason to return. Regions
+Players discover things by looking up and walking toward them. There's usually one inviting thing in view, never
+five, and each region needs a landmark, a secret, a sound, a movement toy and a reason to return. Regions
 stream in as you approach, and the loading *is* the spectacle.
 
 Make rules that meet each other: rain conducts, sound moves loose geometry, light reveals, power flows through what
 touches, wind carries. Let players surprise you.
 
-## 6. Things to do, woven in
+## 7. Things to do, woven in
 
-Every activity is a place in the world, not a menu. Walk in, press one button, leave whenever you like. A round lasts
+Spread these thin: each is a discovery, and most of the map is quiet. Every activity is a place in the world, not a menu. Walk in, press one button, leave whenever you like. A round lasts
 under two minutes, never interrupts anyone who's doing something else, and feeds the city.
 
 | Activity | Where it lives | What it gives the world |
@@ -177,12 +229,12 @@ broken radio until someone answers, stack ramen bowls until the cook gasps. Keep
 
 Keep what players already have: homes, friends, stardust, cosmetics, records, high fives, invites, photo mode, portals.
 
-## 7. Surprise and delight
+## 8. Surprise and delight
 
 The things people tell a friend about are the ones nobody promised them. Give one agent this as its whole job, and give
 every other agent the same question: what would make someone laugh, gasp or grab a screenshot here?
 
-Build at least fifteen, in three sizes, and invent better ones than these:
+They land because the world around them is calm, so space them out. Build at least fifteen, in three sizes, and invent better ones than these:
 - **Small, everywhere:** a vending machine that gives advice, cats that only sit on powered machines, puddles that
   reflect a sky that hasn't loaded yet, residents who copy your T-pose when they think you aren't looking, a streetlight
   that flickers hello because it remembers who built it.
@@ -197,7 +249,7 @@ block or cost the player anything. Vary them so a second visit differs from the 
 at least two. Keep the full list in `docs/next/SECRETS.md`, and tell the owner only that it exists, so they can find
 some themselves. The video may show one, never the best one.
 
-## 8. How it should look
+## 9. How it should look
 
 The goal is that people don't believe it's a browser tab. That comes from art direction, light and motion more than
 from polygons. Pick one style, stylized realism with rich light, and hold everything to it. Write
@@ -236,7 +288,7 @@ Limits, measured with `tools/shot.mjs` (today's numbers: about 120 to 160 draw c
   and add `?bench=1`: a 60-second flythrough that reports real frame times on the owner's computer.
 - Dependencies stay vendored, no build step. New vendored code needs a compatible license and a line in the docs.
 
-## 9. How to run the studio
+## 10. How to run the studio
 
 **You, the director,** own the plan, the taste, `game.js`, `state.js`, `constants.js`, the network message list and
 every merge. Delegate the building. Look at the pictures yourself.
@@ -246,7 +298,8 @@ milestone gates. Then build a thin slice yourself or with one agent: drop, stree
 hand from pieces, one component wired up, the neighbor lights up, a patch of frontier claimed, a fingertip link with a
 second browser. Nothing else starts until that slice is fun and pretty.
 
-**Then fan out** to subagents with narrow briefs. Suggested crew: story and quests; residents and dialogue; building
+**Then fan out** to subagents with narrow briefs. Suggested crew: game design and restraint (may cut anyone's
+feature); story and quests; residents and dialogue; building
 and pieces; components and power; land, saves and accounts; world and regions; light and rendering;
 characters and animation; activities; sound; surprise and delight; server; interface and mobile; performance; video. Each brief names the goal, the files owned, the contracts, the limits and the proof to
 bring back. Agents working at the same time use separate worktrees and never edit the same file.
@@ -265,7 +318,7 @@ once. Give each its own port and data folder.
 - **M6 Polish.** The critic loop below until it passes.
 - **M7 The video, the bench page and the handoff.**
 
-If time or usage runs short, cut from the end of the region list and shorten the story. Never cut building, surprises, M6 or M7: a smaller
+If time or usage runs short, cut from the end of the region list and shorten the story. Never cut building, calm, surprises, M6 or M7: a smaller
 finished game with a great video wins. Every milestone must leave the game playable.
 
 **The critic loop.** Use fresh agents that didn't build the thing. One plays as a newcomer, one as an art director, one
@@ -278,7 +331,7 @@ done, what's in progress, what's next, what's broken. After any interruption or 
 `PLAN.md` and `STATUS.md`, and carry on. The owner is asleep: make the call, log it in `docs/next/DECISIONS.md` and
 keep going. If something is blocked, write it down and move to the next thing.
 
-## 10. What "finished" means
+## 11. What "finished" means
 
 - `npm test` passes, extended to cover building, support rules, components and power, land claims, accounts, permissions, holograms, the boost, story progress and saves.
 - Never weaken or skip a test to make it pass.
@@ -290,12 +343,13 @@ keep going. If something is blocked, write it down and move to the next thing.
   the current code **before** changing anything.
 - The server validates every message and still runs as one process in a quarter of a CPU and 512 MB, which is what the
   live site has. Run `tools/crowd.mjs` against it. World limits agree on client and server (400 and 420 today).
+- Section 3 holds in ten random screenshots: at most one prompt, one focal point, no permanent buttons.
 - No console errors at low, medium and high, on desktop and phone sizes, by day and by night.
 - Keyboard, mouse, touch and gamepad all work. Reduced motion is respected. No flashing over three times a second.
 - Player names and signs go through the existing text filter. Blocking and muting still work.
 - README, ARCHITECTURE and CLAUDE.md describe the new game.
 
-## 11. The video
+## 12. The video
 
 Made from the real game on this branch, not concept art. Because there's no graphics card, capture it offline: fixed
 time step, a scripted camera, one frame at a time at high quality, then `ffmpeg`. Record the game's own music and
@@ -319,7 +373,7 @@ the sound is there, and fix what looks cheap.
 
 Put the finals in `docs/media/`, under 25 MB each and 80 MB in total, and send them to the owner in the chat.
 
-## 12. Limits
+## 13. Limits
 
 - Work and push only on this branch. **Don't merge to `main`:** it deploys the live site automatically. Keep one pull
   request open and up to date for the owner to merge.
@@ -328,7 +382,7 @@ Put the finals in `docs/media/`, under 25 MB each and 80 MB in total, and send t
 - Use no brands, real names or assets with unclear licenses. If a network host is blocked, work without it.
 - If a credit or usage limit stops you, resume from `STATUS.md` when you can.
 
-## 13. The morning message
+## 14. The morning message
 
 Short, honest and first thing the owner sees: the video, how to play the branch, the five best things to try, what was
 cut, what's known to be broken, what couldn't be checked here (real frame rate, real phones, real crowds) and what
