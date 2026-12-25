@@ -19,7 +19,6 @@ import { initGrass, updateGrass } from './grass.js';
 import { initSettings, updateSettings } from './settings.js';
 import { initModels } from './models.js';
 import { initDevTools } from './dev-tools.js';
-import { initPortalEditor } from './portal-editor.js';
 import { initClouds, updateClouds } from './clouds.js';
 import { initMultiplayer, updateMultiplayer, notifyLocalNameChanged } from './multiplayer.js';
 import { initNametag, setLocalNametagVisible } from './nametag.js';
@@ -129,7 +128,7 @@ export function init() {
   guard('avatar', loadPlayerModel);
   guard('nametag', () => initNametag({ onNameChanged: notifyLocalNameChanged }));
   guard('avatar-picker', initAvatarPicker);
-  guard('portals', () => initPortals(state.scene, state.player));
+  guard('portals', () => { initPortals().catch((err) => console.warn('[portals]', err)); });
   guard('models', initModels);
   for (const [name, initFeature] of FEATURES) guard(name, initFeature);
   guard('postfx', initPostFx);
@@ -137,7 +136,6 @@ export function init() {
   guard('menu', initMenu);
   guard('settings', initSettings);
   guard('dev-tools', initDevTools);
-  guard('portal-editor', initPortalEditor);
   // Last: every onNet() subscription must exist before `welcome` arrives.
   initMultiplayer();
   guard('webxr', initWebXR);
