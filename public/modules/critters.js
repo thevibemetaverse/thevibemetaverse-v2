@@ -38,9 +38,10 @@ export function initCritters() {
 
 export function updateCritters() {
   uniforms.uTime.value = env.shaderTime;
+  const posing = env.staged > 0;
   uniforms.uNight.value = env.night;
   uniforms.uPixels.value = window.innerHeight * (state.renderer?.getPixelRatio() ?? 1) * 0.87;
-  for (const o of dayLife) o.visible = env.night < 0.95;
+  for (const o of dayLife) o.visible = !posing && env.night < 0.95;
   if (fireflies) fireflies.visible = env.night > 0.05;
 }
 

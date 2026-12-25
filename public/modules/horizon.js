@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { state } from './state.js';
 import { env } from './env.js';
 import { gltfLoader } from './loader.js';
+import { home } from './land.js';
 import { keyDir, palette } from './sky.js';
 import { skyColors } from './lighting.js';
 import { getNoiseMap } from './terrain.js';
@@ -37,6 +38,8 @@ const uniforms = {
   uNear: { value: 0 },
   uWake: { value: 0 },
   uVoid: { value: 1 },
+  /** He keeps out of sight by day, until you're close. */
+  uSeen: { value: 0 },
   uHaze: { value: palette.horizon },
   uSky: { value: palette.mid },
   uSun: { value: skyColors.sun },
@@ -112,7 +115,7 @@ export const headShadowUniforms = () => ({
 
 const FRAGMENT = /* glsl */ `
   uniform vec3 uHaze, uSky, uSun, uAmbient, uKeyDir;
-  uniform float uTime, uFront, uNear, uVoid, uWake;
+  uniform float uTime, uFront, uNear, uVoid, uWake, uSeen;
   uniform sampler2D uNoiseMap, uSlopeMap;
   uniform vec4 uEyes[2];
   varying vec3 vP;
@@ -236,7 +239,7 @@ const FRAGMENT = /* glsl */ `
 
     // From far away he stands in the haze, not on it.
     if (!inside) color = mix(uHaze, color, max(smoothstep(0.0, 0.22, up), 1.0 - smoothstep(500.0, 1100.0, dist)));
-    gl_FragColor = vec4(color, 1.0);
+    gl_FragColor = vec4(color, uSeen);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -263,7 +266,7 @@ async function load() {
   if (!source) return;
   geometry = fitToCube(source);
   geometry.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(geometry.attributes.position.count * 2).fill(200), 2, true));
-  head = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide }));
+  head = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: true }));
   head.name = 'horizon-head';
   head.position.copy(CENTRE);
   head.scale.setScalar(SCALE);
@@ -367,7 +370,15 @@ export function updateHorizon(delta = 1 / 60) {
   const { camera } = state;
   for (const update of far) update();
   if (!camera || !head) return;
+  const away = Math.hypot(camera.position.x - HEAD.x, camera.position.z - HEAD.z);
+  const close = 1 - THREE.MathUtils.smoothstep(away, 1100, 1700);
+  uniforms.uSeen.value = env.staged ? 0 : Math.max(close, home.lit ? Math.max(env.night, env.golden * 0.4) : 0);
+  head.visible = uniforms.uSeen.value > 0.002;
+  if (!head.visible) return;
   uniforms.uTime.value = env.shaderTime;
+  const p = state.player?.position;
+  const near = p ? 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - REGIONS.COLD_STORAGE.x, p.z - REGIONS.COLD_STORAGE.z), 1100, 1700) : 0;
+  uniforms.uSeen.value = home.lit && !env.staged ? Math.max(near, env.night, env.golden * 0.4) : 0;
   uniforms.uVoid.value = Math.max(env.unloaded, env.night);
   const near = 1 - THREE.MathUtils.smoothstep(camera.position.distanceTo(CENTRE), NEAR, FAR);
   uniforms.uNear.value = near;

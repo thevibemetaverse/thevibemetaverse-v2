@@ -444,6 +444,15 @@ function broadcastPose(p, c) {
   both(p, J.SHIN_L, 0.3 * wind);
 }
 
+/** Arm's length: one hand out toward whoever is holding the camera, head tipped, pleased with the view. @type {Pose} */
+function selfiePose(p, c) {
+  idlePose(p, c);
+  set(p, J.CHEST, 0.02, -0.16, 0.03);
+  set(p, J.HEAD, -0.05, -0.1 + sin(c.t * 0.5) * 0.05, -0.2 + sin(c.t * 0.7) * 0.025);
+  set(p, J.ARM_L, -1.12, 0.1, 0.62);
+  set(p, J.FORE_L, -0.12, 0, 0);
+}
+
 /** @type {Record<string, { pose: Pose, length: number }>} length in seconds; Infinity loops until cancelled. */
 export const EMOTE_POSES = {
   wave: { pose: wavePose, length: 2.4 },
@@ -455,5 +464,6 @@ export const EMOTE_POSES = {
   bow: { pose: bowPose, length: 2.3 },
   point: { pose: pointPose, length: 2.2 },
   /** Signal mast: a breath in, arms snap out, chest up, and it holds. */
+  selfie: { pose: selfiePose, length: Infinity },
   broadcast: { pose: broadcastPose, length: Infinity },
 };

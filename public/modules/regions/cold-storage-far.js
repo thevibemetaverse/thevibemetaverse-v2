@@ -49,7 +49,7 @@ export function farShape(name, shape, at, lights, tint, fade) {
   const watch = () => {
     const p = state.camera?.position;
     if (p) {
-      uniforms.uAlpha.value = THREE.MathUtils.smoothstep(p.distanceTo(centre), fade[0], fade[1]);
+      uniforms.uAlpha.value = env.staged ? 0 : THREE.MathUtils.smoothstep(p.distanceTo(centre), fade[0], fade[1]);
       group.visible = uniforms.uAlpha.value > 0;
     }
   };
