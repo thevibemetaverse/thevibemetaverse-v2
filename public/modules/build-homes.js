@@ -57,7 +57,7 @@ function big() {
   area('floor', 2, -2, 3, 1, G, TILE, 0, (i, j) => i === 3 && j === 1);
   put('floor-round', 48, G, 16, { m: TILE });
   put('floor', -48, G, 0, { m: TILE });
-  area('deck', -2, 1, 1, 1, G + 0.12, TIMBER);
+  area('deck', -2, 1, 1, 1, G, TIMBER);
 
   // ── Ground floor walls ──
   // Front: glass either side of the door, under the porch.
@@ -73,7 +73,7 @@ function big() {
 
   // ── Wing ──
   alongX(2, 3, G, -40, 2, (i) => (i === 2 ? 'clerestory' : 'window'), CONCRETE);
-  alongZ(-2, 0, G, 56, 1, (j) => (j === 0 ? ['glass-wall', IRON] : j === -1 ? 'slats' : 'porthole'), CONCRETE);
+  alongZ(-2, 0, G, 56, 1, (j) => (j === 0 ? ['glass-wall', IRON] : j === -1 ? null : 'porthole'), CONCRETE);
   put('wall', 56, G, -16, { yaw: 1, m: CONCRETE });
   put('glass-curved', 48, G, 16, { m: IRON });
   put('glass-wall', 32, G, 24, { m: IRON });
@@ -85,7 +85,7 @@ function big() {
   // ── Upstairs ──
   area('floor', -2, -2, 1, 0, UP, TIMBER, 0, (i, j) => i === 0 && j === 0);
   put('floor-half', 0, UP, -4, { m: TIMBER });
-  area('floor', 2, -2, 3, 1, UP, CONCRETE, 0, (i, j) => i === 3 && j === 1);
+  area('floor', 2, -2, 3, 1, UP, CONCRETE, 0, (i, j) => j === 0 || j === -1 || (i === 3 && j === 1));
   put('floor-round', 48, UP, 16, { m: CONCRETE });
   alongX(-2, 1, UP, 8, 0, (i) => (i === -1 ? 'doorway' : i === 0 ? ['glass-wall', IRON] : 'window'), TIMBER);
   door('door-glass', -16, UP, 8, 0, IRON);
@@ -134,18 +134,22 @@ function big() {
     put(s === 2 ? 'window' : 'wall', -56, y, 0, { yaw: 3, m: BRICK });
     if (s === 2) put('window', -40, y, 0, { yaw: 1, m: BRICK });
   }
+  const LANTERN = G + 3 * S;
+  put('floor', -48, LANTERN, 0, { m: TIMBER });
+  for (const [x, z, yaw] of [[-48, 8, 0], [-48, -8, 2], [-56, 0, 3], [-40, 0, 1]]) put('glass-wall', x, LANTERN, z, { yaw, m: IRON });
+  put('telescope', -46, LANTERN, 1, { yaw: 0.5, m: BRASS });
   put('spiral', -48, G, 0, { yaw: 3, m: IRON });
-  const cap = EAVES + S;
+  const cap = LANTERN + S;
   for (const [x, z, yaw] of [[-44, 4, 3], [-52, 4, 2], [-52, -4, 1], [-44, -4, 0]]) put('hip-half', x, cap, z, { yaw, m: TILE });
-  for (const [x, z] of [[-56, 8], [-40, 8], [-56, -8]]) for (let s = 0; s < 3; s++) put('post', x, G + s * S, z, { m: IRON });
+  for (const [x, z] of [[-56, 8], [-40, 8], [-56, -8], [-40, -8]]) for (let s = 0; s < 4; s++) if (s > 1 || x + z !== -48) put('post', x, G + s * S, z, { m: IRON });
 
   // ── Porch and balcony ──
   for (const x of [-40, -24, -8, 8, 24]) {
     put('post', x, G, 24, { m: TIMBER });
-    put('beam', x, UP - 1, 16, { yaw: 1, m: TIMBER });
+    put('beam', x, UP, 16, { yaw: 1, m: TIMBER });
   }
   for (let i = -2; i <= 1; i++) {
-    put('beam', i * 16, UP - 1, 24, { m: TIMBER });
+    put('beam', i * 16, UP, 24, { m: TIMBER });
     put('deck', i * 16, UP, 16, { m: TIMBER });
     put('rail-glass', i * 16, UP, 23.6, { m: BRASS });
   }
@@ -155,13 +159,10 @@ function big() {
   for (const x of [-32, 16]) put('planter', x, 0, 26.4, { m: CONCRETE });
 
   // ── Garden on the wing's roof ──
-  put('deck', 32, UP + 0.12, -16, { m: TIMBER });
-  put('deck', 48, UP + 0.12, -16, { m: TIMBER });
-  put('deck', 32, UP + 0.12, 0, { m: TIMBER });
-  put('deck', 48, UP + 0.12, 0, { m: TIMBER });
+  area('deck', 2, -1, 3, 0, UP, TIMBER);
   put('pergola', 48, UP + S, 0, { m: TIMBER });
   put('pergola', 32, UP + S, 0, { m: TIMBER });
-  for (const [x, z] of [[25.5, 7.4], [40, 7.4], [55, 7.4], [55, -7.4], [40, -7.4], [25.5, -7.4]]) put('post', x, UP, z, { m: TIMBER });
+  for (const [x, z] of [[24, 8], [40, 8], [56, 8], [56, -8], [40, -8], [24, -8]]) put('post', x, UP, z, { m: TIMBER });
   alongX(2, 3, UP, -40, 2, () => 'parapet', CONCRETE);
   alongZ(-2, 0, UP, 56, 1, () => 'parapet', CONCRETE);
   put('rail-glass', 32, UP, 23.6, { m: BRASS });
@@ -181,7 +182,7 @@ function big() {
 
   // ── Garden ──
   for (let i = 0; i < 4; i++) {
-    put('floor-half', -8, 1.05, 34 + i * 8.6, { m: CONCRETE });
+    put('floor-half', -8, 1, 34 + i * 8.6, { m: CONCRETE });
     if (i % 2) for (const x of [-18, 2]) put('bollard', x, 0, 34 + i * 8.6, { m: IRON });
   }
   for (let i = -3; i <= 3; i++) {
@@ -189,16 +190,62 @@ function big() {
     put('hedge', i * 16, 0, 60);
   }
   for (const x of [-21.5, 5.5]) put('post-half', x, 0, 60, { m: CONCRETE });
-  for (let j = -2; j <= 3; j++) put('slats', 62, 0, j * 16 - 6, { yaw: 1, m: TIMBER });
-  area('deck', -3, -3, -1, -3, 1.4, TIMBER, 0, (i) => i === -3);
-  for (const x of [-32, -16]) put('bench', x, 1.4, -52, { m: TIMBER });
+  for (let j = -3; j <= 2; j++) {
+    for (const [x, yaw] of [[64, 1], [-64, 3]]) {
+      put('wall-low', x, 0, j * 16, { yaw, m: BRICK });
+      put('post-half', x, 0, j * 16 + 8, { m: CONCRETE });
+    }
+  }
+  for (let i = -3; i <= 3; i++) if (i !== 1 && i !== 2) put('wall-low', i * 16, 0, -64, { yaw: 2, m: BRICK });
+
+  // ── A terrace by the street, under a frame of beams ──
+  for (const [i, j] of [[-3, 2], [-3, 3], [-2, 3]]) {
+    put('deck', i * 16, G, j * 16, { m: TIMBER });
+    put('pergola', i * 16, G + S, j * 16, { m: TIMBER });
+  }
+  for (const [x, z] of [[-56, 24], [-40, 24.8], [-56, 40], [-40, 40], [-56, 56], [-40, 56], [-24, 56], [-24, 40]]) put('post', x, G, z, { m: TIMBER });
+  put('sofa', -51.5, G, 44, { yaw: 1, tint: 7 });
+  put('coffee-table', -45, G, 44, { yaw: 1, m: TIMBER });
+  put('armchair', -38, G, 44, { yaw: 3, tint: 4 });
+  put('bench', -32, G, 50.5, { yaw: 2, m: TIMBER });
+  for (const z of [30, 46]) put('pendant', -48, G + S - 1.2, z, { m: BRASS });
+  put('pendant', -32, G + S - 1.2, 46, { m: BRASS });
+  put('planter', -48, G, 26.5, { m: BRICK });
+
+  // ── Glasshouse at the back ──
+  for (const x of [16, 32]) {
+    put('foundation', x, 0, -56, { m: BRICK });
+    put('floor', x, G, -56, { m: TILE });
+    put('glass-wall', x, G, -64, { yaw: 2, m: IRON });
+    put(x === 16 ? 'glass-wall' : 'doorway', x, G, -48, { m: IRON });
+    put('roof-half', x, G + S, -48, { yaw: 2, m: GLASS });
+    put('roof-half', x, G + S, -64, { m: GLASS });
+    put('ridge', x, G + S + 4.5, -56, { m: IRON });
+  }
+  door('door-glass', 32, G, -48, 0, IRON);
+  for (const [x, yaw] of [[8, 3], [40, 1]]) {
+    put('glass-wall', x, G, -56, { yaw, m: IRON });
+    put('gable-half', x, G + S, -52, { yaw: 1, m: IRON });
+    put('gable-half', x, G + S, -60, { yaw: 3, m: IRON });
+  }
+  const warm = [13, 21.5].map((x) => put('garden-bed', x, G, -60.5, { m: TIMBER }));
+  warm.push(put('garden-bed', 13, G, -51.5, { m: TIMBER }), put('garden-bed', 35, G, -60.5, { m: TIMBER }));
+  const grow = put('lamp', 26, G, -60, { m: IRON });
+
+  // ── Edges: boards up the gables, braces under the porch ──
+  for (const x of [-40, 24]) {
+    put('verge', x, EAVES, 8, { yaw: 2, m: IRON });
+    put('verge', x, EAVES, -40, { m: IRON });
+  }
+  area('deck', -3, -3, -1, -3, G, TIMBER, 0, (i) => i === -3);
+  for (const x of [-32, -16]) put('bench', x, G, -52, { m: TIMBER });
   put('tree', -44, 0, -30, { m: CONCRETE });
   put('planter', -54, 0, 14, { m: BRICK });
   put('tree', -34, 0, 36, { m: CONCRETE });
   put('tree', 20, 0, 36, { m: CONCRETE });
-  put('foundation', 44, -0.8, 42, { m: CONCRETE });
-  put('bench', 44, 1.2, 48, { m: CONCRETE });
-  put('core', 44, 1.2, 40, { m: BRASS });
+  put('foundation', 48, 0, 40, { m: CONCRETE });
+  put('bench', 48, G, 45.5, { m: CONCRETE });
+  const core = put('core', 48, G, 38, { m: BRASS });
 
   // ── Ground floor rooms ──
   put('rug', -30, G, -2, { m: 10, tint: 11 });
@@ -282,13 +329,21 @@ function big() {
   const sun = [0, 1].map((i) => put('solar', 34 + i * 9, UP, -32, { m: IRON }));
   const mast = put('antenna', 52, UP, -34, { m: IRON });
   const beds = [put('garden-bed', 32, UP + 0.12, -20, { m: TIMBER }), put('garden-bed', 42, UP + 0.12, -20, { m: TIMBER })];
-  const mill = put('turbine', -30, 0, -58, { m: IRON });
+  const mill = put('turbine', -6, 0, -58, { m: IRON });
+  const spare = put('generator', 46, 0, -56, { yaw: 1, m: IRON, tint: 18 });
+  const hush = put('fan', 51, 0, -56, { yaw: 1, m: IRON });
+  const well = put('tank', 46, 0, -49.5, { m: STEEL });
+  const bank = [-57, -49, -41].map((x) => put('generator', x, 0, -57, { m: IRON, tint: 18 }));
+  const sail = put('turbine', 27, UP, -37, { m: IRON });
+  const path = put('lamp', -54, G, 37.5, { m: BRASS });
 
   for (const [a, c, slack] of [
     [gen, rack[2], 3], [rack[0], rack[1], 1], [rack[1], rack[2], 1], [rack[0], store, 2], [gen, engine, 2], [gen, fan, 3], [water, engine, 2],
     [screen, bench, 2], [bench, store, 3], [duct, fan, 2], [sun[0], sun[1], 1.5], [sun[1], mast, 2], [mast, rack[2], 3], [sun[0], beds[0], 2], [beds[0], beds[1], 1.5],
     [screen, left, 3], [left, synth, 2], [synth, right, 2], [left, arcade, 3], [right, tank, 3], [arcade, lamps[2], 2],
     [store, fridge, 5], [fridge, kettle, 1.5], [kettle, lamps[0], 4], [heat, scope, 4], [beds[0], heat, 3], [heat, lamps[1], 3], [fridge, mill, 5],
+    [spare, hush, 1.5], [spare, well, 1.5], [spare, warm[3], 2], [warm[3], warm[1], 1.5], [warm[1], warm[0], 1], [warm[0], warm[2], 1.5], [spare, gen, 4], [mill, warm[0], 4],
+    [lamps[2], core, 4], [bank[0], bank[1], 1], [bank[1], bank[2], 1], [bank[2], mill, 4], [grow, warm[3], 1], [sail, sun[0], 1], [lamps[0], path, 5],
   ]) wire(a, c, slack);
   return b;
 }

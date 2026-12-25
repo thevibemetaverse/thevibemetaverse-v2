@@ -67,7 +67,7 @@ export class BuildCollider {
       const { s, flip } = tilted(raw, tilt);
       const yaw = (yawOf(p.turn) + (flip ? YAWS / 2 : 0)) % YAWS;
       const slope = s[6] === 'ramp' || s[6] === 'hip' || s[6] === 'valley';
-      const b = { slot, x: p.x, y: p.y, z: p.z, cos: COS[yaw], sin: SIN[yaw], s, see: see && s[6] !== 'glass', slope, stamp: 0 };
+      const b = { slot, x: p.x, y: p.y, z: p.z, cos: COS[yaw], sin: SIN[yaw], s, see: see && (s[6] !== 'glass' || d.group === 'wall'), slope, stamp: 0 };
       blocks.push(b);
       const cx = (s[0] + s[3]) / 2;
       const cz = (s[2] + s[5]) / 2;

@@ -61,6 +61,8 @@ function freely({ at, hit }, d, make) {
   const z = rotate(p.turn, 0, 0, d.half[2]);
   const out = [0, 1, 2].reduce((s, a) => s + Math.abs(n[a]) * (Math.abs(x[a]) + Math.abs(y[a]) + Math.abs(z[a])), 0);
   const lift = out - (c[0] * n[0] + c[1] * n[1] + c[2] * n[2]);
+  // Ground is dug in, whichever way it's laid.
+  if (at.y < 0.1 && d.key.startsWith('foundation')) return make(at.x, 0, at.z);
   return make(at.x + n[0] * lift, at.y + n[1] * lift, at.z + n[2] * lift);
 }
 
@@ -109,7 +111,7 @@ function joints(house, { from, at }, hand, d) {
   /** @type {Set<number>} */
   const around = new Set();
   const feel = { t: hand.t, m: hand.m, x: 0, y: 0, z: 0, turn: 0, tint: 0 };
-  for (let s = Math.max(0, depth - 26); s <= depth + 8; s += 11) {
+  for (let s = Math.max(0, depth - 70); s <= depth + 8; s += 11) {
     Object.assign(feel, { x: from.x + dir[0] * s, y: from.y + dir[1] * s, z: from.z + dir[2] * s });
     for (const i of structure.near(feel)) around.add(i);
   }
@@ -162,7 +164,8 @@ function joints(house, { from, at }, hand, d) {
         if (miss > REACH) continue;
         const key = `${Math.round(px * 4)},${Math.round(py * 4)},${Math.round(pz * 4)},${t}`;
         const uneven = s[3] !== kind && kind !== 'd' ? 2 : 0;
-        let score = miss + Math.abs(deep - depth) * 0.22 + uneven + (q ? 0.8 : 0);
+        // Edges stand out against what's behind them: nearer than what you're looking at costs little.
+        let score = miss + (deep < depth ? Math.min(4, (depth - deep) * 0.2) : (deep - depth) * 0.25) + uneven + (q ? 0.8 : 0);
         const known = found.get(key);
         if (known) {
           if (score < known.score) known.score = score;
