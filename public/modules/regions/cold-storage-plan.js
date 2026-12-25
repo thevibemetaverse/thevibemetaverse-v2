@@ -36,9 +36,9 @@ const polar = (/** @type {number} */ deg, /** @type {number} */ r, /** @type {nu
   const a = (deg * Math.PI) / 180;
   return [CX + Math.sin(a) * r, y, wz(Math.cos(a) * r)];
 };
-export const GANTRY = smoothRoute([polar(101, 172, 212), polar(88, 160, 215), polar(74, 156, 218), polar(59, 166, 223), polar(44, 194, 227), polar(30, 230, 231), polar(17, 272, 235), polar(8, 306, 238)], 4);
+export const GANTRY = smoothRoute([polar(101, 172, 212), polar(88, 160, 215), polar(74, 156, 218), polar(59, 166, 223), polar(44, 194, 227), polar(30, 230, 231), polar(17, 272, 235), polar(9, 303, 238), polar(3, 314, 238)], 4);
 export const CHIN = { x: -6, y: 238, v: 322, w: 58, d: 30 };
-export const STAIRS = smoothRoute([polar(4, 318, 238), polar(14, 306, 246), polar(26, 274, 266), polar(38, 246, 288), polar(50, 226, 310), polar(62, 214, 330), polar(73, 215, 344), polar(81, 224, 351)], 4);
+export const STAIRS = smoothRoute([polar(2, 329, 238), polar(7, 330, 239), polar(16, 316, 249), polar(27, 286, 268), polar(38, 254, 288), polar(50, 226, 310), polar(62, 214, 330), polar(73, 215, 344), polar(80, 223, 351), polar(86, 228, 352)], 4);
 export const EAR = { x: 229, y: 352, v: 12, w: 34, d: 34 };
 
 /** Warm exhaust: [x, v, size]. The first pair stands either side of the door. */
@@ -69,7 +69,7 @@ export const HALLS = (() => {
         const v = 500 - k * 98 - row * 30 + (rough(i, 2) - 0.5) * 18;
         const w = 26 + rough(i, 3) * 10;
         const d = 72 + rough(i, 4) * 16;
-        if (Math.hypot(x, v) < 300 || (Math.abs(x) < 120 && v < 270)) continue;
+        if (Math.hypot(x, v) < (v > 190 ? 300 : 452) || (Math.abs(x) < 120 && v < 270)) continue;
         // Probe the corners and flanks; anything touching a path is left out.
         let ok = true;
         for (const a of [-1, 0, 1]) for (const b of [-1, -0.5, 0, 0.5, 1]) ok &&= clear(x + (a * w) / 2, v + (b * d) / 2, 17);

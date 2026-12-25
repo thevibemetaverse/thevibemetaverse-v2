@@ -79,11 +79,13 @@ let serial = 0;
 /**
  * One of the shared surfaces, dressed for the cold. Each call makes its own material.
  * @param {import('../materials.js').MaterialName} name
- * @param {{ tint?: number, vertexColors?: boolean, snow?: number, ground?: boolean, leds?: boolean, rime?: number, dim?: number, side?: THREE.Side, local?: boolean }} o
+ * @param {{ tint?: number, vertexColors?: boolean, snow?: number, ground?: boolean, leds?: boolean, rime?: number, dim?: number, side?: THREE.Side, local?: boolean, metal?: number }} o
  *   dim: how much daylight reaches it (indoors: 0.1)
  */
-export function cold(name, { tint, vertexColors, snow = 1, ground = false, leds = false, rime = 0.3, dim = 1, side, local } = {}) {
+export function cold(name, { tint, vertexColors, snow = 1, ground = false, leds = false, rime = 0.3, dim = 1, side, local, metal } = {}) {
   const m = material(name, { tint, vertexColors, side, local, scale: 1 + ++serial * 1e-5 });
+  // Bare metal goes black when there is no sky to mirror; this is painted, pitted and frosted.
+  if (name === 'steel') m.metalness = metal ?? 0.3;
   const before = m.onBeforeCompile;
   m.onBeforeCompile = (shader, renderer) => {
     before.call(m, shader, renderer);

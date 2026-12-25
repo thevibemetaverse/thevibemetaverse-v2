@@ -31,7 +31,7 @@ export function initAir(/** @type {THREE.Group} */ group) {
     const { near, indoors, height } = air;
     if (near <= 0) return;
     const fog = /** @type {THREE.FogExp2} */ (scene.fog);
-    fog.density *= lerp(1, lerp(0.62, 0.2, height), near);
+    fog.density *= lerp(1, lerp(0.62, 0.31, height), near);
     fog.color.lerp(TINT.copy(fog.color).multiply(COLD), near);
     if (indoors > 0) {
       fog.color.lerp(DARK, indoors);
@@ -88,7 +88,7 @@ function snowfall() {
         vec4 mv = viewMatrix * vec4(p + cameraPosition, 1.0);
         gl_Position = projectionMatrix * mv;
         float d = -mv.z;
-        gl_PointSize = clamp((0.14 + position.y * 0.16) * projectionMatrix[1][1] * 540.0 / d, 1.0, 7.0);
+        gl_PointSize = clamp((0.09 + position.y * 0.12) * projectionMatrix[1][1] * 540.0 / d, 1.0, 4.5);
         vFade = smoothstep(3.0, 12.0, d) * (1.0 - smoothstep(55.0, 84.0, d));
       }`,
     fragmentShader: /* glsl */ `
@@ -191,8 +191,8 @@ function steam() {
       vec2 q = vUv * 0.16 + vSeed.xy * 5.0 - vec2(0.0, uTime * 0.012);
       float n = texture2D(uNoise, q).g * 0.6 + texture2D(uNoise, q * 2.3).r * 0.4;
       float d = length(vUv);
-      float a = smoothstep(0.2, 0.8, n + 0.45 - d * 0.75) * (1.0 - smoothstep(0.65, 1.0, d));
-      gl_FragColor = vec4(uAmbient * 1.35 + uLit * 0.12, a * vFade * 0.8 * uOut);`);
+      float a = smoothstep(0.42, 0.95, n + 0.42 - d * 0.7) * (1.0 - smoothstep(0.5, 0.95, d));
+      gl_FragColor = vec4(uAmbient * 1.1 + uLit * 0.1, a * vFade * 0.6 * uOut);`);
   mesh.name = 'cold-steam';
   mesh.renderOrder = 3;
   return mesh;

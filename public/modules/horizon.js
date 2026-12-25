@@ -239,10 +239,13 @@ const FRAGMENT = /* glsl */ `
 
 /** @type {THREE.Mesh | null} */
 let head = null;
+/** @type {(() => void)[]} */
+const far = [];
 
 export function initHorizon() {
-  import('./regions/cold-storage-far.js').then((m) => m.initFar()).catch((err) => console.warn('[horizon] cold', err));
-  import('./regions/chip-mesa-far.js').then((m) => m.initFar()).catch((err) => console.warn('[horizon] mesa', err));
+  for (const load of [() => import('./regions/cold-storage-far.js'), () => import('./regions/chip-mesa-far.js')]) {
+    load().then((m) => { m.initFar(); far.push(m.updateFar); }).catch((err) => console.warn('[horizon]', err));
+  }
   ready = load();
   return ready;
 }
@@ -358,6 +361,7 @@ function updateShadow(/** @type {THREE.Camera} */ camera) {
 
 export function updateHorizon(delta = 1 / 60) {
   const { camera } = state;
+  for (const update of far) update();
   if (!camera || !head) return;
   uniforms.uTime.value = env.shaderTime;
   uniforms.uVoid.value = Math.max(env.unloaded, env.night);

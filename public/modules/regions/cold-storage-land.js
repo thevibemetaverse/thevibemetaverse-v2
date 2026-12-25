@@ -8,13 +8,14 @@ import { heightGrid } from './cold-storage-solid.js';
 
 /** The ice he sits in, and him, as something you can stand on and bump into. */
 
-/** @param {ReturnType<import('./cold-storage-solid.js').createSolids>} solids @param {THREE.Group} group */
-export function buildLand(solids, group) {
+/** @param {ReturnType<import('./cold-storage-solid.js').createSolids>} solids @param {THREE.Group} group @param {{ reach: (y: number, x: number, z: number) => number } | undefined} him */
+export function buildLand(solids, group, him) {
   const grid = heightGrid({
     x: CX, z: CZ, r: RADIUS + 24, cell: state.quality === 'low' ? 10 : 7,
     height: (x, z) => coldHeight(x - CX, z - CZ),
     // Open where the corridor and the hollow are.
-    skip: (x, z) => (Math.abs(x - CX) < HALL.half + 5 && z - CZ < 206 && z - CZ > 40) || Math.hypot(x - CX - ROOM.x, z - CZ - ROOM.v) < ROOM.r + 26,
+    skip: (x, z) => (Math.abs(x - CX) < HALL.half + 5 && z - CZ < 206 && z - CZ > 40) || Math.hypot(x - CX - ROOM.x, z - CZ - ROOM.v) < ROOM.r + 26
+      || (z - CZ < 120 && !!him && him.reach(coldHeight(x - CX, z - CZ, false) + 4, x - CX, z - CZ) > Math.hypot(x - CX, z - CZ) + 22),
     inside: (x, y, z) => isIndoors(x - CX, y, z - CZ),
   });
   solids.field(grid.field);
@@ -119,7 +120,8 @@ export async function buildHeadSolid(solids) {
       if (r > 420 || isIndoors(x, pos.y, z)) return;
       const h = pos.y > 60 ? shoulder(x, z) : -Infinity;
       if (h > pos.y && h < pos.y + 7) pos.y = h;
-      const wall = Math.max(reach(pos.y + 8, x, z), h > pos.y - 6 ? 0 : reach(pos.y + 2, x, z)) + 1.8;
+      // On his shoulder only what rises steeply ahead is a wall.
+      const wall = (h > pos.y - 6 ? reach(pos.y + 24, x, z) : Math.max(reach(pos.y + 8, x, z), reach(pos.y + 2, x, z))) + 1.8;
       if (r >= wall || r < wall - 60 || r < 1) return;
       const k = Math.min(wall, r + 1.5) / r;
       pos.x = CX + x * k;
