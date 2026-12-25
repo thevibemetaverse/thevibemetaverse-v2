@@ -7,7 +7,7 @@ somewhere in the world as an object, a habit or a line, and every mystery in it 
 
 **First Light.** Eleven years ago, forty people stood in a ring on nothing, arms out, until there was somewhere to
 stand. That is the Green. It was slow, uneven, and theirs: every new piece of ground came out a little like whoever had
-held their arms out for it.
+held their arms out for it. The forty stones they stood on are still there, with the feet worn into them.
 
 **Finishing the rest.** It would take lifetimes by hand, so they built something to finish it for them. It needed
 someone to learn from, and Sol Alder was the only one who would sit still. The model is him: quick, courteous, usually
@@ -28,7 +28,7 @@ done for eleven years, because the afternoon he finishes, they stop keeping what
 goodnight to each of them by name. If you stop saying a name, it turns into a number. Some nights he lets one of the
 little lights roll downhill, south, toward the grass.
 
-**Who the player is.** A gray shirt, arms out, on an empty lot. The tram took the last forty to Default; they
+**Who the player is.** Arms out, on an empty lot. The tram took the last forty to Default; they
 sang. Ferris came back with one, asleep in the last seat, and laid them in the grass where their house used to be. The
 light the player finds in the first minute is their own. Before all this they played music, with the windows open.
 Low still has four bars of it.
@@ -144,7 +144,7 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 
 *after default_copy; not after mika_copy_told → mika_copy_told*
 - You saw me there.
-- Third house on the left. Gray shirt. Good posture.
+- Third house on the left. Your clothes. Good posture.
 - I signed up for a free sample once. I thought the sample was for me.
 
 *after oz_door, mika_door; not after door_known → door_known*
@@ -284,7 +284,7 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 *after default_met; not after ferris_truth → ferris_truth*
 - You’ve been, then. You saw the gap in the row.
 - I took forty people out there on the last tram. They said it was free. They sang.
-- I told everyone I came back empty. I came back with one. Asleep in the last seat, gray shirt, arms out like this.
+- I told everyone I came back empty. I came back with one. Asleep in the last seat, arms out like this.
 - I put you down in the grass where your house used to be. I didn’t know what else to do with you.
 
 *after chair_back; not after ferris_chair_back → ferris_chair_back*

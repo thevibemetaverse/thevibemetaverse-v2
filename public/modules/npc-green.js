@@ -10,6 +10,7 @@ import { addBox } from './physics.js';
 import { addCarryable } from './carry.js';
 import { createNpc } from './npc.js';
 import { ending, flag, setFlag } from './story.js';
+import { seededRandom } from './utils.js';
 import { DOCK_POSITION } from './constants.js';
 
 /**
@@ -17,7 +18,8 @@ import { DOCK_POSITION } from './constants.js';
  * and Tam, who is on a break. And the matter of the chair.
  */
 
-const PLAZA = { x: 0, z: 48, y: 0.12 };
+/** Where forty people once stood on nothing. */
+const RING = { x: 0, z: 48, r: 17.5 };
 /** Middle of the platform, facing +Z over the rails. */
 const STOP = { x: 104, z: 96 };
 const DECK = 1.5;
@@ -45,6 +47,47 @@ function build(parts, mat) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
+}
+
+// -- The ring --
+
+const round = (/** @type {number} */ deg, r = 20.6) => ({ x: RING.x + Math.cos(THREE.MathUtils.degToRad(deg)) * r, z: RING.z + Math.sin(THREE.MathUtils.degToRad(deg)) * r });
+/** Heading, on the ring at `deg`, that looks to the middle. */
+const facing = (/** @type {number} */ deg) => Math.atan2(-Math.cos(THREE.MathUtils.degToRad(deg)), -Math.sin(THREE.MathUtils.degToRad(deg)));
+
+/** Forty stones, no two alike, each with a pair of feet worn into it, facing out. Nothing in the middle. */
+function createRing() {
+  const rand = seededRandom(40);
+  const stones = [];
+  const soles = [];
+  const sole = (/** @type {number} */ side) => {
+    const s = new THREE.Shape();
+    s.moveTo(-0.24, -0.95).quadraticCurveTo(0, -1.2, 0.24, -0.95).lineTo(0.22, -0.2).quadraticCurveTo(0.46, 0.5, 0.26, 0.95).quadraticCurveTo(0, 1.25, -0.3, 0.85).quadraticCurveTo(-0.42, 0.4, -0.22, -0.2);
+    return new THREE.ShapeGeometry(s, 5).rotateX(-Math.PI / 2).rotateY(Math.PI - side * 0.14).translate(side * 0.62, 0.215, 0);
+  };
+  for (let i = 0; i < 40; i++) {
+    const deg = i * 9 + (rand() - 0.5) * 1.6;
+    const { x, z } = round(deg, RING.r + (rand() - 0.5) * 0.7);
+    const turn = facing(deg) + Math.PI + (rand() - 0.5) * 0.24;
+    const w = 1.05 + rand() * 0.2;
+    const d = 1.5 + rand() * 0.5;
+    const n = 7;
+    const s = new THREE.Shape(Array.from({ length: n }, (_, k) => {
+      const a = (k / n) * Math.PI * 2 + rand() * 0.35;
+      return new THREE.Vector2(Math.cos(a) * w * 1.12, Math.sin(a) * d);
+    }));
+    stones.push(new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelSize: 0.1, bevelThickness: 0.08, bevelSegments: 2 }).rotateX(-Math.PI / 2).translate(0, -0.18, 0).rotateY(turn).translate(x, 0, z));
+    for (const side of [-1, 1]) soles.push(sole(side).rotateY(turn).translate(x, 0, z));
+  }
+  const worn = build(soles, material('concrete', { tint: 0x8d8474, rough: 1.3 }));
+  worn.castShadow = false;
+  // One bench, for looking at it from.
+  const bench = [box(-3.6, 3.6, 2.6, 2.95, -1.2, 1.1), box(-3.6, 3.6, 4, 5.8, -1.7, -1.4)];
+  const legs = [-2.9, 2.9].flatMap((x) => [box(x - 0.18, x + 0.18, 0, 2.6, -1, 0.9), box(x - 0.18, x + 0.18, 2.6, 5.8, -1.75, -1.4)]);
+  const at = round(112.5, 24.4);
+  const put = (/** @type {THREE.BufferGeometry[]} */ parts) => parts.map((p) => p.rotateY(facing(112.5)).translate(at.x, 0, at.z));
+  state.scene?.add(build(stones, material('concrete', { tint: 0xf2ead8 })), worn, build(put(bench), material('wood')), build(put(legs), material('steel', { tint: 0x5b6166 })));
+  addBox({ minX: at.x - 3.2, maxX: at.x + 3.2, minZ: at.z - 2.2, maxZ: at.z + 2.2, minY: -1, maxY: 2.95 });
 }
 
 // -- The stop --
@@ -217,9 +260,9 @@ function setChairs() {
 
 // -- People --
 
-const round = (/** @type {number} */ deg, r = 20.6) => ({ x: PLAZA.x + Math.cos(THREE.MathUtils.degToRad(deg)) * r, y: PLAZA.y, z: PLAZA.z + Math.sin(THREE.MathUtils.degToRad(deg)) * r });
 
 export function initGreenFolk() {
+  createRing();
   createStop();
   folding = foldingChair();
   folding.position.set(FERRIS_CHAIR.x, FERRIS_CHAIR.y, FERRIS_CHAIR.z);
@@ -239,12 +282,12 @@ export function initGreenFolk() {
   on('story:beat', setChairs);
   on('story:ready', () => { setChairs(); if (flag('chair_back')) off(); });
 
-  // Wren works outward from the fountain and never quite closes the circle.
+  // Wren goes round the outside of it and never quite closes the circle.
   createNpc({
     id: 'wren', position: round(70), pace: 5,
     routine: [
       { from: 0, path: [40, 62, 84, 100, 126, 148, 126, 100, 84, 62].map((d) => round(d)), stay: 13, pose: 'sweep' },
-      { from: 0.47, at: { ...round(112.5, 17.4), y: PLAZA.y - 0.3 }, via: [round(112.5, 21)], heading: Math.atan2(Math.cos(1.9635), Math.sin(1.9635)), pose: 'sit' },
+      { from: 0.47, at: { ...round(112.5, 24.4), y: 0 }, heading: facing(112.5), pose: 'sit' },
       { from: 0.66, away: true },
       { from: 0.95, path: [40, 62, 84, 100].map((d) => round(d)), stay: 13, pose: 'sweep' },
     ],

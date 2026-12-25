@@ -418,6 +418,7 @@ function afterwards() {
 /** Which lots to draw, a few times a second. */
 function sort() {
   const p = /** @type {THREE.Group} */ (state.player).position;
+  if (env.staged) return []; // not in the opening picture
   const shown = new Set(lots.keys());
   if (home.lit && home.lot >= 0) shown.add(home.lot);
   return [...shown].map((i) => ({ i, d: Math.hypot(LOTS[i].x - p.x, LOTS[i].z - p.z) }))

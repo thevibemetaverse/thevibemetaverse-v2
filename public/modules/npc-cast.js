@@ -33,7 +33,7 @@ export const CAST = {
       { needs: ['end_finish'], again: true, lines: ['Hi, neighbor! Lovely light tonight!', 'I had a door problem once. I think.'] },
       { needs: ['end_ask'], sets: ['mika_after'], lines: ['There is a head on my porch rail.', 'He told me it would rain. It didn’t. He was thrilled.'] },
       { needs: ['end_open'], sets: ['mika_after'], lines: ['I came home and I had a door.', 'It sticks. I’d forgotten it sticks.', 'I’ve been standing here opening it.'] },
-      { needs: ['default_copy'], not: ['mika_copy_told'], sets: ['mika_copy_told'], lines: ['You saw me there.', 'Third house on the left. Gray shirt. Good posture.', 'I signed up for a free sample once. I thought the sample was for me.'] },
+      { needs: ['default_copy'], not: ['mika_copy_told'], sets: ['mika_copy_told'], lines: ['You saw me there.', 'Third house on the left. Your clothes. Good posture.', 'I signed up for a free sample once. I thought the sample was for me.'] },
       { needs: ['oz_door', 'mika_door'], not: ['door_known'], sets: ['door_known'], lines: ['Oz told you about the door.', 'I know. I’ve known for eleven years. It has my height marked on the inside.', 'I’m waiting for him to say it. It’s the only thing on this street that’s really mine to wait for.'] },
       { sets: ['mika_met'], lines: ['Mika. Next door.', 'You were a field until just now.'] },
       { sets: ['mika_door'], lines: ['The blanket. Yes. I had a door.', 'It went missing one night. Nothing was broken. It was just polite about not being there.', 'Oz got a new one the same week. It’s a nice door.'] },
@@ -95,7 +95,7 @@ export const CAST = {
     talk: [
       { needs: ['end_finish'], again: true, lines: ['The 9:40 is on time! It was always on time!', 'There’s nobody on it. But it’s on time!'] },
       { needs: ['end_open'], sets: ['ferris_after'], lines: ['Thirty-nine came back on the 9:40. I counted them off.', 'I said, “Mind the gap.” I’ve waited eleven years to say it.'] },
-      { needs: ['default_met'], not: ['ferris_truth'], sets: ['ferris_truth'], lines: ['You’ve been, then. You saw the gap in the row.', 'I took forty people out there on the last tram. They said it was free. They sang.', 'I told everyone I came back empty. I came back with one. Asleep in the last seat, gray shirt, arms out like this.', 'I put you down in the grass where your house used to be. I didn’t know what else to do with you.'] },
+      { needs: ['default_met'], not: ['ferris_truth'], sets: ['ferris_truth'], lines: ['You’ve been, then. You saw the gap in the row.', 'I took forty people out there on the last tram. They said it was free. They sang.', 'I told everyone I came back empty. I came back with one. Asleep in the last seat, arms out like this.', 'I put you down in the grass where your house used to be. I didn’t know what else to do with you.'] },
       { needs: ['chair_back'], not: ['ferris_chair_back'], sets: ['ferris_chair_back'], lines: ['It’s cleaner. It doesn’t squeak now.', 'I liked the squeak. It was how I knew I’d sat down.', 'Thank you, though. Most people keep the chair.'] },
       { needs: ['tam_gift'], not: ['chair_back'], sets: ['ferris_chair'], lines: ['There was a chair here. Folding. I sat in it for eleven years.', 'It isn’t broken or stolen. It’s just been decided about.'] },
       { sets: ['ferris_met'], lines: ['The 9:40’s running late.', 'Eleven years. I’m giving it a few more minutes.'] },
