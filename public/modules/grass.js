@@ -193,6 +193,8 @@ const BLADE_GLSL = /* glsl */ `
     float height = size * mix(0.8, 2.0, aSeed.w) * mix(0.45, 1.5, swathe) * mix(0.55, 1.4, clump);
     bool stalk = aSeed.z > 0.965 && swathe > 0.45;
     if (stalk) height *= 1.75;
+    // Out of the way of the lens.
+    height *= smoothstep(5.0, 17.0, distance(cameraPosition, vec3(spot.x, land.r + 1.0, spot.y)));
 
     Plant plant;
     plant.alive = height > 0.08;

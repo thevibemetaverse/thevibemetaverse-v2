@@ -1,6 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { state } from './state.js';
+import { terrainHeight } from './terrain.js';
 import { surfaceBelow } from './physics.js';
 import { MOVE_FLAGS } from './net.js';
 import { openPanelId } from './ui.js';
@@ -167,7 +168,8 @@ function easeView(/** @type {number} */ delta) {
 function cameraFloor(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ from) {
   const ground = surfaceBelow(x, z, from).y;
   const overLake = (x - ZONES.LAKE.x) ** 2 + (z - ZONES.LAKE.z) ** 2 < ZONES.LAKE.r ** 2;
-  return Math.max(ground, overLake ? LAKE_LEVEL : SEA_LEVEL) + CAMERA_GROUND_CLEARANCE;
+  // A hillside behind you can rise past the probe; never look out from inside it.
+  return Math.max(ground, terrainHeight(x, z), overLake ? LAKE_LEVEL : SEA_LEVEL) + CAMERA_GROUND_CLEARANCE;
 }
 
 /** Looking down, zoomed in or at the wardrobe mirror, the player is the subject: centre them again. */

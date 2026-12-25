@@ -22,7 +22,6 @@ const BEACH_INLAND = 28;
  * south-east is the climb.
  */
 const HILLS = [
-  [184, -110, 60, 23],
   [226, -60, 42, 12],
   [-214, -70, 56, 23],
   [-234, 4, 42, 11],
