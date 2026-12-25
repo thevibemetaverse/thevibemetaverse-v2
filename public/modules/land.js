@@ -2,7 +2,10 @@
 import * as THREE from 'three';
 import { state } from './state.js';
 import { emit } from './bus.js';
-import { onNet } from './net.js';
+import { onNet, sendNet } from './net.js';
+import { addBroadcastTarget } from './broadcast.js';
+import { carrying } from './carry.js';
+import { flag } from './story.js';
 import { env } from './env.js';
 import { lotAt, tileKey, tileOf } from '../shared/land.js';
 import { isLoaded, loadIn, setTiles, updateLoadField } from './load-field.js';
@@ -17,6 +20,8 @@ import { isLoaded, loadIn, setTiles, updateLoadField } from './load-field.js';
 /** @type {Map<number, Lot>} */
 export const lots = new Map();
 export const home = { lot: -1, lit: false };
+/** Standing this near the end of the ground counts as being at it. */
+const EDGE = 14;
 /** Tiles this player loaded, as "tx,tz". @type {Set<string>} */
 const own = new Set();
 
@@ -37,6 +42,17 @@ function unloadedAround(/** @type {number} */ x, /** @type {number} */ z) {
   return missing / 12;
 }
 
+/** Close to the line between loaded ground and none, on either side of it. */
+function atEdge() {
+  const p = /** @type {THREE.Group} */ (state.player).position;
+  const here = isLoaded(p.x, p.z);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    if (isLoaded(p.x + Math.cos(a) * EDGE, p.z + Math.sin(a) * EDGE) !== here) return true;
+  }
+  return false;
+}
+
 export function initLand() {
   onNet('welcome', ({ land }) => {
     if (!land) return;
@@ -48,6 +64,14 @@ export function initLand() {
     home.lot = land.mine;
     home.lit = land.lit;
     emit('land:ready', home);
+  });
+  // Nobody is told the world grows. But whoever has woken a neighbor and then stops at the edge of everything gets
+  // one hint: the same prompt that lit the lamp, until the first time it works.
+  addBroadcastTarget({
+    get position() { return state.player?.position ?? { x: 0, y: 0, z: 0 }; },
+    radius: 1, label: 'Hold', last: true,
+    enabled: () => home.lit && own.size === 0 && !state.localPlayerMoving && flag('mika_lit') && atEdge(),
+    onDone: () => sendNet({ type: 'signal_done', biome: carrying()?.biome }),
   });
   onNet('land', ({ tiles, x, z, by, pid }) => {
     if (pid && pid === state.wallet.pid) for (let i = 0; i < tiles.length; i += 3) own.add(tileKey(tiles[i], tiles[i + 1]));

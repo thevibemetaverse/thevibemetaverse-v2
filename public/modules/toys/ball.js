@@ -104,6 +104,8 @@ export function updateBall(/** @type {number} */ delta) {
   const near = Math.hypot(p.x - BALL.x, p.z - BALL.z) < 620;
   root.visible = near;
   if (!near) return;
+  // Drawn lines catch the light there is; they aren't a light.
+  wire.material.opacity = 0.8 - env.night * 0.5;
   wait -= delta;
   if (sun > 0) {
     sun = Math.max(0.001, sun - delta);

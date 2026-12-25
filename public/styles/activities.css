@@ -60,7 +60,7 @@
 
 .race-count {
   position: fixed; z-index: 30; inset: 34% 0 auto; text-align: center; pointer-events: none; font-size: clamp(110px, 24vw, 210px);
-  font-weight: 800; line-height: 1; color: var(--text); text-shadow: 0 6px 0 var(--accent), 0 14px 50px rgba(10, 4, 28, 0.6);
+  font-weight: 800; line-height: 1; color: var(--text); text-shadow: 0 6px 0 var(--accent), 0 14px 50px rgba(8, 9, 14, 0.6);
 }
 .race-count.is-pop { animation: race-pop 0.9s var(--ease-out) both; }
 @keyframes race-pop { 0% { opacity: 0; transform: scale(1.7); } 25% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(0.9); } }

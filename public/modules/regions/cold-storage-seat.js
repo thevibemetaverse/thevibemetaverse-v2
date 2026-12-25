@@ -11,9 +11,9 @@ export function sitOn(s) {
   body.heading = s.heading;
   if (state.player) state.player.rotation.y = s.heading;
   state.localPlayerMoving = false;
-  playEmote('sit');
+  playEmote('chair');
 }
-export const isSitting = () => state.avatar?.emote?.id === 'sit';
+export const isSitting = () => state.avatar?.emote?.id === 'chair';
 
 /** Any push at all gets you to your feet, even when that way is a table. */
 export function updateSeat() {

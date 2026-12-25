@@ -75,7 +75,7 @@ export function initLamps() {
   core = createCore();
   state.scene?.add(halo, core);
 
-  addCarryable({ id: 'core', object: core, label: 'Pick up', socket: () => (seated || home.lot < 0 ? null : lampSocket()) });
+  addCarryable({ id: 'core', object: core, label: 'Pick up', palm: true, socket: () => (seated || home.lot < 0 ? null : lampSocket()) });
   addBroadcastTarget({
     get position() { return { y: 0, ...lampOf(Math.max(0, home.lot)) }; },
     radius: 26, label: 'Hold',
@@ -207,7 +207,7 @@ export function updateLamps(/** @type {number} */ delta) {
     const mine = i === home.lot;
     const lit = mine ? home.lit : lots.has(i);
     // Fitted but not broadcasting yet: it hums and stutters, waiting for you.
-    const waiting = mine && seated && !lit ? 0.16 + 0.12 * Math.sin(performance.now() / 90) * Math.sin(performance.now() / 370) : 0;
+    const waiting = mine && seated && !lit ? 0.4 + 0.22 * Math.sin(performance.now() / 90) * Math.sin(performance.now() / 370) : 0;
     const power = lit ? 1.1 + dusk * 2.4 + (mine ? flare * 5 : 0) : waiting;
     bulbs.setColorAt(n, color.copy(WARM).multiplyScalar(power).addScalar(0.02));
   });
@@ -216,6 +216,14 @@ export function updateLamps(/** @type {number} */ delta) {
   const lit = first ? lampOf(first.i) : null;
   if (lit) light.position.set(lit.x + ARM, HEIGHT - 1, lit.z);
   light.intensity = lit ? 900 * dusk + flare * 5000 : 0;
+  if (!lit && core.visible) {
+    // Until there's a lamp, the light you carry is the only one there is.
+    // Held a little high and fading gently, so it finds the grass around you without bleaching your hands.
+    light.position.copy(core.position).setY(core.position.y + 3.2);
+    light.intensity = 85 + Math.sin(performance.now() / 420) * 8;
+  }
+  light.decay = lit ? 1.5 : 0.5;
+  light.distance = lit ? 95 : 46;
   halo.visible = !!lit;
   if (lit) halo.position.set(lit.x + ARM, HEIGHT + 0.4, lit.z);
   /** @type {THREE.ShaderMaterial} */ (halo.material).uniforms.uPower.value = 0.25 + dusk * 0.8 + flare * 3;

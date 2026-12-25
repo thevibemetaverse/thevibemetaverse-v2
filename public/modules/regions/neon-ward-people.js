@@ -63,6 +63,7 @@ const VERTEX = /* glsl */ `
   varying vec3 vN;
   varying float vPart;
   varying float vHair;
+  varying vec3 vRest;
   flat varying vec4 vSelf;
 
   void turnX(inout vec3 p, inout vec3 n, float y, float a) { float c = cos(a), s = sin(a); p.y -= y; p.yz = mat2(c, s, -s, c) * p.yz; p.y += y; n.yz = mat2(c, s, -s, c) * n.yz; }
@@ -72,7 +73,7 @@ const VERTEX = /* glsl */ `
   void main() {
     vec3 p = position, n = normal;
     float seed = aSelf.x, mode = aTo.z;
-    vPart = aPart; vSelf = aSelf;
+    vPart = aPart; vSelf = aSelf; vRest = position;
     // Hair at the back and over the top.
     vHair = smoothstep(0.12, -0.02, position.z - (9.38 - position.y) * 0.7) * step(8.95, position.y + max(0.0, -position.z) * 0.4);
     bool on = true;
@@ -156,6 +157,7 @@ const FRAGMENT = /* glsl */ `
   varying vec3 vN;
   varying float vPart;
   varying float vHair;
+  varying vec3 vRest;
   flat varying vec4 vSelf;
   void main() {
     vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
@@ -168,12 +170,34 @@ const FRAGMENT = /* glsl */ `
     vec3 cloth = mix(vec3(0.05, 0.055, 0.065), mix(vec3(0.16, 0.12, 0.09), vec3(0.09, 0.13, 0.14), step(0.5, dark)), fract(seed * 23.0));
     vec3 skin = mix(vec3(0.42, 0.27, 0.19), vec3(0.16, 0.09, 0.06), fract(seed * 31.0));
     vec3 c = cloth;
-    if (vPart > 3.5 && vPart < 5.5) c = cloth * 0.55;
-    if (vPart > 0.5 && vPart < 1.5) c = mix(skin, mix(vec3(0.02, 0.016, 0.014), vec3(0.12, 0.11, 0.1), step(0.85, fract(seed * 53.0))), vHair);
+    vec2 around_ = vec2(atan(vRest.x, vRest.z) * 0.9, vRest.y);
+    // Creases that run down a sleeve and across a back.
+    float crease = texture2D(uNoise, around_ * vec2(0.31, 0.085) + seed * 7.0).r - 0.5;
+    float weave = texture2D(uNoise, around_ * 1.3 + seed).g - 0.5;
+    c *= 1.0 + crease * 1.1 + weave * 0.35;
+    n = normalize(n + vec3(crease * 0.7, 0.0, crease * 0.5) * step(vPart, 7.5) * step(0.1, abs(vPart - 1.0)));
+    if (vPart > 3.5 && vPart < 5.5) c = mix(c * 0.45, vec3(0.012), step(vRest.y, 0.5));
+    if (vPart > 1.5 && vPart < 3.5) c = mix(skin, c, smoothstep(5.1, 5.16, vRest.y));
+    // A shirt in the opening of a coat, and a collar turned up against the rain.
+    float open_ = smoothstep(0.0, 0.05, (vRest.y - 6.9) * 0.24 - abs(vRest.x)) * step(0.0, vRest.z);
+    if (vPart < 0.5) c = mix(mix(c, vec3(0.2, 0.19, 0.17) * (0.3 + fract(seed * 61.0)), open_), c * 0.5, step(8.12, vRest.y) * step(0.4, fract(seed * 71.0)));
+    if ((vPart < 0.5 || (vPart > 6.5 && vPart < 7.5)) && vRest.z > 0.0) c *= 1.0 - 0.6 * smoothstep(0.045, 0.015, abs(vRest.x)) * (1.0 - open_);
+    if (vPart > 0.5 && vPart < 1.5) {
+      // Enough of a face to be somebody: brow, eyes in shadow, nose, mouth.
+      vec2 f = vec2(abs(vRest.x), vRest.y) * step(0.0, vRest.z);
+      float socket = exp(-dot((f - vec2(0.21, 9.34)) * vec2(7.0, 11.0), (f - vec2(0.21, 9.34)) * vec2(7.0, 11.0)));
+      float mouth = exp(-pow((f.y - 9.0) * 34.0, 2.0)) * smoothstep(0.2, 0.1, f.x);
+      float nose = smoothstep(0.13, 0.05, f.x) * smoothstep(9.36, 9.16, f.y) * smoothstep(9.08, 9.14, f.y);
+      float jaw = smoothstep(9.05, 8.85, f.y);
+      c = skin * (1.0 - socket * 0.78) * (1.0 - mouth * 0.5) * (1.0 + nose * 0.3) * (1.0 - jaw * 0.4);
+      c = mix(c, mix(vec3(0.02, 0.016, 0.014), vec3(0.12, 0.11, 0.1), step(0.85, fract(seed * 53.0))) * (1.0 + crease * 1.4), vHair);
+    }
     if (vPart > 7.5) c = mix(vec3(0.03, 0.025, 0.022), cloth, step(0.7, vSelf.z));
-    if (vPart > 5.5 && vPart < 6.5) c = mix(vec3(0.03), mix(vec3(0.2, 0.03, 0.025), vec3(0.16, 0.18, 0.18), step(0.5, dark)), step(0.6, fract(seed * 41.0)));
-    vec3 light = uAmbient * (0.5 + 0.5 * n.y) * 0.8 + glowAt(vP + n * 2.0) * 3.0;
-    light /= 1.0 + 0.7 * max(light.r, max(light.g, light.b));
+    if (vPart > 5.5 && vPart < 6.5) c = mix(vec3(0.03), mix(vec3(0.12, 0.022, 0.02), vec3(0.075, 0.085, 0.09), step(0.5, dark)), step(0.6, fract(seed * 41.0)));
+    // Light comes from the signs and doorways, so it lands on one side. The other stays dark.
+    vec3 light = uAmbient * (0.45 + 0.55 * n.y) * 0.55 + glowAt(vP + n * 7.0) * 1.7;
+    light *= 0.55 + 0.45 * smoothstep(0.0, 6.0, vRest.y);
+    light /= 1.0 + 1.1 * max(light.r, max(light.g, light.b));
     float rim = pow(1.0 - clamp(dot(n, sight), 0.0, 1.0), 3.0);
     vec3 color = c * light + glowAt(vP - sight * 7.0 + n * 3.0) * rim * 0.32;
     if (inClub(vP)) color += c * clubLight(vP, n) * 1.15 + clubLight(vP, vec3(0.0, 1.0, 0.0)) * rim * 0.24;

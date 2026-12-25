@@ -173,7 +173,7 @@ export class Npc {
 
   /** @param {import('./npc-cast.js').Line[]} lines @param {import('./say.js').SayOptions} [o] */
   say(lines, o = {}) {
-    return say(this.id || this.name, lines, { at: this.group.position, ...o });
+    return say(this.id || this.name, lines, { at: this.group.position, face: () => this.heading, ...o });
   }
 
   dispose() {

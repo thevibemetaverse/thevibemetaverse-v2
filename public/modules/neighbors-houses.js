@@ -289,7 +289,7 @@ export function perfectDoor(/** @type {number} */ w, /** @type {number} */ h) {
   leaf.moveTo(0, 0).lineTo(w, 0).lineTo(w, h - r).quadraticCurveTo(w, h, w - r, h).lineTo(r, h).quadraticCurveTo(0, h, 0, h - r);
   const slab = new THREE.ExtrudeGeometry(leaf, { depth: 0.3, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, -0.2);
   return /** @type {THREE.BufferGeometry} */ (mergeGeometries([
-    paint(slab, '#f1e9e2'),
+    paint(slab, '#d3c8bc'),
     paint(new THREE.TorusGeometry(1.15, 0.14, 10, 32).translate(w / 2, h * 0.7, 0.24), '#e8836f'),
     paint(new THREE.CircleGeometry(1.1, 32).translate(w / 2, h * 0.7, 0.23), '#ffd9b8', 1.25),
     paint(new THREE.SphereGeometry(0.26, 14, 10).translate(w - 0.8, h * 0.45, 0.36), '#e8836f'),

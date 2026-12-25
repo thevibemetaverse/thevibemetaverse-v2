@@ -5,6 +5,7 @@ import { emit, on } from './bus.js';
 import { sendNet } from './net.js';
 import { isTyping } from './ui.js';
 import { carrying } from './carry.js';
+import { speaking } from './say.js';
 import { ring } from './movement-fx.js';
 import { initHoldPrompt, patchPrompt } from './interact.js';
 import { BROADCAST_SECONDS, FINGERTIP_REACH } from './constants.js';
@@ -15,7 +16,7 @@ import { BROADCAST_SECONDS, FINGERTIP_REACH } from './constants.js';
  *
  * Bus: `broadcast:start` · `broadcast:done {x, z, linked}` · `broadcast:stop`
  *
- * @typedef {{ position: { x: number, y: number, z: number }, radius: number, label: string, enabled: () => boolean, onDone: () => void }} Target
+ * @typedef {{ position: { x: number, y: number, z: number }, radius: number, label: string, enabled: () => boolean, onDone: () => void, last?: boolean }} Target - last: only when nothing else is in reach
  */
 
 /** @type {Set<Target>} */
@@ -127,8 +128,9 @@ function findTarget() {
   let best = null;
   let near = Infinity;
   for (const t of targets) {
-    const d = Math.hypot(t.position.x - p.x, t.position.z - p.z);
-    if (d > t.radius || d >= near || !t.enabled()) continue;
+    const away = Math.hypot(t.position.x - p.x, t.position.z - p.z);
+    const d = t.last ? 1e6 : away;
+    if (away > t.radius || d >= near || !t.enabled()) continue;
     near = d;
     best = t;
   }
@@ -138,7 +140,7 @@ function findTarget() {
 export function updateBroadcast(/** @type {number} */ delta) {
   if (!state.player) return;
   aim = findTarget();
-  patchPrompt(aim && !(active && !touchBroadcast.down) ? aim.label : '');
+  patchPrompt(aim && !speaking() && !(active && !touchBroadcast.down) ? aim.label : '');
   const want = (state.keys.KeyT && !isTyping()) || touchBroadcast.down;
   const free = state.gameState === 'EXPLORING' && state.grounded && !state.buildMode && !state.localPlayerMoving;
   if (want && free && !active) start();

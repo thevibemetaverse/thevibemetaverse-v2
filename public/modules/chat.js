@@ -1,6 +1,5 @@
 // @ts-check
 import { state } from './state.js';
-import { env } from './env.js';
 import { emit, on } from './bus.js';
 import { isConnected, onNet, sendNet } from './net.js';
 import { addDockButton, el, onKey, slot, toast } from './ui.js';
@@ -16,10 +15,6 @@ const MAX_LINES = 60;
 const LINE_FRESH_MS = 10_000;
 /** Mirrors the server's limit, so people hear "slow down" instead of losing messages silently. */
 const RATE = { perSecond: 0.9, burst: 4 };
-/** Coming and going isn't news in a crowd. */
-const PRESENCE_LINES_BELOW = 25;
-/** Someone whose connection blinks shouldn't fill the feed. */
-const LEAVE_GRACE_MS = 8_000;
 const NAME_COLORS = ['#ffb48a', '#8fe3ff', '#b79bff', '#8ef0b0', '#ffd977', '#ff9fc6'];
 
 const CHAT_ICON =
@@ -35,9 +30,6 @@ let input;
 let counter;
 let tokens = RATE.burst;
 let tokensAt = 0;
-let worldReady = false;
-/** @type {Map<string, ReturnType<typeof setTimeout>>} pending "left" lines by pid */
-const leaving = new Map();
 
 /** Stable color per person. @param {string} pid */
 export function colorFor(pid) {
@@ -165,26 +157,6 @@ function onMessage(msg) {
   playSfx('chat', { position: r.group.position });
 }
 
-/** @param {import('./state.js').RemotePlayerRecord} r */
-function onArrive(r) {
-  const pendingLeave = leaving.get(r.pid);
-  if (pendingLeave) {
-    clearTimeout(pendingLeave);
-    leaving.delete(r.pid);
-    return;
-  }
-  if (worldReady && !env.staged && state.remotePlayers.size < PRESENCE_LINES_BELOW) addQuietLine(`${r.name} walked in`);
-}
-
-/** @param {import('./state.js').RemotePlayerRecord} r */
-function onDepart(r) {
-  if (!worldReady || state.remotePlayers.size >= PRESENCE_LINES_BELOW) return;
-  leaving.set(r.pid, setTimeout(() => {
-    leaving.delete(r.pid);
-    addQuietLine(`${r.name} headed out`);
-  }, LEAVE_GRACE_MS));
-}
-
 export function initChat() {
   initBubbles();
   build();
@@ -201,9 +173,4 @@ export function initChat() {
 
   onNet('chat', onMessage);
   onNet('chat_rejected', () => toast('You just said that'));
-  on('net:open', () => { worldReady = true; });
-  // Dropped connections clear every remote player; that isn't everyone leaving.
-  on('net:close', () => { worldReady = false; });
-  on('remote:add', onArrive);
-  on('remote:remove', onDepart);
 }

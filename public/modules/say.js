@@ -18,6 +18,7 @@ import { CAST, VOICES } from './npc-cast.js';
  * @property {(who: string, index: number) => void} [onLine]
  * @property {{ x: number, y?: number, z: number }} [at] - who is talking, live; walking away from it ends the conversation
  * @property {number} [reach] - how far away that is
+ * @property {() => number} [face] - the way they're facing. With it, the camera frames the two of you (camera.js)
  * @property {boolean} [auto] - lines move on by themselves, for things people say without being asked
  */
 
@@ -75,6 +76,8 @@ const nameOf = (/** @type {string} */ who) => (CAST[who] ?? VOICES[who])?.name ?
 // -- The line --
 
 export const speaking = () => now?.who ?? '';
+/** Whoever the player is face to face with. @returns {SayOptions | null} */
+export const partner = () => (now && !now.o.auto && now.o.at && now.o.face ? now.o : null);
 
 /**
  * @param {string} who - an id in npc-cast.js, or any name

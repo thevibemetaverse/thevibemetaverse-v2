@@ -10,7 +10,7 @@ import { addInteractable } from './interact.js';
  * Bus: `carry:pick {id}` · `carry:drop {id, placed}`
  *
  * @typedef {{ position: { x: number, y: number, z: number }, radius: number, label: string, onPlace: () => void }} Socket
- * @typedef {{ id: string, object: THREE.Object3D, label: string, socket?: () => Socket | null, biome?: number }} Carryable - biome: what spreads if you broadcast while holding it
+ * @typedef {{ id: string, object: THREE.Object3D, label: string, socket?: () => Socket | null, biome?: number, palm?: boolean }} Carryable - biome: what spreads if you broadcast while holding it; palm: small enough to rest on an open hand
  */
 
 /** @type {Carryable | null} */
@@ -42,6 +42,7 @@ export function addCarryable(c) {
 function put(/** @type {boolean} */ placed) {
   const c = /** @type {Carryable} */ (load);
   load = null;
+  if (state.avatar?.emote?.id === 'cradle') state.avatar.stopEmote();
   if (!placed && state.player) {
     const { x, z } = state.player.position;
     const yaw = state.player.rotation.y;
@@ -82,10 +83,15 @@ export function updateCarry(/** @type {number} */ delta) {
   if (!load || !state.player) return;
   since += delta;
   const yaw = state.player.rotation.y;
+  // Running, your arms are out: something small rides on your right palm. Standing, it's in both hands.
+  const palm = load.palm && state.localPlayerMoving && state.avatar?.tPoses;
+  const ahead = palm ? 0.4 : 2.6;
+  const aside = palm ? 4.6 : 0;
   at.copy(state.player.position);
-  at.x += Math.sin(yaw) * 2.6;
-  at.z += Math.cos(yaw) * 2.6;
-  at.y += 5.4 + Math.sin(performance.now() / 600) * 0.12;
+  at.x += Math.sin(yaw) * ahead - Math.cos(yaw) * aside;
+  at.z += Math.cos(yaw) * ahead + Math.sin(yaw) * aside;
+  at.y += (palm ? 9.5 : load.palm ? 6.9 : 5.4) + Math.sin(performance.now() / 600) * 0.12;
+  if (load.palm && !palm && state.avatar && !state.avatar.emote && state.grounded && !state.localPlayerMoving) state.avatar.playEmote('cradle');
   load.object.position.lerp(at, 1 - Math.exp(-delta * 14));
   load.object.rotation.y = yaw;
 }

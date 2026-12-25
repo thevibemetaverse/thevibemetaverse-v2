@@ -7,7 +7,7 @@ How the pieces fit, and the contracts between them. `CLAUDE.md` has the rules (n
 
 A place you can walk into from a link and still have a reason to visit tomorrow:
 
-- **Joy of movement** — run, double-jump, glide, hoverboard, bounce, ride.
+- **Joy of movement** — run, double-jump, glide, bounce, ride.
 - **One shared world** — same sun, same whale, same star shower for everyone (`serverNow()`).
 - **Persistence without login** — a secret token in `localStorage` is your identity; the server keeps your
   stardust, level, home, fish and records.
@@ -69,7 +69,7 @@ may be imported anywhere.)
 | Things to do | `plots*` `race*` `fishing*` `fish-model` `pulse*` `photo-*` |
 | Coming back | `progress*` `stardust` `onboarding` `journal` |
 | Sound | `audio*` `beat` |
-| Portal network | `portals` `portal-*` |
+| Portal network | `portals` |
 
 Rules both sides must agree on (catalog, quests, fish, race course, whale path, plot codec) live in `public/shared/`.
 
@@ -113,13 +113,13 @@ places are `ZONES` in `constants.js`. Island radius 310, ocean beyond, movement 
 | (−52, 92) r12 | Sky Race gate |
 | (−165, 95) r48 | Lake |
 | (170, 60) 160×124 | Neighborhood |
-| portals | x −120…75, z −35…55 |
+| portals | a row of rings by the far trees, round (34, 236) |
 | (2, −100) | Eiffel Tower |
 | sky, y 35…170 | Floating islands |
 
 ## Controls
 
-WASD move · Shift sprint · Space jump, again in the air to double-jump, hold to glide · F hoverboard · E interact ·
+WASD move · Shift sprint · Space jump, again in the air to double-jump, hold to glide · E interact ·
 Enter chat · 1–8 emotes · G emote wheel · B build (on your plot) · C wardrobe · L journal · Tab people · P photo mode ·
 M mute · Esc close
 

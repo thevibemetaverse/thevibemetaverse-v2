@@ -130,9 +130,6 @@ kbd {
   font-size: 14px; font-weight: 600; text-align: center; text-wrap: balance; box-shadow: var(--shadow); animation: toast-in 0.3s var(--ease-out);
   transition: opacity 0.25s, transform 0.25s;
 }
-.toast--good { border-color: var(--good); }
-.toast--bad { border-color: var(--bad); }
-.toast--event { border-color: var(--violet); color: #efe6ff; }
 .toast--out { opacity: 0; transform: translateY(-8px); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-14px) scale(0.96); } }
 

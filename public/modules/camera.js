@@ -5,6 +5,7 @@ import { terrainHeight } from './terrain.js';
 import { surfaceBelow, viewClear } from './physics.js';
 import { MOVE_FLAGS } from './net.js';
 import { openPanelId } from './ui.js';
+import { partner } from './say.js';
 import {
   CAMERA_AUTO_FOLLOW_DELAY,
   CAMERA_FAR,
@@ -44,6 +45,11 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const focus = new THREE.Vector3();
 const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, clear: 1, close: false, tilt: CAMERA_SKY_TILT };
+/** The two-shot while someone is talking to you: `k` eases in and out, `at` is the point between you. */
+const two = { k: 0, since: 0, yaw: 0, apart: 0, at: new THREE.Vector3(), who: /** @type {object | null} */ (null) };
+/** Closest and furthest the camera stands for it, and how far across the frame the two of you are kept. */
+const TWO_NEAR = 19;
+const TWO_ACROSS = 6;
 let trauma = 0;
 let settled = false;
 
@@ -89,6 +95,7 @@ export function updateCamera(delta = 1 / 60) {
     settled = false;
     return;
   }
+  frameTalk(player.position, delta);
   autoFollow(delta);
   easeView(delta);
   placeCamera(camera);
@@ -109,6 +116,39 @@ function placeXrRig(p, rig, camera) {
   }
   camera.position.set(0, 0, 0);
   camera.rotation.set(0, 0, 0);
+}
+
+/**
+ * When someone talks to you, step round to the side until you can see them past yourself, then hold still. Looking
+ * around yourself ends it at once: it's an offer.
+ * @param {THREE.Vector3} p
+ */
+function frameTalk(p, /** @type {number} */ delta) {
+  const talk = partner();
+  const at = talk?.at;
+  if (talk && at && talk !== two.who) {
+    two.since = performance.now();
+    two.apart = Math.hypot(at.x - p.x, at.z - p.z);
+    const toward = Math.atan2(at.x - p.x, at.z - p.z);
+    const side = Math.asin(clamp(TWO_ACROSS / Math.max(two.apart, 0.1), 0.45, 0.98));
+    const mid = new THREE.Vector3((p.x + at.x) / 2, p.y + CAMERA_LOOK_HEIGHT, (p.z + at.z) / 2);
+    let best = -Infinity;
+    // From behind you, left or right; or, where that way is a wall, from behind them.
+    for (const yaw of [toward + Math.PI - side, toward + Math.PI + side, toward - side, toward + side]) {
+      const room = viewClear(mid, mid.x + Math.sin(yaw) * TWO_NEAR, mid.y + 2, mid.z + Math.cos(yaw) * TWO_NEAR);
+      // Their face matters most, then room to stand, then the shortest way round.
+      const score = Math.cos(yaw - (talk.face?.() ?? 0)) * (two.apart > 3 ? 0.8 : 0.3) + room * 2 + Math.cos(yaw - state.orbitAngle) * 0.7 + Math.cos(yaw - toward - Math.PI) * 0.5;
+      if (score > best) { best = score; two.yaw = yaw; }
+    }
+  }
+  two.who = talk;
+  const on = talk && at && state.lastLookAt < two.since && two.apart < 24;
+  two.k += ((on ? 1 : 0) - two.k) * damp(on ? 3 : 4.5, delta);
+  if (!on || !at) return;
+  two.at.set((at.x - p.x) / 2, 0, (at.z - p.z) / 2);
+  const off = euclideanModulo(two.yaw - state.orbitAngle + Math.PI, Math.PI * 2) - Math.PI;
+  state.orbitAngle += off * damp(2.6, delta);
+  state.orbitPitch += (0.1 - state.orbitPitch) * damp(2.6, delta);
 }
 
 /**
@@ -135,7 +175,7 @@ function easeView(/** @type {number} */ delta) {
   const speed = Math.hypot(v.x, v.z);
   const portrait = window.innerHeight > window.innerWidth;
 
-  const goalY = p.y + CAMERA_LOOK_HEIGHT;
+  const goalY = p.y + CAMERA_LOOK_HEIGHT - two.k * 1.6;
   const jumped = !settled || focus.distanceToSquared(p) > SNAP_DISTANCE ** 2;
   if (jumped) {
     focus.set(p.x, goalY, p.z);
@@ -181,6 +221,8 @@ function skyTilt() {
 /** @param {THREE.PerspectiveCamera} camera */
 function placeCamera(camera) {
   let d = view.distance * (1 + view.pull);
+  d += (Math.max(TWO_NEAR, two.apart * 1.5) - d) * two.k;
+  focus.addScaledVector(two.at, two.k);
   // Walls push the camera in at once and let it out slowly.
   const clear = viewClear(focus, focus.x + Math.sin(view.yaw) * Math.cos(view.pitch) * d, focus.y + Math.sin(view.pitch) * d, focus.z + Math.cos(view.yaw) * Math.cos(view.pitch) * d);
   view.clear = Math.min(clear, view.clear + (1 - view.clear) * 0.06);
@@ -193,7 +235,8 @@ function placeCamera(camera) {
   const y = focus.y + Math.sin(view.pitch) * d;
   camera.position.set(x, Math.max(y, cameraFloor(x, z, Math.max(y, focus.y) + 8)), z);
   camera.lookAt(focus);
-  camera.rotateX(view.tilt * view.clear);
+  focus.addScaledVector(two.at, -two.k);
+  camera.rotateX(view.tilt * view.clear * (1 - two.k));
   camera.rotateZ(view.roll);
   if (trauma > 0) shake(camera);
   if (Math.abs(camera.fov - view.fov) > 0.02) {

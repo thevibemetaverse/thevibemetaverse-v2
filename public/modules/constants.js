@@ -72,115 +72,13 @@ export const LAKE_LEVEL = -1;
 export const DAY_LENGTH_MS = 20 * 60_000;
 
 // -- Portals --
-/** Added to every portal world X (row, Pieter torus, return torus). */
-export const PORTAL_GLOBAL_X_OFFSET = -25;
 /**
- * Extra world X for all portals (scatter + toruses). At default orbit the camera sits
- * on +Z and looks toward −Z; −X is left on screen. Negative values shift portals left.
+ * Rings to other games stand in a crescent south-east of the plaza, below the hill and out of the famous view.
+ * `facing` is the way its open side looks (radians, 0 = +Z); `gap` is the walk between two rings.
  */
-export const PORTAL_VIEW_LEFT_BIAS_X = -45;
-/** The portals keep to themselves, south of the plaza and out of the famous view. */
-export const PORTAL_ROW_Z = 214;
-/** Horizontal gap between portal slots (wider = clearer of avatar arms in T-pose). */
-export const PORTAL_ROW_SPACING = 40;
-/** Shift the whole row in +X (negative = left on screen) so the right portal clears the Jam widget. */
-export const PORTAL_ROW_OFFSET_X = -5;
-/** Extra +X on the Pieter torus only (pushes it further right vs the shader row). */
-export const PORTAL_PIETER_TORUS_EXTRA_X = 12;
-/**
- * Horizontal (XZ) distance: show “Entering…” when this close on the ground plane.
- * (Portal groups sit above the player in Y — 3D distance would ignore these knobs.)
- */
-export const PORTAL_PROXIMITY_DIST = 5;
-/** Portals ignore players further than this above or below them (gliders, sky islands). */
-export const PORTAL_MAX_HEIGHT_DIFF = 14;
-/** Horizontal (XZ) distance: registry portals navigate when closer than this. */
-export const PORTAL_ENTER_DIST = 4.8;
-/** Horizontal (XZ) distance: Pieter torus + custom ref portal navigate when closer than this. */
-export const PORTAL_CUSTOM_REF_ENTER_DIST = 1.5;
-/** World Y for portal groups; slightly raised so rings sit above shoulder height after mesh offset × scale. */
-export const PORTAL_PIETER_ELEVATION_Y = 4.9;
-/** Extra label height above the top of a replacement GLB portal model (fraction of model height). */
-export const PORTAL_LABEL_Y_OFFSET_RATIO = 0.25;
-/**
- * Extra scale on the title sprite after swapping in portal-v2.glb (the arch reads much larger than the
- * procedural disk the label was authored for).
- */
-export const PORTAL_GLB_LABEL_SCALE = 2.25;
-/** World +X for the green Pieter / Vibeverse torus (right flank; see PORTAL_ROW_OFFSET_X). */
-export const PORTAL_PIETER_X = 70;
-/**
- * Euler rotation for the Pieter torus (degrees [x, y, z]). Used instead of lookAt
- * so placement matches authored values from the portal editor.
- */
-export const PORTAL_PIETER_ROTATION_DEG = [0, 24.9, 0];
-/**
- * Custom return portal (?portal): offset along +Z from {@link PLAYER_SPAWN_Z} (player faces −Z).
- * Kept moderate so the torus stays reachable without a long walk; still on the camera side of spawn.
- */
-export const PORTAL_RETURN_BEHIND_SPAWN = 20;
-/** World Z for the red return torus — derived so it tracks spawn. */
-export const PORTAL_RETURN_Z = PLAYER_SPAWN_Z + PORTAL_RETURN_BEHIND_SPAWN;
-/** Scale applied to registry portal groups after scatter placement. */
-export const PORTAL_SCALE = 1;
-/** Half-width (±X) of the scatter band from spawn. */
-export const PORTAL_SCATTER_HALF_WIDTH = 95;
-/** Nearest −Z offset from spawn for scatter placement; negative is behind it, to the south. */
-export const PORTAL_SCATTER_FRONT_MIN = -150;
-/** Farthest −Z offset for scatter placement. */
-export const PORTAL_SCATTER_FRONT_MAX = -60;
-/** Minimum horizontal (XZ) distance between placed portal centers. */
-export const PORTAL_SCATTER_MIN_SEPARATION = 34;
-/**
- * Opacity applied to the inner disk of every portal model (the mesh whose name
- * contains "Surface"). Forced in code because portal GLBs ship with their disk
- * material set to opaque — `applyPortalSurfaceOpacity` flips it to transparent.
- */
-export const PORTAL_SURFACE_OPACITY = 0.7;
-
-/**
- * Manual world placement for registry portals, keyed by `portals.json` slug.
- * Applied after seeded scatter: each listed slug replaces position / rotation /
- * scale for that portal only. Slugs omitted here keep scatter + {@link PORTAL_SCALE}.
- * Rotation is degrees [x, y, z].
- *
- * @typedef {Object} RegistryPortalManualPlacement
- * @property {[number, number, number]} [position]
- * @property {[number, number, number]} [rotation]
- * @property {number} [scale]
- * @property {string} [modelPath] - GLB for this portal (e.g. assets/models/portal_tan.glb)
- *
- * @type {Record<string, RegistryPortalManualPlacement>}
- */
-export const REGISTRY_PORTAL_MANUAL_PLACEMENTS = {
-  'astroxite-com': {
-    position: [73.5, 4.9, 9],
-    rotation: [0, -36.87, 0],
-    modelPath: 'assets/models/portal_grey.glb',
-  },
-  'deatharena-fun': {
-    position: [-49.73, 4.9, 35.39],
-    rotation: [0, 45, 0],
-  },
-  'flight-tarmizi-id': {
-    position: [-101, 5, -13.83],
-    rotation: [0, 65, 0],
-  },
-  'krunker-io': {
-    position: [-116, 4.9, 12.7],
-    rotation: [0, 56.77, 0],
-    modelPath: 'assets/models/portal_grey.glb',
-  },
-  'motel-floorsjs-com': {
-    position: [68.5, 4.9, -24.36],
-    rotation: [0, -45, 0],
-  },
-  'synthwave-grid-bounce': {
-    position: [-33, 4.9, -3.26],
-    rotation: [0, 40, 0],
-    modelPath: 'assets/models/portal_tan.glb',
-  },
-};
+export const PORTAL_ROW = Object.freeze({ x: 34, z: 236, r: 36, gap: 17, facing: -2.2, most: 9 });
+/** Someone who came through a portal finds the way back behind them. */
+export const PORTAL_RETURN_Z = PLAYER_SPAWN_Z + 20;
 
 // -- Renderer --
 export const MAX_PIXEL_RATIO = 2;

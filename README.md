@@ -2,7 +2,7 @@
 
 A shared world that opens in a browser tab. No login, no download, no loading screen: open the link and you're standing in it with everyone else.
 
-- **Go anywhere.** Sprint, double jump, glide, hoverboard, climb to the sky islands, ride the whale when it passes.
+- **Go anywhere.** Sprint, double jump, glide, climb to the sky islands, ride the whale when it passes.
 - **Live there.** Claim a plot in the neighborhood, build a home block by block, invite friends to build with you, collect hearts.
 - **Meet people.** Chat bubbles, emotes, high fives, friends, invite links that land a friend right beside you, lanterns that carry a wish.
 - **Do things.** A dance floor that plays in sync for everyone, a ring race with ghosts to beat, fishing, star showers, photo mode.
