@@ -8,7 +8,7 @@ import { burst } from './fx.js';
 import { actions } from './input.js';
 import { lookKeys, moveKeys } from './key-scheme.js';
 import { orbitBy, shakeCamera } from './camera.js';
-import { body, moveBody, onLaunched, placeBody, setBoarding } from './locomotion.js';
+import { body, moveBody, onLaunched, placeBody, setBoarding, wrapAngle } from './locomotion.js';
 import { WINGTIPS } from './gear.js';
 import { groundHeightAt } from './physics.js';
 import {
@@ -20,6 +20,10 @@ import {
   MOVE_FLAG_FLIP,
   PLAYER_KILL_Y,
   PLAYER_SPAWN_Z,
+  STEER_FRESH_ANGLE,
+  STEER_MAX_LEAD,
+  STEER_TURN_RATE,
+  STEER_TURN_RATE_VEHICLE,
   VR_FP_COMFORT_YAW_SPEED,
   ZONES,
 } from './constants.js';
@@ -37,6 +41,8 @@ const FULL_TILT = 0.92;
 
 /** @type {import('./locomotion.js').MoveInput} */
 const input = { x: 0, z: 0, sprint: false, jumpHeld: false, dive: false };
+/** The direction held last frame, radians left of ahead, or null if none was. @type {number | null} */
+let held = null;
 let flipFlag = 0;
 let sinceRipple = 0;
 let sinceSpark = 0;
@@ -101,22 +107,48 @@ function applyLook(/** @type {number} */ delta, /** @type {boolean} */ firstPers
   orbitBy(-x * delta, z * 0.7 * delta);
 }
 
+/**
+ * Turn the direction being held (`want`, radians left of ahead) into one relative to the camera. A new press means what
+ * it looks like on screen, and keeps its way across the ground while the camera comes round behind: down turns you about
+ * and you run on. Holding sideways goes on turning, so you can steer round a bend.
+ */
+function steer(/** @type {number} */ want, /** @type {number} */ amount, /** @type {number} */ delta) {
+  const moved = held === null ? Infinity : wrapAngle(want - held);
+  if (held === null || Math.abs(moved) > STEER_FRESH_ANGLE) state.steerAngle = want;
+  // Easing a stick back to the middle ends in straight ahead, however far the camera has come round meanwhile.
+  else if (want * held < 0 && Math.abs(want) < 1) state.steerAngle = want;
+  else if (want * held >= 0 && Math.abs(want) < Math.abs(held)) state.steerAngle *= want / held;
+  else state.steerAngle += moved;
+  held = want;
+
+  const side = Math.sin(want);
+  const vehicle = body.boarding || body.mode === 'glide';
+  const lead = wrapAngle(state.orbitAngle + Math.PI + state.steerAngle - body.heading) * Math.sign(side);
+  const room = STEER_MAX_LEAD * Math.abs(side) - lead;
+  const turn = (vehicle ? STEER_TURN_RATE_VEHICLE : STEER_TURN_RATE) * Math.abs(side) * amount * state.cameraFollow * delta;
+  if (room > 0) state.steerAngle += Math.min(turn, room) * Math.sign(side);
+  state.steerAngle = wrapAngle(state.steerAngle);
+}
+
 /** Combine every device into one world-space direction. */
-function readInput(/** @type {number} */ moveYaw) {
+function readInput(/** @type {number} */ delta, /** @type {boolean} */ firstPersonVr) {
   let { right, up: ahead } = moveKeys();
   const onKeys = right !== 0 || ahead !== 0;
   const keyLen = Math.hypot(right, ahead) || 1;
   right = right / keyLen + state.moveInput.x + state.controllerMove.x;
   ahead = ahead / keyLen - state.moveInput.z - state.controllerMove.z;
   const amount = Math.hypot(right, ahead);
-  if (amount > 1) {
-    right /= amount;
-    ahead /= amount;
+  const push = Math.min(1, amount);
+  if (push > 0) {
+    const want = Math.atan2(-right, ahead);
+    if (!firstPersonVr) steer(want, push, delta);
+    const way = Math.PI + (firstPersonVr ? state.headYaw + state.vrComfortYaw + want : state.orbitAngle + state.steerAngle);
+    input.x = Math.sin(way) * push;
+    input.z = Math.cos(way) * push;
+  } else {
+    held = null;
+    input.x = input.z = 0;
   }
-  const s = Math.sin(moveYaw);
-  const c = Math.cos(moveYaw);
-  input.x = -s * ahead + c * right;
-  input.z = -c * ahead - s * right;
   const stickTilt = Math.hypot(state.moveInput.x, state.moveInput.z);
   const shift = !!(state.keys.ShiftLeft || state.keys.ShiftRight);
   input.sprint = shift || actions.padSprint || (!onKeys && stickTilt > FULL_TILT);
@@ -125,6 +157,7 @@ function readInput(/** @type {number} */ moveYaw) {
 }
 
 function clearInput() {
+  held = null;
   input.x = input.z = 0;
   input.sprint = input.dive = input.jumpHeld = false;
   actions.jumpQueued = false;
@@ -136,7 +169,7 @@ export function updatePlayer(/** @type {number} */ delta) {
   let jumpPressed = false;
   if (state.gameState === 'EXPLORING') {
     applyLook(delta, firstPersonVr);
-    readInput(firstPersonVr ? state.headYaw + state.vrComfortYaw : state.orbitAngle);
+    readInput(delta, firstPersonVr);
     jumpPressed = actions.jumpQueued;
     actions.jumpQueued = false;
   } else {

@@ -7,8 +7,14 @@ import { MOVE_FLAGS } from './net.js';
 import { facing, setSightline } from './load-field.js';
 import { partner } from './say.js';
 import {
-  CAMERA_AUTO_FOLLOW_DELAY,
   CAMERA_FAR,
+  CAMERA_FOLLOW_DELAY,
+  CAMERA_FOLLOW_EASE,
+  CAMERA_FOLLOW_LEAD,
+  CAMERA_FOLLOW_MAX_SPEED,
+  CAMERA_FOLLOW_MAX_SPEED_CALM,
+  CAMERA_FOLLOW_SETTLE,
+  CAMERA_FOLLOW_SPRING,
   CAMERA_FOV,
   CAMERA_GROUND_CLEARANCE,
   CAMERA_LOOK_HEIGHT,
@@ -31,8 +37,9 @@ import {
 
 /**
  * Third-person camera. `state.orbitAngle / orbitPitch / orbitDistance` are where
- * the player wants it; this eases there, trails the body a touch, and breathes
- * with speed. Set `state.cameraOverride` to take over completely (photo mode).
+ * the player wants it; this eases there, stays behind them as they turn, trails
+ * the body a touch, and breathes with speed. Set `state.cameraOverride` to take
+ * over completely (photo mode).
  */
 
 const { clamp, euclideanModulo, smoothstep } = THREE.MathUtils;
@@ -75,6 +82,8 @@ const FACE_HEIGHT = 9;
 /** Closest and furthest the camera stands for it, and how far across the frame the two of you are kept. */
 const TWO_NEAR = 12.5;
 const TWO_ACROSS = 6;
+/** Going round behind the player: how fast, to where, where it last left the view, and seconds left to finish in. */
+const chase = { speed: 0, behind: 0, yaw: 0, left: 0 };
 let trauma = 0;
 let settled = false;
 
@@ -122,11 +131,12 @@ export function updateCamera(delta = 1 / 60) {
     state.cameraOverride(camera, delta);
     if (view.close) player.visible = !(view.close = false);
     settled = false;
+    state.cameraFollow = chase.speed = chase.left = 0;
     setSightline(0, 0, 0, 0);
     return;
   }
   frameTalk(player.position, delta);
-  autoFollow(delta);
+  followBehind(delta);
   easeView(delta);
   placeCamera(camera, delta);
 }
@@ -195,24 +205,45 @@ function frameTalk(p, /** @type {number} */ delta) {
   const up = (at.y ?? p.y) - p.y;
   facing.set(at.x, p.y + up + FACE_HEIGHT, at.z, two.k);
   two.at.set((at.x - p.x) / 2, clamp(up / 2, -3, 3), (at.z - p.z) / 2);
-  const off = euclideanModulo(two.yaw - state.orbitAngle + Math.PI, Math.PI * 2) - Math.PI;
-  state.orbitAngle += off * damp(2.6, delta);
+  state.orbitAngle += turnBetween(state.orbitAngle, two.yaw) * damp(2.6, delta);
   state.orbitPitch += (0.1 - state.orbitPitch) * damp(2.6, delta);
 }
 
+/** Shortest way round from `from` to `to`. */
+const turnBetween = (/** @type {number} */ from, /** @type {number} */ to) => euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI;
+
 /**
- * Swing back behind the player when they aren't steering the camera themselves,
- * so keyboard-only and one-thumb players can still see where they're going.
+ * Stay behind the player: a critically damped spring, so it eases in, never overshoots, and trails a bend just enough
+ * to show it. Looking around yourself takes over; it comes back once you've let go and are on the move.
  */
-function autoFollow(/** @type {number} */ delta) {
-  if (state.isPointerDown || !state.localPlayerMoving || state.buildMode) return;
-  const idle = (performance.now() - state.lastLookAt) / 1000 - CAMERA_AUTO_FOLLOW_DELAY;
-  if (idle <= 0) return;
-  const behind = /** @type {THREE.Group} */ (state.player).rotation.y + Math.PI;
-  const off = euclideanModulo(behind - state.orbitAngle + Math.PI, Math.PI * 2) - Math.PI;
-  const flying = state.moveFlags & (MOVE_FLAGS.GLIDING | MOVE_FLAGS.BOARDING);
-  // sin() leaves you alone when running straight at the camera.
-  state.orbitAngle += Math.sin(off) * (flying ? 1.5 : 0.55) * Math.min(1, idle) * delta;
+function followBehind(/** @type {number} */ delta) {
+  const idle = (performance.now() - state.lastLookAt) / 1000 - CAMERA_FOLLOW_DELAY;
+  const free = !state.isPointerDown && !state.buildMode && idle > 0;
+  if (free && state.localPlayerMoving) {
+    state.cameraFollow = Math.min(1, idle / CAMERA_FOLLOW_EASE) * (1 - two.k);
+    chase.behind = /** @type {THREE.Group} */ (state.player).rotation.y + Math.PI;
+    chase.left = CAMERA_FOLLOW_SETTLE;
+  } else {
+    // Stopped halfway round: finish the move, unless something else has turned the view since.
+    chase.left = free && state.orbitAngle === chase.yaw ? chase.left - delta : 0;
+    if (chase.left <= 0) {
+      state.cameraFollow = chase.speed = 0;
+      return;
+    }
+  }
+  let off = turnBetween(state.orbitAngle, chase.behind);
+  // Straight behind is as near one way as the other: keep going the way it's going.
+  if (Math.abs(off) > 2.8 && off * chase.speed < 0) off -= Math.sign(off) * Math.PI * 2;
+  const turning = state.localPlayerMoving ? clamp(state.avatar?.motion.turn ?? 0, -2.5, 2.5) * CAMERA_FOLLOW_LEAD : 0;
+  const pull = off * CAMERA_FOLLOW_SPRING ** 2 + turning * 2 * CAMERA_FOLLOW_SPRING;
+  const most = calm.matches ? CAMERA_FOLLOW_MAX_SPEED_CALM : CAMERA_FOLLOW_MAX_SPEED;
+  chase.speed = clamp((chase.speed + pull * delta) / (1 + 2 * CAMERA_FOLLOW_SPRING * delta), -most, most);
+  const step = chase.speed * state.cameraFollow * delta;
+  state.orbitAngle += step;
+  // The view moved, not the player's mind: whatever they're holding still means the same way across the ground.
+  state.steerAngle -= step;
+  chase.yaw = state.orbitAngle;
+  if (!state.localPlayerMoving && Math.abs(off) < 0.005) chase.left = 0;
 }
 
 function easeView(/** @type {number} */ delta) {
