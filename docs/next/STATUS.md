@@ -13,6 +13,9 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Growing the world: signals at the edge load ground; two linked browsers load four times as much
 - `tools/play.mjs` drives the real game on its own clock; server checks per feature in `tools/smoke/`
 
+A usage limit stopped every agent from about 05:30 to 09:30 UTC. `default` is on hold until building, surprises and the
+video are safe; fewer regions is the agreed cut.
+
 **First wave, running in worktrees `/home/user/studio/*`, branches `studio/*`**
 - `build` building kit and power · `look` art direction, weather, the Green
 - `ward` Neon Ward, club, ramen · `cold` Cold Storage, Chip Mesa, the Head, the ending room
