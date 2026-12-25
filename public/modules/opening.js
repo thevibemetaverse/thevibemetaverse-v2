@@ -65,6 +65,7 @@ function leavePicture() {
 
 function goHome() {
   stage = 'done';
+  document.body.classList.remove('is-picture');
   env.staged = 0;
   setUnload(0, 0, 0);
   state.cameraOverride = null;
@@ -87,6 +88,7 @@ export function initOpening() {
   // Someone sent you to a place, or you came through a portal: go straight there.
   const elsewhere = ['pos', 'invite', 'with', 'portal', 'ref'].some((k) => query.has(k));
   let known = false;
+  if (!elsewhere) document.body.classList.add('is-picture'); // no controls over it
   if (!elsewhere) env.staged = 1; // from the first frame, so light and reflections are the picture's
   const start = () => {
     if (stage !== 'waiting') return;

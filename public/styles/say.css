@@ -1,9 +1,9 @@
 /* Someone is talking. No box: the words, and enough shadow behind them to read over snow. */
 #say {
-  position: fixed; left: 50%; bottom: calc(11vh + var(--safe-b, 0px)); transform: translateX(-50%); z-index: 16;
+  position: fixed; left: 50%; bottom: calc(7vh + var(--safe-b, 0px)); transform: translateX(-50%); z-index: 16;
   width: min(92vw, 700px); padding: 18px 26px 22px; text-align: center; color: var(--text); font-family: var(--font);
   opacity: 0; pointer-events: none; transition: opacity .7s ease; cursor: pointer; user-select: none;
-  background: radial-gradient(closest-side, #05070b8c, #05070b52 55%, transparent);
+  background: radial-gradient(closest-side, #05070b59, #05070b33 55%, transparent);
 }
 #say.is-on { opacity: 1; transition-duration: .2s; }
 #say.is-on.is-asking { pointer-events: auto; }

@@ -322,5 +322,8 @@ export const NPC_POSES = {
 };
 for (const [name, pose] of Object.entries(NPC_POSES)) EMOTE_POSES[`npc:${name}`] = { pose, length: Infinity };
 
+/** The player on a chair: their feet are already on the seat, so everything below the hips hangs under it. */
+EMOTE_POSES.chair = { pose: (p, c) => { sit(p, c); p[B.Y] -= 2.5; }, length: Infinity };
+
 /** Poses that keep what's in their hands. Anything else puts it away. */
 export const HOLDING = new Set(['stand', 'sweep', 'tinker', 'read', 'write', 'mug', 'fish', 'stir', 'shovel', 'sitRead', 'sitMug', 'counter']);

@@ -92,8 +92,5 @@ export function setupPlayerControls() {
   window.addEventListener('keyup', (e) => {
     state.keys[e.code] = false;
   });
-  onKey('KeyF', () => {
-    actions.boardQueued = true;
-  });
   if (state.renderer) bindDrag(state.renderer.domElement);
 }

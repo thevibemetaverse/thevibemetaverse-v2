@@ -18,3 +18,17 @@
 - **The game opens on the famous picture** (asked for by the owner): tower, cathedral, mint hills, blue sky, you up
   close. It holds until you touch something, so it can always be screenshotted. New players then watch it unload;
   returning players go home. The Head is hidden by day and in the opening.
+
+## Restraint pass
+
+- **Portals wait to be chosen.** They stood glowing on the horizon in every direction and took you away if you brushed
+  one. Now they're a row of thin dark rings off the path, and leaving takes a press of E.
+- **The hoverboard is put away.** Nobody found it or earned it: it was a button. The riding code stays, so it can come
+  back as something you're given. The glider stays because you only meet it by falling.
+- **Nothing sits over the opening picture on a phone,** and afterward the stick and the jump button are outlines.
+- **Nobody "walked in".** You see them walk in. Only friends are still announced.
+- **The light you carry is a light.** On the first night it's the only one, so it shows in your hands and on the grass.
+- **One hint that the world grows.** Whoever has woken a neighbor and stops at the edge of loaded ground sees the prompt
+  that lit the lamp, until the first time it works. After that it's theirs to remember.
+- **Neon Ward keeps its weather to itself by day.** From the Green it's a hazy skyline, not a hole in the sky.
+- **Talking is a shot of two people.** The camera steps to one side, and gives itself back the moment you look around.

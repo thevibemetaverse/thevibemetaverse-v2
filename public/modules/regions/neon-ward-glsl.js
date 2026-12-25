@@ -24,6 +24,8 @@ export const uniforms = {
   uSun: { value: skyColors.sun },
   /** 0 out in the world, 1 inside the Ward. */
   uGloom: { value: 0 },
+  /** Daylight falling on the city as seen from the open world; 0 at night, in the Ward and on unloaded ground. */
+  uDay: { value: 0 },
   uNoise: { value: /** @type {THREE.Texture | null} */ (null) },
   uGlow: { value: /** @type {THREE.Data3DTexture} */ (blank) },
   uRain: { value: 0 },
@@ -46,6 +48,7 @@ export function updateShared() {
   uniforms.uNoise.value ??= skyNoise();
   uniforms.uTime.value = env.shaderTime;
   uniforms.uGloom.value = env.gloom;
+  uniforms.uDay.value = (1 - env.night) * (1 - env.gloom) * (1 - env.unloaded);
 }
 
 /** The club's ceiling: COLS × ROWS tubes over the floor, world units. */
@@ -54,7 +57,7 @@ const f1 = (/** @type {number} */ n) => n.toFixed(2);
 
 export const COMMON_GLSL = /* glsl */ `
   precision highp sampler3D;
-  uniform float uTime, uGloom, uRain, uKick;
+  uniform float uTime, uGloom, uDay, uRain, uKick;
   uniform vec3 uHaze, uMidSky, uAmbient, uSun;
   uniform sampler2D uNoise, uCoverMap;
   uniform sampler3D uGlow;
@@ -117,6 +120,8 @@ export const COMMON_GLSL = /* glsl */ `
   vec3 wardAir(vec3 p) {
     vec3 far_ = mix(uHaze, uMidSky, clamp(p.y / 800.0, 0.0, 1.0)) * 0.2 + vec3(0.018, 0.026, 0.036) + vec3(0.1, 0.052, 0.028) * exp(-p.y / 90.0) + vec3(0.0, 0.02, 0.022) * exp(-p.y / 380.0);
     vec3 near_ = mix(uHaze * vec3(1.35, 1.1, 0.95) + vec3(0.052, 0.029, 0.015) * exp(-max(p.y, 0.0) / 110.0) + vec3(0.002, 0.015, 0.018) * exp(-max(p.y, 0.0) / 320.0), uMidSky, clamp(p.y / 500.0, 0.0, 1.0));
+    // By day it is a town under rain: the sky's own color, a little heavier.
+    far_ = mix(far_, mix(uHaze * vec3(0.66, 0.72, 0.78), uMidSky * 0.8, clamp(p.y / 900.0, 0.0, 1.0)), uDay);
     return mix(far_, near_, uGloom);
   }
   float wardAirAt(vec3 p) {
@@ -128,6 +133,7 @@ export const COMMON_GLSL = /* glsl */ `
     float edge = max(distance(cameraPosition.xz, vec2(${WARD.x.toFixed(1)}, ${WARD.z.toFixed(1)})) - 452.0, 0.0);
     float outside = 1.0 - exp(-max(d - edge, 0.0) * 0.0017 * (0.5 + 0.5 * thick)) * exp(-edge * 0.00016);
     outside = max(outside, 0.85 * exp(-p.y / 46.0) * smoothstep(100.0, 500.0, edge));
+    outside = max(outside, uDay * 0.72 * smoothstep(100.0, 700.0, edge));
     return clamp(mix(outside, inside, uGloom), 0.0, 1.0);
   }
 
