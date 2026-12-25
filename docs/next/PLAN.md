@@ -99,3 +99,14 @@ Components are pieces too (types 160 and up). Cables are `[from, to, slack]` row
 
 The slice's riskiest part, the opening, is proven. Building, neighbors and the regions touch different files, so they go
 in parallel from there.
+
+**Who owns what, first wave.** *build*: `shared/pieces.js`, `shared/power.js`, `server/features/builds.js`, `build*.js`,
+`components*.js`, `styles/build.css`. *look*: `sky, clouds, lighting, postfx, ground, grass, trees, water, plaza, terrain,
+quality, weather, materials.js, textures/`. *people*: `npc*.js`, `say.js`, `story.js`, `neighbors.js`, `server/features/story.js`,
+`docs/next/STORY.md`, all dialogue. *ward*: `regions/neon-ward*.js`, `club*.js`, `ramen*.js`, `server/features/ward.js`.
+*cold*: `regions/cold-storage*.js`, `regions/chip-mesa*.js`, `horizon.js`.
+
+`materials.js` (owner: look) exports `material(name)` for concrete, asphalt, plaster, brick, wood, steel, paint, glass,
+snow, sand, rock: shared, already patched. Until it lands, make your own the same way and swap later.
+`npc.js` (owner: people) exports `createNpc({ name, look, position, heading, talk })` → `{ group, walkTo, face, pose, update, dispose }`.
+`say.js`: `say(who, lines, { onDone })`. `story.js`: `flag(id)`, `setFlag(id)`.
