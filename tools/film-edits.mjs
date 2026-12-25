@@ -6,6 +6,22 @@
 
 /** @type {Record<string, { size: [number, number], pieces: Piece[], loop?: boolean }>} */
 export const edits = {
+  /** Sol found some legs. */
+  run: {
+    size: [1920, 1080],
+    pieces: [
+      { shot: 'run-face', from: 0.8, dur: 1 },
+      { shot: 'run-face', from: 1.8, dur: 2, text: 'Don’t look up. He’ll think\nwe’re talking about him.', at: [0.1, 1.95] },
+      { shot: 'run-talk', from: 0, dur: 2, text: 'I’ve worked out the fastest way to run.', at: [0.1, 1.95] },
+      { shot: 'run-near', from: 0, dur: 2.5, text: 'The arms go behind.', at: [0.4, 2.3] },
+      { shot: 'run-go', from: 0, dur: 4 },
+      { shot: 'run-side', from: 0, dur: 3 },
+      { shot: 'run-lamp', from: 0, dur: 2 },
+      { shot: 'run-back', from: 0, dur: 3.5 },
+      { shot: 'run-end', from: 0.2, dur: 3, text: 'I had you second.', at: [0.9, 2.8] },
+      { shot: 'run-last', from: 0, dur: 4, end: true },
+    ],
+  },
   main: {
     size: [1920, 1080],
     pieces: [
@@ -37,6 +53,7 @@ export const edits = {
     ],
   },
 };
+edits['run-tall'] = { size: [1080, 1920], pieces: edits.run.pieces.map((p) => ({ ...p, text: p.text?.replace('fastest way', 'fastest\nway') })) };
 
 /** What stands in for the Head when a cut goes without it. Shots listed here are filmed again with it switched off. */
 const REFILMED = new Set(['lamp', 'wired', 'glide']);

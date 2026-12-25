@@ -29,7 +29,7 @@ Needs [Node.js](https://nodejs.org/) 20 or newer. There is no build step.
 | `DISCORD_WEBHOOK_URL` | Posts to a channel when someone joins |
 | `PORTALS_SERVER` | Alternative portal registry |
 
-> **Before deploying:** point `DATA_DIR` at a persistent volume. Container disks are wiped on every deploy, and everyone's homes go with them. Run a single instance, since the world lives in one process, and have the host restart it if it stops.
+> **Saves:** point `DATA_DIR` at storage that outlives the container, and run exactly one instance: the world lives in one process, and two would write over each other. The AWS template in `ci/` does both, with an EFS disk mounted at `/data` that is backed up daily and kept even if the stack is deleted. Each deploy stops the old server before starting the new one, so the site is away for a minute or two.
 
 How it fits together, how to add a feature, how data is saved and how to film: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

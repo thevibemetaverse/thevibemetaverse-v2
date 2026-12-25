@@ -12,6 +12,7 @@ import { buildClimb, rig } from './cold-storage-climb.js';
 import { DESK, buildInside, updateInside } from './cold-storage-inside.js';
 import { buildHeat, updateHeat } from './cold-storage-heat.js';
 import { buildStory, updateStory } from './cold-storage-story.js';
+import { buildLegs, updateLegs } from './cold-storage-legs.js';
 import { updateGlows } from './cold-storage-lights.js';
 import { soundscape, updateSound } from './cold-storage-sound.js';
 import { inside } from './cold-storage-inside.js';
@@ -89,6 +90,7 @@ export async function init() {
   await buildInside(solids, group);
   await buildHeat(solids, group);
   buildStory();
+  buildLegs(group);
   state.scene?.add(group);
 }
 
@@ -99,6 +101,7 @@ export function update(/** @type {number} */ delta, /** @type {number} */ distan
   updateHeat(delta);
   updateInside(delta, air.indoors);
   updateStory(delta);
+  updateLegs(delta);
   updateGlows(delta);
   updateSounds();
   updateSound(delta);

@@ -32,8 +32,125 @@ const lamp = (/** @type {any} */ g) => g.eval(async () => {
   return l.lampOf(home.lot);
 });
 
+// -- The race round the lamp --
+
+/** Where a sprinter goes, out on the right and back on the left: [x, local v]. */
+const TRACK = [[6, 330], [6, 400], [0, 470], [-1, 535], [3, 566], [13, 566], [13, 545], [3, 470], [0, 400], [-2, 330], [-3, 236]];
+/**
+ * Up to him, through what he says, and then `seconds` into the race.
+ * `look` runs in the page every frame: (camera, him, you, t, tall) => void, in local coordinates.
+ */
+async function legs(/** @type {any} */ g, /** @type {{ seconds?: number, talk?: boolean, stand?: number[], level?: boolean, look: string }} */ { seconds = 0, talk = true, stand = [6, 253], level = false, look }) {
+  await g.press('KeyW');
+  await g.run(5, 1 / 30, 'none');
+  await g.eval(async () => { const s = await import('/modules/story.js'); s.setFlag('head_1'); s.setFlag('cold_met'); });
+  g.mid = await g.eval(async () => { const p = await import('/modules/regions/cold-storage-plan.js'); return [p.CX, p.CZ]; });
+  const [cx, cz] = g.mid;
+  await g.tp(cx + 1, 5, cz + 256, Math.PI);
+  for (let k = 0; k < 40; k++) {
+    await g.run(0.5, 1 / 30, 'none');
+    await g.wait(150);
+    if (await g.eval(() => !!window.__vibe.state.scene.getObjectByName('sol-small-head'))) break;
+  }
+  if (talk) {
+    for (let k = 0; k < 9; k++) {
+      await g.press('KeyE');
+      await g.run(1.2, 1 / 30, 'none');
+      if (await g.eval(async () => (await import('/modules/story.js')).flag('head_legs'))) break;
+    }
+  }
+  await g.tp(cx + stand[0], 5, cz + stand[1], 0);
+  await g.look(Math.PI, 0.1);
+  await g.run(1.5, 1 / 30, 'none');
+  g.leg = 0;
+  if (seconds) {
+    await g.page.keyboard.down('ShiftLeft');
+    await g.page.keyboard.down('KeyW');
+    for (let t = 0; t < seconds; t += 1 / 15) { await chase(g); await g.run(1 / 15, 1 / 30, 'none'); }
+  }
+  if (level) {
+    // Shoulder to shoulder, as it is now and then.
+    const him = await g.eval(async () => { const p = (await import('/modules/npc.js')).npcById('sol').group.position; return [p.x, p.y, p.z]; });
+    await g.tp(him[0] + 11, him[1], him[2] - 5, 0);
+    for (let k = 0; k < 3; k++) { await chase(g); await g.run(1 / 15, 1 / 30, 'none'); }
+  }
+  await g.eval(async ([code, tall, cx, cz]) => {
+    const sol = (await import('/modules/npc.js')).npcById('sol');
+    const f = (window.__film = { t: 0 });
+    const aim = new Function('c', 'him', 'you', 't', 'tall', 'keep', code);
+    const keep = {};
+    window.__vibe.state.cameraOverride = (/** @type {any} */ c) => {
+      const local = (/** @type {any} */ p) => ({ x: p.x - cx, y: p.y, v: p.z - cz });
+      const o = aim(c, local(sol.group.position), local(window.__vibe.state.player.position), f.t, tall, keep);
+      c.position.set(cx + o[0], o[1], cz + o[2]);
+      c.lookAt(cx + o[3], o[4], cz + o[5]);
+      c.fov = o[6];
+      if (!sol.goal) sol.watching = c.position; // he talks to whoever is filming
+      c.updateProjectionMatrix();
+    };
+  }, [look, g.tall, cx, cz]);
+}
+async function chase(/** @type {any} */ g) {
+  const p = await g.at();
+  const [cx, cz] = g.mid;
+  while (g.leg < TRACK.length - 1 && Math.hypot(cx + TRACK[g.leg][0] - p.x, cz + TRACK[g.leg][1] - p.z) < 7) g.leg++;
+  const [x, v] = TRACK[g.leg];
+  await g.look(Math.atan2(cx + x - p.x, cz + v - p.z) + Math.PI);
+}
+const RACE = { query: 'ref=x&time=0.3&weather=clear' };
+
 /** @type {Record<string, any>} */
 export const shots = {
+  /** The very large one, then the small one. */
+  'run-face': {
+    ...RACE, seconds: 4,
+    setup: (g) => legs(g, { talk: false, stand: [60, 235], look: `
+      if (t < 1.8) return [30, 22, 770 - t * 14, 0, tall ? 330 : 345, 0, tall ? 72 : 56];
+      return [him.x + 3, 7.5, him.v + 27 - t * 1.6, him.x + 1, him.y + (tall ? 7 : 6.4), him.v, tall ? 46 : 36];` }),
+  },
+  'run-talk': {
+    ...RACE, seconds: 2.4,
+    setup: (g) => legs(g, { stand: [22, 236], look: `return [him.x + (tall ? 2.4 : 4) - t * 0.3, 12.5, him.v + (tall ? 14 : 12) - t * 0.5, him.x + (tall ? 0 : -1.2), 12.6, him.v, 40];` }),
+  },
+  /** Close, running backwards in front of him. */
+  'run-near': {
+    ...RACE, seconds: 2.6, each: chase,
+    setup: (g) => legs(g, { stand: [9, 226], seconds: 2.2, look: `
+      keep.x ??= him.x; keep.x += (him.x - keep.x) * 0.3; keep.y ??= him.y; keep.y += (him.y - keep.y) * 0.2;
+      return [keep.x - (tall ? 4 : 6), keep.y + 7.5, him.v + (tall ? 17 : 14), keep.x - (tall ? 0.4 : 1), keep.y + (tall ? 7.8 : 7.6), him.v, tall ? 56 : 46];` }),
+  },
+  'run-go': {
+    ...RACE, seconds: 4.2, each: chase,
+    setup: (g) => legs(g, { stand: [7, 221], seconds: 1.5, level: true, look: `
+      const v = (him.v + you.v) / 2; keep.v ??= v; keep.v += (v - keep.v) * 0.35; keep.x ??= 0; keep.x += ((him.x + you.x) / 2 - keep.x) * 0.12;
+      return [keep.x - 3, him.y + 3.6, keep.v + (tall ? 34 : 27), keep.x, him.y + (tall ? 14 : 9), keep.v, tall ? 62 : 50];` }),
+  },
+  'run-side': {
+    ...RACE, seconds: 3.2, each: chase,
+    setup: (g) => legs(g, { stand: [7, 226], seconds: 2.4, look: `
+      keep.v ??= him.v; keep.v += (him.v + 1 - keep.v) * 0.35; keep.x ??= him.x; keep.x += (him.x - keep.x) * 0.2; keep.y ??= him.y; keep.y += (him.y - keep.y) * 0.2;
+      return [keep.x - (tall ? 19 : 17), keep.y + 6.5, keep.v + 6, keep.x, keep.y + 6.3, keep.v + 3, tall ? 62 : 48];` }),
+  },
+  'run-lamp': {
+    ...RACE, seconds: 3, each: chase,
+    setup: (g) => legs(g, { stand: [7, 226], seconds: 5.6, look: `return [19, 3.4, 571, -3, tall ? 9 : 7.5, 549, tall ? 74 : 62];` }),
+  },
+  'run-back': {
+    ...RACE, seconds: 4, each: chase,
+    setup: (g) => legs(g, { stand: [7, 226], seconds: 8.2, look: `
+      const v = Math.max(him.v, you.v); keep.v ??= v; keep.v += (v - keep.v) * 0.25;
+      return [2, him.y + 7 + t * 0.4, keep.v + (tall ? 30 : 26), 2, him.y + (tall ? 20 : 12) + t * 1.5, keep.v - 20, tall ? 70 : 60];` }),
+  },
+  /** He had you second. */
+  'run-end': {
+    ...RACE, seconds: 3.2,
+    each: async (g, i) => { await chase(g); if (i === 0) { await g.page.keyboard.up('KeyW'); await g.page.keyboard.up('ShiftLeft'); } },
+    setup: (g) => legs(g, { stand: [7, 226], seconds: 15.5, look: `return [him.x + (tall ? 2 : 4), 12.6, him.v + (tall ? 14 : 12) - t * 0.5, him.x + (tall ? 0 : -1), 12.6, him.v, 40];` }),
+  },
+  'run-last': {
+    ...RACE, seconds: 4,
+    setup: (g) => legs(g, { stand: [5, 250], look: `return [-24, 22, 750 + t * 10, 0, tall ? 320 : 340, 0, tall ? 74 : 58];` }),
+  },
   /** The famous view, then it lets go. */
   picture: {
     query: '', settle: 0.2, seconds: 5.2,

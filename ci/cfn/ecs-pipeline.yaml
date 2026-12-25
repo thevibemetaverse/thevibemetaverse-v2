@@ -34,9 +34,9 @@ Parameters:
     Type: Number
     Default: 0
     MinValue: 0
-    MaxValue: 10
+    MaxValue: 1
     Description: >-
-      ECS service desired task count. Use 0 until the pipeline has pushed an image to ECR, then update (e.g. to 1) so tasks can start.
+      The world lives in one process, so never more than 1. ECS service desired task count. Use 0 until the pipeline has pushed an image to ECR, then update (e.g. to 1) so tasks can start.
 
 Resources:
   ArtifactBucket:
@@ -167,6 +167,56 @@ Resources:
         - IpProtocol: '-1'
           CidrIp: 0.0.0.0/0
 
+  # ── Everything people make lives here: homes, land, profiles. It outlives every deploy, and the stack itself. ──
+  WorldFileSystem:
+    Type: AWS::EFS::FileSystem
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Encrypted: true
+      PerformanceMode: generalPurpose
+      ThroughputMode: bursting
+      BackupPolicy:
+        Status: ENABLED
+      FileSystemTags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-world'
+
+  WorldSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: !Sub '${AWS::StackName} saved world; NFS from the ECS tasks only'
+      VpcId: !Ref AppVpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 2049
+          ToPort: 2049
+          SourceSecurityGroupId: !Ref EcsSecurityGroup
+
+  WorldMountTarget:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref WorldFileSystem
+      SubnetId: !Ref AppPublicSubnet
+      SecurityGroups:
+        - !Ref WorldSecurityGroup
+
+  WorldAccessPoint:
+    Type: AWS::EFS::AccessPoint
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      FileSystemId: !Ref WorldFileSystem
+      PosixUser:
+        Uid: '1000'
+        Gid: '1000'
+      RootDirectory:
+        Path: /world
+        CreationInfo:
+          OwnerUid: '1000'
+          OwnerGid: '1000'
+          Permissions: '0750'
+
   NetworkLoadBalancer:
     Type: AWS::ElasticLoadBalancingV2::LoadBalancer
     Properties:
@@ -249,6 +299,14 @@ Resources:
       RequiresCompatibilities:
         - FARGATE
       ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      # The pipeline copies this definition and changes only the image, so the volume carries over to every deploy.
+      Volumes:
+        - Name: world
+          EFSVolumeConfiguration:
+            FilesystemId: !Ref WorldFileSystem
+            TransitEncryption: ENABLED
+            AuthorizationConfig:
+              AccessPointId: !Ref WorldAccessPoint
       ContainerDefinitions:
         - Name: app
           Essential: true
@@ -257,6 +315,15 @@ Resources:
           PortMappings:
             - ContainerPort: 3000
               Protocol: tcp
+          Environment:
+            - Name: DATA_DIR
+              Value: /data
+          MountPoints:
+            - SourceVolume: world
+              ContainerPath: /data
+              ReadOnly: false
+          # Time to write the last saves after being told to stop.
+          StopTimeout: 60
           LogConfiguration:
             LogDriver: awslogs
             Options:
@@ -268,6 +335,7 @@ Resources:
     Type: AWS::ECS::Service
     DependsOn:
       - TlsListener
+      - WorldMountTarget
     Properties:
       ServiceName: !Sub '${AWS::StackName}-svc'
       Cluster: !Ref EcsCluster
@@ -275,8 +343,11 @@ Resources:
       LaunchType: FARGATE
       TaskDefinition: !Ref AppTaskDefinition
       DeploymentConfiguration:
-        MaximumPercent: 200
+        # Old server out before the new one comes in. Two at once would write over each other's saves.
+        MaximumPercent: 100
         MinimumHealthyPercent: 0
+      # Moving between zones starts a second copy first, and there is only one zone.
+      AvailabilityZoneRebalancing: DISABLED
       NetworkConfiguration:
         AwsvpcConfiguration:
           AssignPublicIp: ENABLED
@@ -507,6 +578,9 @@ Outputs:
     Value: !Ref EcsCluster
   EcsServiceName:
     Value: !GetAtt EcsService.Name
+  WorldFileSystemId:
+    Description: Where homes, land and profiles are saved. Kept if the stack is deleted.
+    Value: !Ref WorldFileSystem
   ElasticIpAllocationId:
     Description: Pass-through of the static IP allocation (look up public IP in EC2 > Elastic IPs).
     Value: !Ref ElasticIpAllocationId

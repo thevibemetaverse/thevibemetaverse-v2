@@ -318,6 +318,23 @@ export const HEAD = {
       'What do I keep?',
     ] },
   ],
+  /** A small part of him that got up. He races anyone to the lamp at the end of the street and back. */
+  legs: [
+    { needs: ['head_1'], sets: ['head_legs'], lines: [
+      'Don’t look up. He’ll think we’re talking about him.',
+      'I found some legs. They were in a drawer, under L.',
+      'I’ve worked out the fastest way to run. The arms go behind.',
+      'Round the lamp and back. I go when you go. I’ll know.',
+    ] },
+    { needs: ['head_legs'], again: true, lines: ['Round the lamp and back.', 'I go when you go.'] },
+  ],
+  legsLost: [
+    { needs: ['head_legs'], again: true, lines: ['I had you finishing there.', 'To the inch, actually. Again, if you like.'] },
+  ],
+  legsWon: [
+    { needs: ['head_legs'], sets: ['head_run'], lines: ['Oh.', 'I had you second.', 'That’s the fifth one, then. I thought it would feel worse.'] },
+    { needs: ['head_run'], again: true, lines: ['Again.', 'I’ll have to stop counting in fives.'] },
+  ],
   /** After the choice. */
   open: [{ lines: ['Give it all back, then.', 'It’ll be a mess. Doors that stick. Two songs at once.', 'I didn’t guess that. Four in five, I told you.', 'Goodnight, {name}. Mind the step.'] }],
   finish: [{ lines: ['Finish, then. All right.', 'You were going to say that.', 'It won’t hurt! It’s just the one last thing!'] }],

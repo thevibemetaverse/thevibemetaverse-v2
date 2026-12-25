@@ -89,3 +89,16 @@
   as their avatar. Visitors who bring a model through a portal see it themselves; others see the usual body. List sites
   you trust in `AVATAR_HOSTS` to show theirs.
 - **Changing your password signs out every other browser,** because the usual reason to change it is that someone else is in.
+
+## Sol's legs
+
+- **He races with his arms behind him; you hold yours out.** Two wrong ways to run, side by side.
+- **He's slower than a good sprint, honestly.** He eases off when far ahead and pushes when behind, but nothing is
+  fixed: run well and you win. Dawdle and he had you finishing there, to the inch.
+- **Winning is part of the story.** It's the fifth time out of five he has been hoping for, so the third ending asks for it.
+- **He goes when you go.** No countdown, no timer, no marker. There's one lamp at the end of the street.
+
+## Keeping what people make
+
+- **One server, one disk.** Deploys stop the old server before starting the new one. A minute away is better than two
+  servers writing over each other's saves.

@@ -20,6 +20,9 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - The first lamp in a player's own home brings evening, once
 - Final tour of every region in one sitting, Cold Storage first and again: no page errors, no missing files
 - The video: `docs/media/`
+- Phones: no page zoom, controls that let go, building by thumb, an outline that leads to a first house
+- Sol's legs: a race round the lamp at Cold Storage and back. It counts in his story
+- Saves on AWS go to a disk that outlives deploys (`ci/cfn/ecs-pipeline.yaml`). Not yet seen running there
 - Restraint pass 3: a first house in fourteen clicks, thirteen faces, the camera through doors, two players in one talk
 - Restraint pass 2: camera holds in tight places, a neighbor's window leads on from the lamp, traps and buried lots fixed
 - Restraint pass 1: hoverboard, grabbing portals and join lines cut; two-shot conversations; seated pose; Ward faces
