@@ -27,6 +27,7 @@ export const seen = {
 const PARTS = [
   () => import('./wonder-rain.js'),
   () => import('./wonder-flash.js'),
+  () => import('./wonder-ring.js'),
 ];
 
 /** @type {{ name: string, update: (delta: number) => void }[]} */

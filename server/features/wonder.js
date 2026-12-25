@@ -5,7 +5,7 @@ import { lampOf, segmentAt } from '../../public/shared/land.js';
  * What the world notices about people who aren't asking it for anything: who has stopped, where, facing what.
  * It only reads what movement and signals already say; there are no messages to send it, so nothing to forge.
  *
- * Server → client: welcome.wonder { away, now, stars, shades } · wonder {pairs, ring, perch} · wonder_star {star} · wonder_shade {lot, list}
+ * Server → client: welcome.wonder { away, now, stars, shades } · wonder {pairs, ring, perch} · wonder_star {stars} · wonder_shade {lot, list}
  */
 
 const TICK_MS = 500;
