@@ -17,9 +17,9 @@ const CONTROLS = {
       ['Photo mode', 'P'], ['Mute', 'M'], ['Menu', 'Esc / Tab'], ['Settings', 'Ctrl/⌘ + S'],
     ]],
     ['Building', [
-      ['Start or stop', 'B'], ['Place', 'Left click'], ['Remove', 'Right click / X'], ['Copy a piece', 'Middle click'],
+      ['Start or stop', 'B'], ['Place', 'Left click'], ['Delete mode', 'X'], ['Delete one thing', 'Right click'], ['Copy a piece', 'Middle click'],
       ['Pick a piece', '1–9'], ['Next or previous set', 'Tab / Q'], ['Turn', 'R / scroll'], ['Tip', 'V'],
-      ['Free placement', 'Hold Shift'], ['Undo', 'Z'], ['Zoom', '+ − / Alt + scroll'], ['Stop', 'Esc'],
+      ['Free placement', 'Hold Shift'], ['Undo', 'Z'], ['Zoom', '+ − / Alt + scroll'], ['Leave delete mode, then stop', 'Esc'],
     ]],
   ],
   touch: [
@@ -28,7 +28,8 @@ const CONTROLS = {
       ['Glide', 'Hold jump in the air'], ['Dive while gliding', 'Dive button'], ['Look around', 'Drag'], ['Zoom', 'Pinch'],
     ]],
     ['Building', [
-      ['Start', 'Hammer button'], ['Move the piece', 'Drag it'], ['Place', 'Tap it or ✓'], ['Stop', '✕'],
+      ['Start', 'Hammer button'], ['Move the piece', 'Drag it'], ['Place', 'Tap it or ✓'],
+      ['Delete mode', 'Bin button, then tap things'], ['Stop', '✕'],
     ]],
   ],
   gamepad: [

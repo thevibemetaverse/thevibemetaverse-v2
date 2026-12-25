@@ -7,7 +7,7 @@
  *   far    the shell itself
  */
 import * as THREE from 'three';
-import { MATERIALS, PIECES, TINTS, isComponent, rotate } from '../shared/pieces.js';
+import { MATERIALS, PIECES, TINTS, YAWS, isComponent, rotate, tiltOf, yawOf } from '../shared/pieces.js';
 import { GLOW, MOVE, TINTED, farTemplate, template } from './build-geometry.js';
 import { TABLE, disposeHouse, houseDepth, houseMaterials, houseUniforms } from './build-material.js';
 import { applyVolume, lightVolume } from './build-light.js';
@@ -414,6 +414,25 @@ export class BuildView {
     if (p) this.#write(slot, PIECES[p.t].door === 'slide' ? 2 : 1, amount);
   }
 
+  /** Stand a loose mesh exactly where a piece is, door ajar and all. @param {number} slot @param {THREE.Object3D} mesh */
+  poseLike(slot, mesh) {
+    const p = this.pieces[slot];
+    if (!p) return;
+    turned.set((tiltOf(p.turn) / 8) * Math.PI * 2, (yawOf(p.turn) / YAWS) * Math.PI * 2, 0, 'YXZ');
+    mesh.matrix.makeRotationFromEuler(turned).setPosition(p.x, p.y, p.z).premultiply(this.group.matrixWorld);
+    const entry = this.placed.get(slot)?.entry;
+    const { mover } = template(p.t, p.m);
+    if (PIECES[p.t].door && entry && mover) {
+      const data = /** @type {Float32Array} */ (this.house.uTable.value.image.data);
+      const [angle, along] = [data[entry * 4 + 1], data[entry * 4 + 2]];
+      const pivot = new THREE.Vector3(...mover.pivot);
+      const axis = new THREE.Vector3(...mover.axis);
+      mesh.matrix.multiply(step.makeTranslation(pivot.clone().addScaledVector(axis, along)))
+        .multiply(step.makeRotationAxis(axis, angle)).multiply(step.makeTranslation(pivot.negate()));
+    }
+    mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+  }
+
   /** Radians per second, without a jump. @param {number} slot @param {number} speed */
   setSpin(slot, speed) {
     const entry = this.placed.get(slot)?.entry;
@@ -546,5 +565,17 @@ export function pieceGeometry(type, mat, tones) {
   g.setIndex(idx);
   return g;
 }
+
+/** @type {Map<string, THREE.BufferGeometry>} */
+const shapes = new Map();
+/** The same, made once and shared: for ghosts and marks. Never dispose it. @param {number} type @param {number} mat */
+export function sharedGeometry(type, mat) {
+  const key = `${type}:${mat}`;
+  let g = shapes.get(key);
+  if (!g) shapes.set(key, (g = pieceGeometry(type, mat)));
+  return g;
+}
+const turned = new THREE.Euler();
+const step = new THREE.Matrix4();
 
 export { isComponent };

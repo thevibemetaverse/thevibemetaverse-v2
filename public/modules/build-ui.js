@@ -1,5 +1,5 @@
 // @ts-check
-/** The one strip along the bottom while you build: kinds, then pieces and what they're made of. Paint takes its place while you hold the brush. */
+/** The one strip along the bottom while you build: kinds, then pieces and what they're made of. Paint takes its place while you hold the brush, and a red bar in delete mode. */
 import * as THREE from 'three';
 import { state } from './state.js';
 import { on } from './bus.js';
@@ -17,6 +17,7 @@ const GROUPS = [['floor', 'Ground'], ['wall', 'Walls'], ['frame', 'Frame'], ['ro
 const TIERS = [0, 9, 36];
 const ICON = 96;
 const BIN = '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13"/>';
+const UNDO = '<path d="M9 7 4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-3"/>';
 const NEAR_FRIEND = 50;
 /** Leave the choice alone this long and the strip steps back. */
 const QUIET_AFTER = 4;
@@ -53,18 +54,30 @@ function touchButton(name, label, icon, act) {
   return b;
 }
 
+/** A button with a word on it, and its key. @param {string} name @param {string} label @param {string} icon @param {string} key @param {() => void} act */
+function rowButton(name, label, icon, key, act) {
+  const b = /** @type {HTMLButtonElement} */ (el('button', `build__do build__do--${name}`));
+  b.type = 'button';
+  if (icon) b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+  b.append(el('span', '', label), el('kbd', '', key));
+  b.addEventListener('click', () => { b.blur(); act(); });
+  return b;
+}
+
 function build() {
   root = el('section', 'build');
   root.setAttribute('aria-label', 'Building');
   root.hidden = true;
-  part = { kinds: el('div', 'build__kinds'), pieces: el('div', 'build__pieces'), made: el('div', 'build__made'), friend: el('button', 'build__friend'), purse: el('p', 'build__purse') };
+  part = { kinds: el('div', 'build__kinds'), pieces: el('div', 'build__pieces'), made: el('div', 'build__made'), friend: el('button', 'build__friend'), bin: rowButton('bin', 'Delete', BIN, 'X', () => setAway(true)), away: el('div', 'build__away'), says: el('p', 'build__says'), purse: el('p', 'build__purse') };
   part.kinds.setAttribute('role', 'tablist');
   const row = el('div', 'build__row');
-  row.append(part.pieces, part.made);
+  part.says.setAttribute('role', 'status');
+  part.away.append(part.says, rowButton('undo', 'Undo', UNDO, 'Z', undoLast), rowButton('done', 'Done', '', 'X', () => setAway(false)));
+  row.append(part.pieces, part.made, part.bin, part.away);
   const touch = el('div', 'build__hands');
   touch.append(
-    touchButton('undo', 'Undo', '<path d="M9 7 4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-3"/>', undoLast),
-    touchButton('away', 'Take away', BIN, () => setAway(!hand.away)),
+    touchButton('undo', 'Undo', UNDO, undoLast),
+    touchButton('away', 'Delete mode', BIN, () => setAway(!hand.away)),
     touchButton('free', 'Place freely', '<path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/>', () => setFree(!hand.free)),
     touchButton('turn', 'Turn', '<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 2.5v4.3h-4.3"/>', () => turnHand(1)),
     touchButton('put', 'Place', '<path d="m5 12.5 4.5 4.5L19 7.5"/>', place),
@@ -131,11 +144,14 @@ export function refreshStrip() {
   const samePieces = drawn.split('|').slice(0, 2).join('|') === `${group}|${pieces.length}` && !drawn.endsWith('true');
   drawn = key;
   still = 0;
+  root.classList.toggle('is-away', hand.away);
+  root.classList.toggle('is-free', hand.free);
+  root.classList.toggle('is-bare', !house.structure.count);
   part.kinds.replaceChildren(...groups().map(([id, label]) => {
     const b = /** @type {HTMLButtonElement} */ (el('button', 'build__kind', label));
     b.type = 'button';
     b.setAttribute('role', 'tab');
-    b.setAttribute('aria-selected', String(id === group));
+    b.setAttribute('aria-selected', String(id === group && !hand.away));
     b.addEventListener('click', () => { b.blur(); show(id); });
     return b;
   }));
@@ -169,10 +185,7 @@ export function refreshStrip() {
   part.made.replaceChildren(
     ...(mats.length > 1 ? mats.map((m) => swatch(MATERIALS[m].name, MATERIALS[m].color, m === hand.m, () => take({ t: hand.t, m }))) : []),
     ...(tier ? [brush()] : []),
-    ...(house.structure.count ? [bin()] : []),
   );
-  root.classList.toggle('is-away', hand.away);
-  root.classList.toggle('is-free', hand.free);
 }
 
 /** Seconds left of saying where to find more. */
@@ -188,22 +201,24 @@ function tally() {
   if (!house) return;
   const have = purse();
   const cost = priceOf(hand.t, hand.m);
-  const n = marked();
-  const text = hand.away ? (n > 1 ? `Takes away ${n} pieces` : n ? 'Takes it away' : 'Point at something to take away')
-    : dear > 0 ? 'Not enough. Find loose ground' : hand.brush ? `${have} tokens` : `${cost} of ${have} tokens`;
+  if (hand.away) {
+    const says = consequence();
+    if (part.says.textContent !== says) part.says.textContent = says;
+  }
+  const text = dear > 0 ? 'Not enough. Find loose ground' : hand.brush || hand.away ? `${have} tokens` : `${cost} of ${have} tokens`;
   if (part.purse.textContent !== text) part.purse.textContent = text;
   part.purse.classList.toggle('is-short', !hand.away && !hand.brush && cost > have);
 }
 
-function bin() {
-  const b = /** @type {HTMLButtonElement} */ (el('button', 'build__brush build__bin'));
-  b.type = 'button';
-  b.title = 'Take away';
-  b.setAttribute('aria-label', 'Take away');
-  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${BIN}</svg>`;
-  b.setAttribute('aria-pressed', String(hand.away));
-  b.addEventListener('click', () => { b.blur(); setAway(!hand.away); });
-  return b;
+/** Delete mode's one line: what a click would do, before it does it. */
+function consequence() {
+  const it = marked();
+  const touch = state.isTouchDevice;
+  if (!it) return touch ? 'Tap anything to delete it' : 'Click anything to delete it';
+  if (it.blocked) return 'You can only delete what you added';
+  if (!it.falls) return `Delete the ${it.name}`;
+  const rest = it.falls === 1 ? '1 more piece falls with it' : `${it.falls} more pieces fall with it`;
+  return `${touch ? 'Tap again to delete' : 'Delete'} the ${it.name}. ${rest}`;
 }
 
 function brush() {
