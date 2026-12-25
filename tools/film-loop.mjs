@@ -23,5 +23,5 @@ for (let k = 1; k < BACK; k++) {
   add(Math.round(TO - (TO - FROM) * (e * e * (3 - 2 * e))));
 }
 execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', join(work, '%05d.jpg'), '-vf', 'format=yuv420p', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '19',
-  '-maxrate', '8M', '-bufsize', '16M', '-movflags', '+faststart', out], { stdio: 'inherit' });
+  '-maxrate', '3200k', '-bufsize', '6400k', '-movflags', '+faststart', out], { stdio: 'inherit' });
 console.log(`${out}: ${(n / 30).toFixed(1)} s`);

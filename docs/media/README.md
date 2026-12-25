@@ -11,6 +11,7 @@ alley are the game's characters, not players. The two at the edge of the world a
 | `vertical.mp4` | 29 s, 1080×1920 |
 | `vertical-nohead.mp4` | The same, without the giant head |
 | `loop.mp4` | 8 s, silent, no seam |
+| `loop-nohead.mp4` | The same, without the giant head |
 | `poster.jpg` | Still image |
 
 ## Captions
