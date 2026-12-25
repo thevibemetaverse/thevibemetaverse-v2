@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { emit } from './bus.js';
-import { BIOME, GREEN_RADIUS, REGIONS, TILE, WORLD_LIMIT, tileOf } from '../shared/land.js';
+import { BIOME, REGIONS, TILE, WORLD_LIMIT, inGreen, tileOf } from '../shared/land.js';
 
 const SIDE = Math.ceil(WORLD_LIMIT / TILE) * 2;
 const HALF = SIDE / 2;
@@ -27,14 +27,18 @@ const running = Array.from({ length: MAX_WAVES }, () => null);
 const patch = new THREE.Vector3(0, 0, 0);
 export const setPatch = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => patch.set(x, z, r);
 
-const uniforms = { uPatch: { value: patch }, uLoadMap: { value: map }, uWaves: { value: waves }, uLoadTime: { value: 0 } };
+/** xy: centre, z: how far the world has let go around it. */
+const unload = new THREE.Vector3(0, 0, 0);
+export const setUnload = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => unload.set(x, z, r);
+
+const uniforms = { uUnload: { value: unload }, uPatch: { value: patch }, uLoadMap: { value: map }, uWaves: { value: waves }, uLoadTime: { value: 0 } };
 
 const texel = (/** @type {number} */ tx, /** @type {number} */ tz) => ((tz + HALF) * SIDE + tx + HALF) * 4;
 const inMap = (/** @type {number} */ tx, /** @type {number} */ tz) => tx >= -HALF && tx < HALF && tz >= -HALF && tz < HALF;
 
 for (let tz = -HALF; tz < HALF; tz++) {
   for (let tx = -HALF; tx < HALF; tx++) {
-    if (Math.hypot((tx + 0.5) * TILE, (tz + 0.5) * TILE) > GREEN_RADIUS + 10) continue;
+    if (!inGreen((tx + 0.5) * TILE, (tz + 0.5) * TILE)) continue;
     data[texel(tx, tz)] = 255;
     data[texel(tx, tz) + 1] = BIOME.GREEN;
   }
@@ -122,6 +126,7 @@ export const LOAD_GLSL = /* glsl */ `
   uniform vec4 uWaves[${MAX_WAVES}];
   uniform float uLoadTime;
   uniform vec3 uPatch;
+  uniform vec3 uUnload;
   ivec2 loadTexel(vec2 xz) { return clamp(ivec2(floor(xz / ${TILE}.0)) + ${HALF}, ivec2(0), ivec2(${SIDE - 1})); }
   int biomeAt(vec2 xz) {
     int b = int(texelFetch(uLoadMap, loadTexel(xz), 0).g * 255.0 + 0.5);
@@ -131,9 +136,11 @@ export const LOAD_GLSL = /* glsl */ `
     float l = textureLod(uLoadMap, xz / ${(SIDE * TILE).toFixed(1)} + 0.5, 0.0).r - 0.5;
     int w = int(texelFetch(uLoadMap, loadTexel(xz), 0).b * 255.0 + 0.5);
     if (w > 0) l = min(l + 0.5, (uWaves[w - 1].z - distance(xz, uWaves[w - 1].xy)) / ${TILE}.0);
+    if (uUnload.z > 0.0) l = min(l, (distance(xz, uUnload.xy) - uUnload.z) / ${TILE}.0);
     return uPatch.z > 0.0 ? max(l, (uPatch.z - distance(xz, uPatch.xy)) / ${TILE}.0) : l;
   }
   float waveGlow(vec2 xz) {
+    if (uUnload.z > 0.0) return exp(-abs(distance(xz, uUnload.xy) - uUnload.z) / 9.0);
     int w = int(texelFetch(uLoadMap, loadTexel(xz), 0).b * 255.0 + 0.5);
     if (w == 0) return 0.0;
     float d = uWaves[w - 1].z - distance(xz, uWaves[w - 1].xy);

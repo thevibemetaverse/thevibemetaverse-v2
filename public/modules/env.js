@@ -25,6 +25,8 @@ export const env = {
   unloaded: 0,
   /** 0 in the open world, 1 deep in Neon Ward, where it is always 3 a.m. Set by regions/neon-ward-skyline.js. */
   gloom: 0,
+  /** 1 while the opening picture holds: flat noon light from behind the camera. Set by opening.js. */
+  staged: 0,
 };
 
 /** Fraction of the cycle that is daytime. */
@@ -49,6 +51,10 @@ export function updateEnv() {
   // The sun swings toward -Z near the horizon so sunrise and sunset land in frame.
   env.sunDir.set(Math.cos(a) * 0.85, Math.sin(a), -0.3 - 0.75 * Math.cos(a) ** 2).normalize();
   env.moonDir.set(-Math.cos(a) * 0.85, -Math.sin(a) * 0.45, -0.75).normalize();
+  if (env.staged > 0) {
+    env.phase = 0.2;
+    env.sunDir.set(0.42, 0.72, 0.55).normalize();
+  }
   const h = env.sunDir.y;
   env.night = 1 - THREE.MathUtils.smoothstep(h, -0.22, 0.12);
   env.golden = Math.exp(-((h / 0.2) ** 2)) * (1 - env.gloom);
