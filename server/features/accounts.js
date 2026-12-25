@@ -4,8 +4,8 @@ import { linkToken, tokenKey, unlinkOthers, unlinkToken } from '../profiles.js';
 import { cleanPublicText } from '../sanitize.js';
 
 /**
- * Accounts: a name and a password that open your home from any browser. Optional, and only worth
- * making once there is something to keep. Passwords are stored as salted scrypt hashes, never logged.
+ * Accounts: a name and a password that open your home from any browser. Nobody needs one to look round, play or help
+ * somebody else build; the first piece of your own house asks for it (builds.js). Passwords are stored as salted scrypt hashes, never logged.
  *
  * Client → server: account_make {name, pass} · account_open {name, pass} · account_pass {pass, next} · account_end
  * Server → client: welcome.account (name or '') · account {ok, name, why?, moved?}
@@ -23,8 +23,8 @@ const PASS_MAX = 128;
 const MAX_MISSES = 8;
 const MISS_WINDOW_MS = 15 * 60_000;
 /** New accounts, from everyone together. They are kept for good, so nobody gets to make them by the thousand. */
-const NEW_PER_SECOND = 0.5;
-const NEW_AT_ONCE = 20;
+const NEW_PER_SECOND = 2;
+const NEW_AT_ONCE = 60;
 
 /** @typedef {{ name: string, salt: string, hash: string, key: string, at: number }} Account */
 
@@ -129,6 +129,9 @@ export function register(hub) {
     if (unlinkToken(client.token)) reply(client, { ok: true, name: '', moved: true });
     else reply(client, { ok: false, why: 'home' });
   }, { perSecond: 0.5, burst: 3 });
+
+  /** Whether this person has one. */
+  hub.hasAccount = (client) => !!accountOf(client);
 
   hub.onJoin((client, welcome) => { welcome.account = accountOf(client)?.name ?? ''; });
   hub.every(MISS_WINDOW_MS, () => {

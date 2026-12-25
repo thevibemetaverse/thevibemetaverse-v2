@@ -184,6 +184,8 @@ export function register(hub) {
     s.eating = true;
     s.till = now() + EAT_MS;
     r.served++;
+    hub.tokens.pay(client, 'BOWL');
+    if (cooks.size > 1) hub.tokens.pay(client, 'BOWL_TOGETHER');
     tellRamen();
   }, { perSecond: 4, burst: 6 });
 

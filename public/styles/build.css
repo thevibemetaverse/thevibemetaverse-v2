@@ -34,6 +34,15 @@
 .build__friend[hidden] { display: none; }
 .build__hands, .build__touch--close, .build__touch--open { display: none; }
 
+.build__purse { margin: 0; color: var(--text-dim); font: 400 14px/1 var(--font); font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px #000c; }
+.build__purse.is-short { color: var(--accent); }
+/* Outside building the number only shows when it changes. */
+.tokens {
+  position: fixed; z-index: 14; left: 50%; bottom: calc(24vh + var(--safe-b)); transform: translateX(-50%); margin: 0; opacity: 0; transition: opacity .6s;
+  color: var(--text); font: 400 15px/1.2 var(--font); font-variant-numeric: tabular-nums; text-shadow: 0 1px 10px #000c, 0 0 2px #0008; pointer-events: none;
+}
+.tokens.is-on { opacity: 1; transition-duration: .2s; }
+
 body.is-building #interact-prompt, body.is-building #hold-prompt { display: none; }
 
 @media (hover: hover) {
@@ -63,7 +72,10 @@ body.is-building #interact-prompt, body.is-building #hold-prompt { display: none
   .build__touch--open:not([hidden]) { display: grid; position: fixed; z-index: 12; width: 58px; height: 58px; right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(180px + var(--safe-b)); color: var(--text); background: none; border-color: var(--line-strong); opacity: .7; }
   .build__touch--open[hidden] { display: none; }
   /* The first house needs neither. */
-  .is-learning .build__touch--away, .is-learning .build__touch--free { display: none; }
+  .is-learning .build__touch--free { display: none; }
+  .build__bin { display: none; }
+  .build.is-away .build__touch--away { background: #ece6da; color: #0c0e13; }
+  .build.is-away :is(.build__touch--turn, .build__touch--free) { visibility: hidden; }
   .build.is-free .build__touch--free { background: #ece6da; color: #0c0e13; }
   body.is-building #mobile-controls .touch-btn, body.is-building .menu-open { display: none; }
   body.is-building #joystick-zone { bottom: calc(144px + var(--safe-b)); }
@@ -78,10 +90,10 @@ body.is-building #interact-prompt, body.is-building #hold-prompt { display: none
 @media (prefers-reduced-motion: reduce) { .build { animation: none; } }
 
 .build-line {
-  position: fixed; z-index: 15; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); margin: 0; width: max-content; max-width: 88vw; text-align: center;
+  position: fixed; z-index: 15; left: 50%; bottom: calc(176px + var(--safe-b)); transform: translateX(-50%); margin: 0; width: max-content; max-width: 88vw; text-align: center;
   color: var(--text); font: 400 16px/1.3 var(--font); text-shadow: 0 1px 12px #000c, 0 0 2px #0008; pointer-events: none; animation: calm-in .5s ease;
 }
 .build-line[hidden] { display: none; }
 /* A friend is here, and the button about them stands where the line was. */
-body:has(.build__friend:not([hidden])) .build-line { bottom: calc(202px + var(--safe-b)); }
+body:has(.build__friend:not([hidden])) .build-line { bottom: calc(226px + var(--safe-b)); }
 @media (pointer: coarse) { .build-line { bottom: auto; top: calc(18vh + var(--safe-t)); } }

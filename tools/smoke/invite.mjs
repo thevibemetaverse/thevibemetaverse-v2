@@ -57,6 +57,7 @@ export async function run(check, { join, sleep, restart }) {
   b.put('foundation', 0, 0, 0);
   b.put('foundation', 16, 0, 0);
   let k = 1;
+  await ada.keep();
   ada.send({ type: 'piece_add', lot: home, k: k++, ps: b.pieces.map(wire) });
   await sleep(120);
   const ids = ada.last('piece_add').ids;

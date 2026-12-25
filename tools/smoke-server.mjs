@@ -45,6 +45,13 @@ function join_(token, name) {
       at: (x, y, z) => bot.send({ type: 'state', x, y, z, ry: 0, moving: true, flags: 0 }),
       last: (type) => log.findLast((m) => m.type === type),
       count: (type) => log.filter((m) => m.type === type).length,
+      /** A name and a password, which a first house needs. */
+      async keep() {
+        const had = bot.count('account');
+        bot.send({ type: 'account_make', name: `${name} ${bot.welcome.wallet.pid.slice(0, 6)}`, pass: 'only for the test' });
+        for (let i = 0; i < 100 && bot.count('account') === had; i++) await sleep(50);
+        if (!bot.last('account')?.ok) throw new Error(`no account for ${name}: ${bot.last('account')?.why}`);
+      },
     };
     ws.on('message', (d) => {
       const m = JSON.parse(String(d));

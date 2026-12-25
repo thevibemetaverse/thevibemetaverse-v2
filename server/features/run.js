@@ -62,6 +62,8 @@ export function register(hub) {
       if (!run.lit || time < SHORTEST || c.y > 16 || Math.hypot(c.x - LAST.x, c.z - LAST.z) > LAST.reach) continue;
       going.delete(id);
       const { pid } = c.profile;
+      hub.tokens.pay(c, 'RUN');
+      if (runs[pid] && time < runs[pid].time) hub.tokens.pay(c, 'RUN_BEST');
       runs[pid] = { name: c.name || '', time: Math.round(time * 100) / 100, at: t, path: run.path };
       store.data.at = t;
       const all = Object.entries(runs);

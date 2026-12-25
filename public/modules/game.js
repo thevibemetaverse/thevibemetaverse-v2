@@ -52,6 +52,7 @@ import { initSay, updateSay } from './say.js';
 import { initNpcs, updateNpcs } from './npc.js';
 import { initNeighbors, updateNeighbors } from './neighbors.js';
 import { initGreenFolk, updateGreenFolk } from './npc-green.js';
+import { initTokens, updateTokens } from './tokens.js';
 import { initWonder, updateWonder } from './wonder.js';
 
 /**
@@ -83,6 +84,7 @@ const FEATURES = [
   ['lamps', initLamps, updateLamps],
   ['vista', initVista, updateVista],
   ['build', initBuild, updateBuild],
+  ['tokens', initTokens, updateTokens], // after build: it asks about your house
   ['opening', initOpening, updateOpening],
   ['neighbors', initNeighbors, updateNeighbors],
   ['evening', initEvening, updateEvening],

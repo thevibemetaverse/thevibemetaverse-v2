@@ -1,10 +1,14 @@
 // @ts-check
+import { state } from './state.js';
 import { onNet, sendNet } from './net.js';
 import { on } from './bus.js';
 import { home } from './land.js';
 import { closePanel, dockItems, el, togglePanel } from './ui.js';
 
-/** Keeping your home: a name and a password, offered in the menu once there's something to keep. */
+/**
+ * Keeping your home: a name and a password. The menu offers it once your lamp is lit; picking up the tools for your
+ * first house asks for it, and hands them to you the moment it's done.
+ */
 
 const WHY = {
   name: 'Use 3 to 20 letters or numbers.',
@@ -18,6 +22,8 @@ const WHY = {
 };
 
 let account = '';
+/** What they were about to do. @type {(() => void) | null} */
+let then = null;
 /** @type {HTMLElement | null} */
 let line = null;
 /** @type {HTMLButtonElement | null} */
@@ -53,7 +59,10 @@ function askFor({ title, intro, action, make, other }) {
     if (button) button.disabled = true;
     if (!sendNet({ type: make ? 'account_make' : 'account_open', name: name.input.value, pass: pass.input.value })) answer({ ok: false, why: 'busy' });
   });
-  if (togglePanel({ id: 'account', title, content: form })) name.input.focus({ preventScroll: true });
+  if (togglePanel({ id: 'account', title, content: form, onClose: () => { then = null; } })) {
+    // A moment later, or the key that opened this is typed into it.
+    setTimeout(() => name.input.focus({ preventScroll: true }), 0);
+  }
 }
 
 const openKeep = () => askFor({
@@ -61,6 +70,15 @@ const openKeep = () => askFor({
   intro: 'Choose a name and a password, and this home opens from any browser. There’s no email, so we can’t reset the password. Save it somewhere.',
   other: { label: 'I already have a home', open: openReturn },
 });
+/** Before the first piece. @param {() => void} next */
+function openFirst(next) {
+  askFor({
+    title: 'Before you build', action: 'Start building', make: true,
+    intro: 'Choose a name and a password, so what you build is yours from any browser. There’s no email, so we can’t reset the password. Save it somewhere.',
+    other: { label: 'I already have a home', open: openReturn },
+  });
+  then = next;
+}
 const openReturn = () => askFor({
   title: 'Go back home', action: 'Open the door', make: false,
   intro: 'The name and password you kept your home with.',
@@ -85,11 +103,14 @@ function answer(/** @type {{ ok: boolean, name?: string, why?: keyof typeof WHY,
   }
   account = msg.name ?? '';
   offer();
+  const next = then;
   closePanel();
+  if (account) next?.();
 }
 
 /** What the menu says depends on what there is to keep. */
 function offer() {
+  state.account = account;
   const label = account ? `Kept as ${account}` : home.lit ? 'Keep this home' : 'I’ve been here before';
   dockItems.set('account', { id: 'account', label, onClick: account ? openSignedIn : home.lit ? openKeep : openReturn });
 }
@@ -97,6 +118,7 @@ function offer() {
 export function initAccount() {
   onNet('welcome', (msg) => { account = msg.account ?? ''; offer(); });
   onNet('account', answer);
+  on('account:needed', ({ next }) => openFirst(next));
   on('land:ready', offer);
   on('land:lot', offer);
   offer();
