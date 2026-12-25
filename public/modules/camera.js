@@ -68,9 +68,11 @@ const BUILDING_CLOSE = 11;
 const rooms = new Float32Array(13).fill(-1);
 let look = 0;
 /** The two-shot while someone is talking to you: `k` eases in and out, `at` is the point between you. */
-const two = { k: 0, since: 0, yaw: 0, apart: 0, at: new THREE.Vector3(), who: /** @type {object | null} */ (null) };
+const two = { k: 0, nudged: 0, since: 0, yaw: 0, apart: 0, at: new THREE.Vector3(), who: /** @type {object | null} */ (null) };
+/** Turning the view by less than this, all told, doesn't end it. */
+const NUDGE = 0.12;
 /** Closest and furthest the camera stands for it, and how far across the frame the two of you are kept. */
-const TWO_NEAR = 19;
+const TWO_NEAR = 12.5;
 const TWO_ACROSS = 6;
 let trauma = 0;
 let settled = false;
@@ -89,6 +91,9 @@ export function createCamera() {
 export function orbitBy(/** @type {number} */ yaw, /** @type {number} */ pitch) {
   state.orbitAngle += yaw;
   state.orbitPitch = clamp(state.orbitPitch + pitch, state.buildMode ? -1.15 : CAMERA_PITCH_MIN, CAMERA_PITCH_MAX);
+  // A hand resting on the mouse isn't looking around.
+  two.nudged += Math.abs(yaw) + Math.abs(pitch);
+  if (two.who && two.nudged < NUDGE) return;
   state.lastLookAt = performance.now();
 }
 
@@ -152,6 +157,7 @@ function frameTalk(p, /** @type {number} */ delta) {
   const at = talk?.at;
   if (talk && at && talk !== two.who) {
     two.since = performance.now();
+    two.nudged = 0;
     two.apart = Math.hypot(at.x - p.x, at.z - p.z);
     const toward = Math.atan2(at.x - p.x, at.z - p.z);
     const side = Math.asin(clamp(TWO_ACROSS / Math.max(two.apart, 0.1), 0.45, 0.98));
@@ -201,7 +207,7 @@ function easeView(/** @type {number} */ delta) {
 
   // On a chair: lower, and closer.
   view.sit += ((state.avatar?.emote?.id === 'chair' ? 1 : 0) - view.sit) * damp(3, delta);
-  const goalY = p.y + CAMERA_LOOK_HEIGHT - two.k * 1.6 - view.sit * 2.2;
+  const goalY = p.y + CAMERA_LOOK_HEIGHT - two.k * 0.4 - view.sit * 2.2;
   const jumped = !settled || focus.distanceToSquared(p) > SNAP_DISTANCE ** 2;
   if (jumped) {
     focus.set(p.x, goalY, p.z);
