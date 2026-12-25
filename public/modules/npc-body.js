@@ -1,7 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { gltfLoader } from './loader.js';
-import { patchLoad } from './load-field.js';
+import { facing, patchLoad } from './load-field.js';
 import { PIECES, PROPS } from './npc-clothes.js';
 
 /**
@@ -209,10 +209,21 @@ const FACE_GLSL = /* glsl */ `
     return c * (1.0 - front * max(-vFace.w, 0.0) * spots * 0.32);
   }`;
 
+/** A soft light from beside the lens on whoever is talking, only as much as the place itself is short of. */
+const FILL_GLSL = /* glsl */ `
+  float held = uFacing.w * (1.0 - smoothstep(2.5, 6.5, distance(vLoad, uFacing.xyz)));
+  if (held > 0.0) {
+    float toward = 0.35 + 0.65 * max(0.0, dot(normal, normalize(normalize(vViewPosition) + vec3(-0.5, 0.35, 0.0))));
+    float has = dot(outgoingLight, vec3(0.3, 0.59, 0.11)) / (dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) + 0.02);
+    outgoingLight += diffuseColor.rgb * vec3(1.0, 0.86, 0.72) * toward * held * 0.55 * (1.0 - smoothstep(0.1, 0.7, has));
+  }
+  #include <opaque_fragment>`;
+
 function cloth(/** @type {THREE.Texture} */ map) {
   if (clothMaterial) return clothMaterial;
   const m = new THREE.MeshStandardMaterial({ map, metalness: 0, side: THREE.DoubleSide });
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uFacing = { value: facing };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 aDye; attribute vec3 aWear; attribute vec4 aOpen; attribute vec4 aFace; attribute vec4 aLook;
@@ -222,6 +233,7 @@ function cloth(/** @type {THREE.Texture} */ map) {
         vDye = aDye; vWear = aWear; vOpen = aOpen; vRest = position; vFace = aFace; vLook = aLook;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
+        uniform vec4 uFacing;
         varying vec3 vDye; varying vec3 vWear; varying vec4 vOpen; varying vec3 vRest; varying vec4 vFace; varying vec4 vLook;
         ${NOISE_GLSL}
         ${FACE_GLSL}`)
@@ -243,7 +255,8 @@ function cloth(/** @type {THREE.Texture} */ map) {
         diffuseColor.rgb = tone;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(wearRough + (vWear.x >= 0.5 ? (clothNoise(vRest * 5.0) - 0.5) * 0.18 : 0.0), 0.08, 1.0);')
       // A little of a surface's own color in full shade, so nobody's face goes to ash.
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (0.07 + vWear.z);');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (0.07 + vWear.z);')
+      .replace('#include <opaque_fragment>', FILL_GLSL);
   };
   m.customProgramCacheKey = () => 'npc-cloth';
   clothMaterial = patchLoad(m, true);
@@ -257,8 +270,10 @@ function hairMaterial(/** @type {THREE.Texture} */ map, /** @type {string} */ co
   const dye = new THREE.Color(color);
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uDye = { value: dye };
+    shader.uniforms.uFacing = { value: facing };
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uDye;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uDye;\nuniform vec4 uFacing;')
+      .replace('#include <opaque_fragment>', FILL_GLSL)
       // The strands are nearly black in the file: keep their pattern, lift it, then dye.
       .replace('#include <map_fragment>', `vec4 strand = texture2D(map, vMapUv);
         diffuseColor = vec4(uDye * clamp(0.45 + dot(strand.rgb, vec3(1.0)) * 9.0, 0.0, 1.7), strand.a);`);

@@ -33,6 +33,8 @@ export const setUnload = (/** @type {number} */ x, /** @type {number} */ z, /** 
 
 /** xyz: the player's chest, w: 1 while the camera is following them. */
 export const sightline = new THREE.Vector4(0, 0, 0, 0);
+/** xyz: the face of whoever is talking to the player, w: how much of a lamp the camera holds up to it. */
+export const facing = new THREE.Vector4(0, 0, 0, 0);
 /** Keep what stands between the camera and here from hiding it. `k` 0 to stop. */
 export const setSightline = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ k) => sightline.set(x, y, z, k);
 

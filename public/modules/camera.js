@@ -4,7 +4,7 @@ import { state } from './state.js';
 import { terrainHeight } from './terrain.js';
 import { roomClear, surfaceBelow, viewClear } from './physics.js';
 import { MOVE_FLAGS } from './net.js';
-import { setSightline } from './load-field.js';
+import { facing, setSightline } from './load-field.js';
 import { partner } from './say.js';
 import {
   CAMERA_AUTO_FOLLOW_DELAY,
@@ -71,6 +71,7 @@ let look = 0;
 const two = { k: 0, nudged: 0, since: 0, yaw: 0, apart: 0, at: new THREE.Vector3(), who: /** @type {object | null} */ (null) };
 /** Turning the view by less than this, all told, doesn't end it. */
 const NUDGE = 0.12;
+const FACE_HEIGHT = 9;
 /** Closest and furthest the camera stands for it, and how far across the frame the two of you are kept. */
 const TWO_NEAR = 12.5;
 const TWO_ACROSS = 6;
@@ -189,8 +190,11 @@ function frameTalk(p, /** @type {number} */ delta) {
   two.who = talk;
   const on = talk && at && state.lastLookAt < two.since && two.apart < 24;
   two.k += ((on ? 1 : 0) - two.k) * damp(on ? 3 : 4.5, delta);
+  facing.w = two.k;
   if (!on || !at) return;
-  two.at.set((at.x - p.x) / 2, 0, (at.z - p.z) / 2);
+  const up = (at.y ?? p.y) - p.y;
+  facing.set(at.x, p.y + up + FACE_HEIGHT, at.z, two.k);
+  two.at.set((at.x - p.x) / 2, clamp(up / 2, -3, 3), (at.z - p.z) / 2);
   const off = euclideanModulo(two.yaw - state.orbitAngle + Math.PI, Math.PI * 2) - Math.PI;
   state.orbitAngle += off * damp(2.6, delta);
   state.orbitPitch += (0.1 - state.orbitPitch) * damp(2.6, delta);
@@ -369,8 +373,9 @@ function placeCamera(camera, /** @type {number} */ delta) {
   view.jumped = false;
   camera.position.set(x, Math.max(y + view.lift, terrainHeight(x, z) + 1), z);
   camera.lookAt(eye);
-  setSightline(focus.x, focus.y, focus.z, 1);
   focus.addScaledVector(two.at, -two.k);
+  // Opened toward you, never toward the middle of the two of you: that can be a counter.
+  setSightline(focus.x, focus.y, focus.z, 1);
   camera.rotateX(view.tilt * view.clear * (1 - two.k));
   camera.rotateZ(view.roll);
   if (trauma > 0) shake(camera);
