@@ -114,3 +114,12 @@
 - **Everyone has their own go at loose ground,** and two people at the same one each get more. Nobody races for it.
 - **An account before the first piece of your own house.** The owner asked for it. Looking round, the lamp, the jobs and helping
   in somebody else's house stay open to everyone. A house started before this rule carries on without one.
+
+## The camera stays behind you
+
+- **It always comes round to your back,** on foot, on the board and under the glider. The owner asked for it. It's a
+  spring that eases in and doesn't overshoot, and it trails a bend by about 20 degrees on foot, so you see yourself turn.
+- **What you're holding keeps its way across the ground while the view turns.** Down turns you about and you run on;
+  without this you'd spin on the spot. Holding sideways goes on turning, so one key steers round a bend.
+- **Looking around is still yours.** Drag or use the look keys and it lets go. It comes back 0.8 seconds after you stop,
+  once you're moving. Standing still, it stays where you left it. The numbers are `CAMERA_FOLLOW_*` and `STEER_*`.

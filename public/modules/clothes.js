@@ -184,10 +184,18 @@ function openWardrobe() {
   }
 }
 
+/** The wardrobe is open, and the view turned round to show you. */
+let facingYou = false;
+
 export function initClothes() {
   addDockButton({ id: 'wardrobe', icon: '', label: 'Name and clothes', onClick: openWardrobe });
   onKey('KeyC', openWardrobe);
   on('local:model', () => dress(state.playerModel, mine));
+  // Done looking at yourself: the view is free to go back behind you.
+  on('panel', (id) => {
+    if (id !== 'clothes' && facingYou) state.lastLookAt = performance.now();
+    facingYou = id === 'clothes';
+  });
   onNet('welcome', ({ look }) => {
     if (!look) return;
     mine = look;
