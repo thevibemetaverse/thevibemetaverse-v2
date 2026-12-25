@@ -65,6 +65,7 @@ ones that happen.
 | `chair_back` | carrying it back to him | he sits. It doesn't squeak. Oz needs an eraser |
 | `ward_met`, `cold_met`, `default_met` | the first line anyone says there | the Green starts to know where you've been |
 | `default_copy` | finding a copy of the player's own house in Default | Mika saw them there |
+| `head_legs`, `head_run` | a small part of him by the door, who found some legs; beating him round the lamp and back | he had you second. It's the first thing he's got wrong in eleven years |
 | `head_truth`, `head_asked` | the room behind his eyes | *What do I keep?* |
 
 There are no dialog choices anywhere. You accept the chair by picking it up and refuse it by walking away.
@@ -82,7 +83,7 @@ in an exclamation mark, the neighbors own the same door, and nobody remembers wh
 still comes in.
 
 **Ask him** (`end_ask`): sit down in the empty chair opposite, and wait. Only there for someone who heard him hope to
-be surprised, and heard from Odile what was taken. Nobody has asked what *he* wants. He wants a street, a lamp, and to
+be surprised, surprised him, and heard from Odile what was taken. Nobody has asked what *he* wants. He wants a street, a lamp, and to
 be wrong about the weather. The rest goes home. There is a small head on Mika's porch rail.
 
 ## People
@@ -747,6 +748,35 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - Some of me is me. Some is what people chose when they were tired. I can’t tell from in here.
 - You’ve been out there. You put a light on.
 - What do I keep?
+
+#### legs
+
+*after head_1 → head_legs*
+- Don’t look up. He’ll think we’re talking about him.
+- I found some legs. They were in a drawer, under L.
+- I’ve worked out the fastest way to run. The arms go behind.
+- Round the lamp and back. I go when you go. I’ll know.
+
+*after head_legs; every time*
+- Round the lamp and back.
+- I go when you go.
+
+#### legsLost
+
+*after head_legs; every time*
+- I had you finishing there.
+- To the inch, actually. Again, if you like.
+
+#### legsWon
+
+*after head_legs → head_run*
+- Oh.
+- I had you second.
+- That’s the fifth one, then. I thought it would feel worse.
+
+*after head_run; every time*
+- Again.
+- I’ll have to stop counting in fives.
 
 #### open
 

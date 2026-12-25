@@ -5,7 +5,7 @@ import { BOARD_HOVER, MOVE_FLAG_FLIP } from './constants.js';
 import { createBoard, createGlider, GRIP_HALF_WIDTH } from './gear.js';
 import {
   B, EMOTE_POSES, J, JOINT_COUNT, POSE_SIZE,
-  boardPose, fallPose, flipArc, glidePose, holdTPose, idlePose, jumpPose, runPose, swimPose, tuckPose, walkPose,
+  boardPose, fallPose, flipArc, glidePose, holdArmsBack, holdTPose, idlePose, jumpPose, runPose, swimPose, tuckPose, walkPose,
 } from './avatar-poses.js';
 
 /**
@@ -117,6 +117,8 @@ export class Avatar {
     this.sway = sway;
     /** Moves with its arms in a T (see holdTPose). */
     this.tPoses = false;
+    /** Runs with its arms out behind (see holdArmsBack). */
+    this.armsBack = false;
     /** Only on a figure of light: how much of it has dissolved. @type {((share: number) => void) | null} */
     this.setReveal = null;
     /** The figure of light this avatar is stepping out of. @type {Avatar | null} */
@@ -331,7 +333,7 @@ export class Avatar {
       if (this.tPoses) {
         holdTPose(target);
         target[B.ROLL] *= 1.7; // banks into turns like a plane
-      }
+      } else if (this.armsBack) holdArmsBack(target);
     } else {
       idlePose(target, this);
     }

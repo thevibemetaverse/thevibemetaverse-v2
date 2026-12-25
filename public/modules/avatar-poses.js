@@ -142,6 +142,18 @@ export function holdTPose(p) {
   p[J.CHEST * 3 + 2] = -p[J.HIPS * 3 + 2] - p[J.SPINE * 3 + 2];
 }
 
+/** Chest out in front, arms straight out behind, as if they'd only slow you down. Layer over a run. @param {Float32Array} p */
+export function holdArmsBack(p) {
+  const bob = p[J.CHEST * 3 + 1];
+  set(p, J.SPINE, 0.3);
+  set(p, J.CHEST, 0.36, bob * 0.3);
+  set(p, J.HEAD, -0.62);
+  set(p, J.ARM_L, 0.98, 0, 0.2);
+  set(p, J.ARM_R, 0.98, 0, -0.2);
+  both(p, J.FORE_L, 0.06);
+  both(p, J.HAND_L, 0.12);
+}
+
 /** @type {Pose} */
 export function jumpPose(p) {
   set(p, J.SPINE, -0.06);

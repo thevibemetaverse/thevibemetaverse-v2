@@ -23,11 +23,11 @@ export const FLAGS = new Set([
 /** Three ways it can end. One each, for good. */
 export const ENDINGS = Object.freeze(['end_open', 'end_finish', 'end_ask']);
 
-/** What has to be true first. Asking him what he wants takes having met what he kept, and having heard him hope to be surprised. */
+/** What has to be true first. Asking him what he wants takes having met what he kept, and having heard him hope to be surprised, and having surprised him once. */
 const NEEDS = /** @type {Record<string, string[]>} */ ({
   end_open: ['head_asked'],
   end_finish: ['head_asked'],
-  end_ask: ['head_asked', 'head_fifth', 'odile_truth'],
+  end_ask: ['head_asked', 'head_fifth', 'head_run', 'odile_truth'],
   chair_back: ['tam_gift'],
 });
 

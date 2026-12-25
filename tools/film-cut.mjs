@@ -1,7 +1,7 @@
 /**
  * Cuts filmed frames together, renders the game's own instruments and effects under them, and sets the words.
  *
- *   node tools/film-cut.mjs <main|vertical> <frames dir> <out.mp4> [--nohead] [--sound-only]
+ *   node tools/film-cut.mjs <main|vertical|run|run-tall> <frames dir> <out.mp4> [--nohead] [--sound-only]
  *
  * <frames dir> holds one folder per shot, as film.mjs leaves them.
  */
@@ -16,7 +16,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const [name, frames, out, ...rest] = process.argv.slice(2);
 const edit = edits[name];
-if (!edit || !out) throw new Error('usage: film-cut.mjs <main|vertical> <frames dir> <out.mp4> [--nohead] [--sound-only]');
+if (!edit || !out) throw new Error('usage: film-cut.mjs <main|vertical|run|run-tall> <frames dir> <out.mp4> [--nohead] [--sound-only]');
 const nohead = rest.includes('--nohead');
 const [W, H] = edit.size;
 const tall = H > W;
@@ -105,6 +105,42 @@ async function score(/** @type {{ timeline: any[], total: number }} */ { timelin
     for (let k = 0, t = from; t < to; k++, t += 0.125) if (t >= 0) m.step(step + k, t + 0.02);
   };
 
+  /** Sol's legs: wind, a murmur, and then somebody starts the music. It stops when he's wrong. */
+  const race = async () => {
+    await import('/modules/say.js');
+    const near = at('run-near').t;
+    const end = at('run-end').t;
+    const last = at('run-last').t;
+    bed(0, near, 0.16, 'bandpass', 320, 0.6, 0.3);
+    hit('slam', 0.02, 0.8, { pitch: 0.75, send: 0.6 });
+    for (const p of timeline) {
+      // One murmur a word, as in the game.
+      const words = p.text?.split(/\s+/).length ?? 0;
+      for (let k = 0; k < words; k++) hit(`murmur${Math.floor(hash(k, p.t + 2) * 5)}`, p.t + p.at[0] + 0.1 + k * 0.15, 3.4, { pitch: 0.7 * (0.96 + 0.08 * hash(k, 5)) });
+    }
+    hit('rise', near - 2.05, 0.4);
+    hit('slam', near, 0.5);
+    hit('dust', near, 0.8);
+    const g = ctx.createGain();
+    g.connect(master);
+    g.gain.setValueAtTime(1, end - 0.02);
+    g.gain.linearRampToValueAtTime(0, end + 0.01);
+    const c = createClubMusic(ctx, g, wet);
+    while (c.prepareNext());
+    c.room.value = 0.12;
+    c.level.setValueAtTime(1, 0);
+    c.wall.setValueAtTime(15000, 0);
+    for (let k = 0; near + k * 0.125 < end; k++) c.step(16 * 64 + k, near + k * 0.125, { e: 0.8, build: -1, drop: Math.floor(k / 16) + 4 });
+    for (let t = near, k = 0; t < end - 0.05; t += 0.25, k++) hit('step', t, 1.5, { pitch: 0.9 + 0.2 * hash(k, 9), pan: k % 2 ? 0.25 : -0.25 });
+    bed(near, end, 0.1, 'bandpass', 620, 0.5, 0.2);
+    hit('lantern', at('run-lamp').t + 0.6, 0.9);
+    bed(end + 0.05, total, 0.16, 'bandpass', 320, 0.6, 0.3);
+    song({ night: 1 }, 128 * 36, last - 0.02, total - 1.2, [[0, 0], [last - 0.05, 0], [last + 0.1, 2.4], [total - 1.2, 2], [total - 0.1, 0]]);
+    hit('slam', last, 0.6, { pitch: 0.75, send: 0.6 });
+    hit('claim', last + 0.5, 0.9);
+  };
+
+  const film = () => {
   const pic = at('picture');
   const lamp = at('lamp');
   const club = at('club');
@@ -203,6 +239,8 @@ async function score(/** @type {{ timeline: any[], total: number }} */ { timelin
   // 6. Home.
   song({ night: 1 }, 128 * 36, sky.t - 0.02, total - 1.5, [[0, 0], [sky.t - 0.1, 0], [sky.t + 0.2, 2.6], [total - 1.4, 2.2], [total - 0.1, 0]]);
   hit('claim', sky.t + 0.5, 0.9);
+  };
+  if (at('run-face')) await race(); else film();
 
   const b = await ctx.startRendering();
   const [l, r] = [b.getChannelData(0), b.getChannelData(1)];
@@ -255,7 +293,8 @@ const raw = ['-f', 's16le', '-ar', '48000', '-ac', '2', '-i', join(work, 'sound.
       for (let i = 0; i < Math.round(p.dur * FPS); i++) symlinkSync(join(dir, `${String(Math.round(p.from * FPS) + i).padStart(5, '0')}.jpg`), join(seq, `${String(n++).padStart(5, '0')}.jpg`));
     }
     const inputs = cards.flatMap((c, i) => ['-loop', '1', '-framerate', String(FPS), '-t', String(Math.min(c.to, total) - c.from), '-i', join(work, `t${i}.png`)]);
-    let last = '0:v';
+    // Filmed smaller, it's brought up to size here.
+    let last = 'full';
     const graph = cards.map((c, i) => {
       const long = Math.min(c.to, total) - c.from;
       const fades = `fade=in:st=0:d=0.3:alpha=1${c.to < total ? `,fade=out:st=${long - 0.3}:d=0.3:alpha=1` : ''}`;
@@ -263,6 +302,7 @@ const raw = ['-f', 's16le', '-ar', '48000', '-ac', '2', '-i', join(work, 'sound.
       last = `v${i}`;
       return s;
     });
+    graph.unshift(`[0:v]scale=${W}:${H}:flags=lanczos[full]`);
     graph.push(`[${last}]fade=out:st=${total - 0.7}:d=0.7,format=yuv420p[v]`);
     execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', join(seq, '%05d.jpg'), '-i', join(work, 'sound.wav'), ...inputs, '-filter_complex', graph.join(';'),
       '-map', '[v]', '-map', '1:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', '3100k', '-bufsize', '9000k', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '160k', '-t', String(total), '-movflags', '+faststart', out], { stdio: 'inherit' });
