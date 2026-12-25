@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { PORTALS_PRODUCTION_ORIGIN } from './vendor/portals/sdk/network.js';
 import { attachMultiplayerWebSocket } from './server/multiplayer-ws.js';
+import { withStartupHints } from './server/preload.js';
 import { flushAllStores } from './server/store.js';
 
 /** Ensure the static portal hub (network index) is listed so the metaverse is not the only destination. */
@@ -46,46 +47,57 @@ const PORT = process.env.PORT || 3000;
 
 app.disable('x-powered-by');
 app.use(compression());
-app.use(express.json({ limit: '16kb' }));
+app.use((_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
+
+const PORTALS_BASE = (process.env.PORTALS_SERVER || PORTALS_PRODUCTION_ORIGIN).replace(/\/$/, '');
+/** The registry is asked once a minute however many people open the game, and never waited for longer than this. */
+const PORTALS_FRESH_MS = 60_000;
+const PORTALS_WAIT_MS = 5_000;
+/** @type {{ at: number, list: Promise<any[]> }} */
+let portals = { at: -Infinity, list: Promise.resolve([]) };
+
+async function askForPortals() {
+  try {
+    const r = await fetch(`${PORTALS_BASE}/portals.json`, { signal: AbortSignal.timeout(PORTALS_WAIT_MS) });
+    if (!r.ok) throw new Error(`status ${r.status}`);
+    const data = await r.json();
+    return mergePortalHub(data, PORTALS_BASE);
+  } catch (err) {
+    console.warn('Could not reach portals server:', err.message);
+    return [];
+  }
+}
 
 // Before express.static so this is never shadowed by public/portals.json
 app.get('/portals.json', async (req, res) => {
-  const base = (process.env.PORTALS_SERVER || PORTALS_PRODUCTION_ORIGIN).replace(/\/$/, '');
-  const upstream = `${base}/portals.json`;
-  try {
-    const r = await fetch(upstream);
-    if (!r.ok) {
-      console.warn('Portals upstream returned', r.status, upstream);
-      return res.json([]);
-    }
-    const data = await r.json();
-    const list = Array.isArray(data) ? data : [];
-    // Remove our own entry so we never show a portal back to ourselves
-    const selfOrigin = new URL(req.protocol + '://' + req.get('host')).origin;
-    const filtered = list.filter((p) => {
-      if (!p?.url) return false;
-      try { return new URL(p.url).origin !== selfOrigin; } catch { return true; }
-    });
-    res.json(mergePortalHub(filtered, base));
-  } catch (err) {
-    console.warn('Could not reach portals server:', err.message, upstream);
-    res.json([]);
-  }
+  if (Date.now() - portals.at > PORTALS_FRESH_MS) portals = { at: Date.now(), list: askForPortals() };
+  // Remove our own entry so we never show a portal back to ourselves
+  const self = req.get('host');
+  res.json((await portals.list).filter((p) => {
+    try { return new URL(p.url).host !== self; } catch { return false; }
+  }));
 });
 
 // Vendored libs and models are never edited in place — let browsers keep them.
 app.use('/vendor', express.static(join(__dirname, 'public', 'vendor'), { maxAge: '30d' }));
 app.use('/assets', express.static(join(__dirname, 'assets'), { maxAge: '7d' }));
 
+/** @type {{ page: string, hinted: Promise<string> }} */
+let front = { page: '', hinted: Promise.resolve('') };
+
 /** Link previews need an absolute image address, and only the request knows which domain we're on. */
 app.get('/', async (req, res, next) => {
   try {
     const page = await readFile(join(__dirname, 'public', 'index.html'), 'utf8');
+    if (page !== front.page) front = { page, hinted: withStartupHints(page) };
     const host = req.get('host') ?? '';
     const local = /^(localhost|127\.0\.0\.1)(:|$)/.test(host);
     // TLS ends at the load balancer, so the request itself always looks like plain http.
     const origin = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${local ? 'http' : 'https'}://${host}` : '';
-    res.set('Cache-Control', 'no-cache').type('html').send(page.replace('content="/og.jpg"', `content="${origin}/og.jpg"`));
+    res.set('Cache-Control', 'no-cache').type('html').send((await front.hinted).replace('content="/og.jpg"', `content="${origin}/og.jpg"`));
   } catch (err) {
     next(err);
   }
@@ -102,8 +114,18 @@ app.use('/vendor/portals', express.static(join(__dirname, 'vendor', 'portals')))
 const server = createServer(app);
 attachMultiplayerWebSocket(server);
 
+let open = false;
 server.listen(PORT, () => {
+  open = true;
   console.log(`Server running at http://localhost:${PORT}`);
+});
+
+// Something nobody foresaw: write everything down and let the host start us again. Not before we're open, though: a second
+// copy that finds the port taken would write yesterday's world over today's.
+process.on('uncaughtException', (err) => {
+  console.error('[server] stopping after an unexpected error:', err);
+  if (open) flushAllStores();
+  process.exit(1);
 });
 
 // Deploys send SIGTERM; make sure builds, wallets and records hit the disk first.

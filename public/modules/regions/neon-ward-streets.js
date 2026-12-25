@@ -3,7 +3,6 @@
  * Street level: what you can touch. Every wall that faces a street is dressed module by module (doors, shutters,
  * lit shops, pipes, machines on brackets), then each place gets what makes it itself.
  */
-import * as THREE from 'three';
 import { BUILDINGS, RAIL, ROOF, STAIRS_UP, TERRACE, UPPER, VIEW_ROOF, rng } from './neon-ward-plan.js';
 import { addSlope, addSolid } from './neon-ward-physics.js';
 import { HUES, signSize } from './neon-ward-signs.js';

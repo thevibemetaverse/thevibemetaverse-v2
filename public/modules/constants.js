@@ -9,8 +9,6 @@ export const PLAYER_MOVE_SPEED = 32;        // units per second
  * Player starts at this +Z — the far (+Z) end of the open spawn area; hub row stays toward −Z.
  */
 export const PLAYER_SPAWN_Z = 100;
-/** Initial local player Y rotation (rad); π faces the opposite heading from the former default. */
-export const PLAYER_SPAWN_YAW = Math.PI;
 export const PLAYER_WORLD_LIMIT = 5990;     // clamp position to ±limit (server: WORLD_LIMIT in shared/land.js)
 export const PLAYER_TARGET_HEIGHT = 10.0;   // avatar scale target (units)
 /**
@@ -112,8 +110,6 @@ export const MAX_DELTA = 0.1;               // clamp frame delta to prevent phys
 // -- Multiplayer --
 /** Minimum ms between network position updates (client send). */
 export const MULTIPLAYER_SEND_INTERVAL_MS = 50;
-/** Higher = snappier remote position catch-up (exponential lerp factor). */
-export const MULTIPLAYER_REMOTE_LERP = 18;
 
 // -- Land --
 /** Far end of the lake pier, deck height. The pier runs from the shore (x -114) toward -X. */
@@ -154,14 +150,6 @@ export const LABEL_MAX_GROWTH = 2.4;
 export const BUBBLE_SECONDS = 6;
 /** How close another player must be for the "High five" prompt. */
 export const HIGHFIVE_RADIUS = 9;
-/** Wish lantern stand at the plaza edge (server checks the same spot in features/lanterns.js). */
-export const LANTERN_STAND = Object.freeze({ x: -20, z: 60, yaw: 0.35 });
-/** Seconds a new lantern takes to climb from someone's hands to its drifting path. */
-export const LANTERN_RISE_SECONDS = 18;
-/** Plain, wordless lanterns top the sky up to this many while there are few wishes. */
-export const LANTERN_SKY_COUNT = 110;
-/** Lanterns this close to the player show their wish. */
-export const LANTERN_READ_DIST = 16;
 
 // -- Movement (player controller) --
 export const PLAYER_SPRINT_SPEED = 55;
@@ -249,23 +237,13 @@ export const AURORA_STEPS_LOW = 9;
 export const METEOR_MIN_GAP = 6;
 export const METEOR_MAX_GAP = 18;
 export const METEOR_DURATION = 0.9;
-/** Half-width of the square around the player that receives shadows. */
-export const SHADOW_RANGE = 85;
 export const SHADOW_RANGE_LOW = 60;
 /** How far toward the sun the shadow camera sits; also sets its depth range. */
 export const SHADOW_DISTANCE = 220;
-/** The key light never sits lower than this (sine of elevation), so the ground keeps some light at sunset. */
-export const KEY_LIGHT_MIN_ELEVATION = 0.32;
 /** Radians the sun travels before the shadow camera follows; small steps hide edge crawl. */
 export const KEY_LIGHT_STEP = 0.004;
 /** Time-of-day change that triggers a fresh reflection map. */
 export const REFLECTION_PHASE_STEP = 0.04;
-/** Share of the fog that burns off when the sun is overhead, for long clear views. */
-export const NOON_FOG_THINNING = 0.35;
-export const BLOOM_STRENGTH = 0.34;
-export const BLOOM_RADIUS = 0.7;
-/** Brightest channel, scene-linear. Glow ramps in from here to 1.7 times this. */
-export const BLOOM_THRESHOLD = 1.15;
 
 // -- Sound --
 export const AUDIO_MASTER_VOLUME = 0.9;
@@ -274,84 +252,3 @@ export const AUDIO_LOOKAHEAD_S = 0.4;
 export const AUDIO_MAX_VOICES = 26;
 /** Camera distance within which positioned sounds play at full level (the player is ~30 away). */
 export const AUDIO_FULL_VOLUME_DIST = 34;
-/** From this far out you start to hear the Pulse, muffled. */
-export const PULSE_AUDIBLE_DIST = 88;
-
-// -- The Pulse --
-/** Height of the dance platform. */
-export const PULSE_FLOOR_Y = 0.7;
-/** Radius of the round LED floor. */
-export const PULSE_LED_RADIUS = 14.6;
-/** Walk-on piano: a ring segment on the side facing spawn. */
-export const PIANO_KEYS = 15;
-export const PIANO_INNER_R = 15.2;
-export const PIANO_OUTER_R = 20.4;
-/** Half the angle the keyboard spans, centred on −X. */
-export const PIANO_HALF_ANGLE = 1.02;
-/** Players the floor can react to at once. */
-export const PULSE_MAX_DANCERS = 16;
-
-// -- Fishing --
-/** Furthest a player can stand from the shoreline and still cast. */
-export const FISHING_REACH = 9;
-/** How far out the bobber lands. */
-export const FISHING_CAST_DIST = 24;
-/** Walking this far from the casting spot reels in. */
-export const FISHING_CANCEL_DIST = 2.5;
-/** Other people's rods drawn at once. */
-export const FISHING_REMOTE_RIGS = 6;
-
-// -- Sky islands (layout: public/shared/sky.js) --
-/** Launch pads: springy radius, height of the surface, and how far above the target the throw peaks. */
-export const PAD_RADIUS = 5.4;
-export const PAD_TOP = 1.35;
-export const PAD_APEX_CLEARANCE = 16;
-/** How firmly a thrown player is held to the arc, against their own steering (1/s). */
-export const PAD_GUIDANCE = 7;
-/** Updraft climb speed, and climb speed with a glider open (units/s). */
-export const UPDRAFT_RISE = 46;
-export const UPDRAFT_RISE_GLIDING = 60;
-/** Upward push inside an updraft (units/s²); has to beat gravity comfortably. */
-export const UPDRAFT_LIFT = 320;
-/** Drift toward the middle of the column when not steering (1/s). */
-export const UPDRAFT_CENTERING = 1.4;
-/** Sideways drag inside a column (1/s), until this far below its top. */
-export const UPDRAFT_DRAG = 3.4;
-export const UPDRAFT_RELEASE = 12;
-
-// -- Progression: stardust and cosmetics --
-export const STARDUST = Object.freeze({
-  SIZE: 1.9,
-  /** Motes start flying to you from this far; must stay under MOTE_REACH in shared/motes.js. */
-  MAGNET_RADIUS: 10,
-  FLIGHT_SECONDS: 0.3,
-  /** Pickups closer together than this climb the scale. */
-  COMBO_MS: 1800,
-  CHEST_HEIGHT: 4.5,
-  /** Look for the ground from above the tallest hill but below the lowest island. */
-  GROUND_PROBE_Y: 40,
-  /** How long a refused mote stays away before you can try again. */
-  RETRY_MS: 6000,
-});
-export const COSMETICS = Object.freeze({
-  /** Other players' pets, auras and trails are only simulated this close to the camera. */
-  PET_DISTANCE: 150,
-  TRAIL_DISTANCE: 110,
-  /** Wardrobe: where the camera swings to show you your own face. */
-  MIRROR_DISTANCE: 21,
-  /** Portrait phones only have the top half of the screen left. */
-  MIRROR_DISTANCE_PORTRAIT: 27,
-  MIRROR_SECONDS: 0.7,
-});
-
-// -- Sky Race (course and rules: public/shared/race-course.js) --
-/** Extra forgiveness around a ring when checking whether it was flown through. */
-export const RACE_RING_GRACE = 1.5;
-/** The course previews itself when you are this close to the gate. */
-export const RACE_PREVIEW_DIST = 34;
-/** Straying this far from the next ring ends the run. */
-export const RACE_LOST_DIST = 420;
-/** How long the result card stays up. */
-export const RACE_RESULT_MS = 14_000;
-/** HUD clock refresh; the race itself is timed by the server. */
-export const RACE_CLOCK_MS = 90;

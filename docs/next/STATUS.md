@@ -8,9 +8,9 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - First view: the famous picture (`vista.js`, `opening.js`), then it unloads
 - Accounts (name and password), clothes
 - Opening: carry the light, fit it, hold T, the street loads in with the sky; name on the post; saved
-- People and story: Mika, Oz, Wren, Ferris, Odile, Tam, the chair, dialogue, saved flags (`STORY.md`). The other
+- People and story: Mika, Oz, Wren, Ferris, Odile, Tam, dialogue, saved flags (`STORY.md`). The other
   regions' cast is placed, except Joy (Default)
-- Art pass "Late Light" (`ART.md`): light, haze, weather, ground, trees, lake, the first mast; first visit 5.4 MB to 2.6 MB
+- Art pass "Late Light" (`ART.md`): light, haze, weather, ground, trees, lake, the first mast
 - Neon Ward: streets, club, ramen rush, four people, skyline from the Green (its music has not been listened to)
 - Cold Storage and Chip Mesa: the walk up him, the room, all three endings reached by playing, diner, track, spire
 - Building and power: 459-piece show home, snapping, support, cables, doors, saved per lot; the first lesson
@@ -22,21 +22,23 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Growing the world: signals at the edge load ground; two linked browsers load four times as much
 - `tools/play.mjs` drives the real game on its own clock; server checks per feature in `tools/smoke/`
 
-A usage limit stopped every agent from about 05:30 to 09:30 UTC. `default` is on hold until building, surprises and the
-video are safe; fewer regions is the agreed cut.
+**Server, hardened for a public address** (`tools/smoke/safety.mjs`)
+- Survives a full or broken disk, floods, people who never read, and somebody guessing another player's public id
+- Nobody builds on ground inside someone else's lot, even if they loaded it
+- Measured on one machine with bots all together on the Green: 60 players took 5% of one core and 21 KB/s each, 120 took 7%
+  and 37 KB/s each. With 1,000 lived-in lots, 14%
+- Code no player could reach is deleted: the first version's plots, race, whale, islands, wardrobe and so on. Their server
+  halves still run, because old saves and their checks need them
+- First visit: 169 requests and 1.9 MB before the opening picture, 2.2 MB in all. It was 179 and 2.3 MB, all before the picture
 
-**Running now** in `/home/user/studio/*`
-- `home`: accounts, crews, converting old homes, wardrobe without levels or currency
-- `build`: polish round
-- `design`: restraint; plays as a stranger, may cut anything
-- On hold: `default` region
-- Then the critic loop, the video, docs (README, ARCHITECTURE, CLAUDE.md), handoff
+**Still to do**
+- Run `?bench=1` on real computers and phones. Nothing here was ever measured on a real graphics card
+- `default` is on hold; fewer regions is the agreed cut
+- Nobody has listened to the music or the voices yet
+- The camera in doorways inside houses; faces look related up close
+- Claimed lots are never given back. A script could take all 2,593. Nor is there a way to ban someone, or a page for reading reports
+- `og.jpg`, the link preview, still shows the whale
+- `CLAUDE.md` still lists files that are gone (`models.js`, `dev-tools.js`, `avatar-picker.js`)
 
-To fix in the critic loop: the camera in doorways inside houses; faces look related up close; nobody has listened to the voices yet.
-
-Known broken: old plots, whale, Pulse, stardust and levels are switched off in the client; their server
-halves still run so old saves stay safe.
-
-**Film.** `tools/film.mjs` + `tools/film-shots.mjs`: eleven shots framed and previewed. Still to do before the final capture: finish the
-house in `house`, light the windows in `wired`, better framing for `skyline`, a two-player fingertips shot, vertical cameras, sound, titles.
-Capture after the critic's fixes are merged. About 3 s a frame at 1080p with the machine quiet.
+**Film.** `tools/film.mjs`, `tools/film-shots.mjs`, `tools/film-edits.mjs` and `tools/film-cut.mjs`. How to use them is in
+`docs/ARCHITECTURE.md`. About 3 s a frame at 1080p with the machine quiet.

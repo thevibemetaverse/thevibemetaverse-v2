@@ -11,14 +11,11 @@ import { setupLighting, updateLighting } from './lighting.js';
 import { initPostFx, renderFrame } from './postfx.js';
 import { createPlayer, updatePlayer } from './player.js';
 import { loadPlayerModel } from './character.js';
-import { initAvatarPicker } from './avatar-picker.js';
 import { setupPlayerControls } from './controls.js';
 import { initMobileControls } from './mobile-controls.js';
 import { initPortals, updatePortals } from './portals.js';
 import { initGrass, updateGrass } from './grass.js';
 import { initSettings, updateSettings } from './settings.js';
-import { initModels } from './models.js';
-import { initDevTools } from './dev-tools.js';
 import { initClouds, updateClouds } from './clouds.js';
 import { initMultiplayer, updateMultiplayer, notifyLocalNameChanged } from './multiplayer.js';
 import { initNametag, setLocalNametagVisible } from './nametag.js';
@@ -129,15 +126,12 @@ export function init() {
   guard('mobile-controls', initMobileControls);
   guard('avatar', loadPlayerModel);
   guard('nametag', () => initNametag({ onNameChanged: notifyLocalNameChanged }));
-  guard('avatar-picker', initAvatarPicker);
   guard('portals', () => { initPortals().catch((err) => console.warn('[portals]', err)); });
-  guard('models', initModels);
   for (const [name, initFeature] of FEATURES) guard(name, initFeature);
   guard('postfx', initPostFx);
   guard('account', initAccount);
   guard('menu', initMenu);
   guard('settings', initSettings);
-  guard('dev-tools', initDevTools);
   // Last: every onNet() subscription must exist before `welcome` arrives.
   initMultiplayer();
   guard('webxr', initWebXR);
@@ -145,6 +139,8 @@ export function init() {
   window.addEventListener('resize', onResize);
   on('resize', onResize);
   state.renderer.setAnimationLoop(animate);
+  // The owner's speed test: `?bench=1`. Nobody else downloads it.
+  if (new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => m.initBench());
 }
 
 /**

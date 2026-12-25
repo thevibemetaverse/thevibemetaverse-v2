@@ -1,6 +1,6 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
-import { linkToken, tokenKey, unlinkToken } from '../profiles.js';
+import { linkToken, tokenKey, unlinkOthers, unlinkToken } from '../profiles.js';
 import { cleanPublicText } from '../sanitize.js';
 
 /**
@@ -22,6 +22,9 @@ const PASS_MAX = 128;
 /** Wrong guesses against one name before it stops answering for a while. */
 const MAX_MISSES = 8;
 const MISS_WINDOW_MS = 15 * 60_000;
+/** New accounts, from everyone together. They are kept for good, so nobody gets to make them by the thousand. */
+const NEW_PER_SECOND = 0.5;
+const NEW_AT_ONCE = 20;
 
 /** @typedef {{ name: string, salt: string, hash: string, key: string, at: number }} Account */
 
@@ -30,9 +33,11 @@ export function register(hub) {
   const { accounts } = store.data;
   /** @type {Map<string, { n: number, since: number }>} */
   const misses = new Map();
-  /** Names being made right now, so two people can't take one at the same instant. @type {Set<string>} */
+  /** Names being made right now and who is making them, so nobody takes one, or two, at the same instant. @type {Set<string>} */
   const making = new Set();
   let busy = 0;
+  let room = NEW_AT_ONCE;
+  hub.every(1000, () => { room = Math.min(NEW_AT_ONCE, room + NEW_PER_SECOND); });
 
   const idOf = (/** @type {string} */ name) => name.normalize('NFKC').toLowerCase();
   const accountOf = (client) => Object.values(accounts).find((a) => a.key === client.profileKey);
@@ -62,18 +67,21 @@ export function register(hub) {
   hub.on('account_make', guarded(async (client, msg) => {
     const name = cleanPublicText(msg.name, 20);
     if (!tokenKey(client.token)) return reply(client, { ok: false, why: 'storage' });
-    if (accountOf(client)) return reply(client, { ok: false, why: 'have' });
+    if (accountOf(client) || making.has(client.profileKey)) return reply(client, { ok: false, why: 'have' });
     if (!NAME_RE.test(name)) return reply(client, { ok: false, why: 'name' });
     if (!goodPass(msg.pass)) return reply(client, { ok: false, why: 'pass' });
     const id = idOf(name);
     if (Object.hasOwn(accounts, id) || making.has(id)) return reply(client, { ok: false, why: 'taken' });
-    making.add(id);
+    if (room < 1) return reply(client, { ok: false, why: 'busy' });
+    room--;
+    making.add(id).add(client.profileKey);
     try {
       const salt = randomBytes(16).toString('hex');
       const hash = (await hashOf(msg.pass, salt)).toString('hex');
       accounts[id] = { name, salt, hash, key: client.profileKey, at: Date.now() };
     } finally {
       making.delete(id);
+      making.delete(client.profileKey);
     }
     client.profile.ext.keep = true;
     hub.saveProfiles();
@@ -111,6 +119,8 @@ export function register(hub) {
     account.hash = (await hashOf(msg.next, salt)).toString('hex');
     account.salt = salt;
     store.save();
+    // Whoever knew the old one is out, on every other browser it was used from.
+    unlinkOthers(account.key, client.token);
     reply(client, { ok: true, name: account.name });
   }), { perSecond: 0.1, burst: 3 });
 
