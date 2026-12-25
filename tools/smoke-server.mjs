@@ -34,8 +34,8 @@ async function stopServer(proc) {
   await gone;
 }
 
-/** @param {string} token @param {string} name */
-function join_(token, name) {
+/** @param {string} token @param {string} name @param {object} [hello] anything else to say hello with */
+function join_(token, name, hello = {}) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://localhost:${PORT}/ws`);
     const log = [];
@@ -62,7 +62,7 @@ function join_(token, name) {
       }
     });
     ws.on('error', reject);
-    ws.on('open', () => bot.send({ type: 'hello', token, name }));
+    ws.on('open', () => bot.send({ type: 'hello', token, name, ...hello }));
   });
 }
 

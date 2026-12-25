@@ -2,7 +2,7 @@
 
 A shared world that opens in a browser tab. No download, no loading screen, and no login to look round: open the link and you're standing in it with everyone else. A name and password (no email) are asked for once, when you start your first house.
 
-- **A world that has let go.** It opens on a famous picture. Touch something and it unloads around you. What comes back is up to the people in it.
+- **A world that has let go.** The first time, it opens on a famous picture. Touch something and it unloads around you. After that, you arrive at your own lamp. What comes back is up to the people in it.
 - **Live there.** Everyone gets a lot on a real street. Build a house from pieces that snap and hold each other up, wire up lights, doors and machines, and let friends build with you.
 - **Meet people.** Neighbors with something to say, and everyone else who has the link open. An invite link brings a friend to your lamp.
 - **Go far.** A lake, a city in the rain, and other places you can see from a long way off.

@@ -180,13 +180,17 @@ export function updateNametags() {
 }
 
 /** @param {string} name */
-function rememberName(name) {
+export function rememberName(name) {
   try {
     localStorage.setItem(NAME_KEY, name);
   } catch {
     /* storage blocked */
   }
 }
+
+/** We made the name up this visit; the server may know them by another. */
+let madeUp = false;
+export const nameMadeUp = () => madeUp;
 
 function startingName() {
   let saved = '';
@@ -198,6 +202,7 @@ function startingName() {
   // A name handed over by another game's portal wins over the remembered one.
   const name = new URLSearchParams(window.location.search).get('username') || saved;
   if (name) return name.slice(0, 20);
+  madeUp = true;
   const fresh = randomName();
   rememberName(fresh);
   return fresh;
@@ -241,7 +246,16 @@ export function initNametag({ onNameChanged }) {
 
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let debounce;
+  onNet('welcome', ({ name }) => {
+    if (!madeUp || !name) return;
+    madeUp = false;
+    if (name === state.localPlayerName) return;
+    state.localPlayerName = input.value = name;
+    if (localNametag) updateNametagText(localNametag, name);
+    rememberName(name);
+  });
   onRename = (typed) => {
+    madeUp = false;
     const name = typed.trim();
     state.localPlayerName = name;
     if (localNametag) updateNametagText(localNametag, name);

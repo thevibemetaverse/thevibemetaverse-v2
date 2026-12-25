@@ -26,4 +26,7 @@ export async function run(check, { join, sleep }) {
   const again = await join('b'.repeat(32), 'Fuckface');
   await sleep(150);
   check('someone known keeps the name they had', ada.last('player_joined')?.name === 'Borealis' && again.last('named')?.name === 'Borealis');
+  const forgot = await join('b'.repeat(32), 'Kit', { madeUp: true });
+  await sleep(150);
+  check('or has it given back when their browser forgot it', forgot.welcome.name === 'Borealis' && !forgot.count('named'));
 }

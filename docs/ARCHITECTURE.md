@@ -10,7 +10,8 @@ no DOM work per frame); `docs/next/BRIEF.md` says what the game is trying to be.
   else is a plugin in `server/features/`.
 - **Rules both sides need** (land, pieces, power, story, places) are in `public/shared/`, imported by both.
 - **Same world for everyone:** the sun and the weather follow the server's clock (`serverNow()`).
-- **No login:** a secret token in `localStorage` is who you are. A name and password can be added later to use it elsewhere.
+- **No login:** a secret token in `localStorage`, with a copy in a cookie, is who you are. A name and password can be added later to use it elsewhere.
+- **Coming back:** a browser with a home starts at its lamp, facing you, with a welcome (`greeting.js`). Any other starts at the opening picture, with a line to sign in.
 
 ## Add a feature
 
@@ -70,7 +71,7 @@ Prefer the bus, the network and the services below to importing another feature.
 | Area | Files |
 |---|---|
 | Boot, loop, state | `game` `state` `constants` `renderer` `quality` `postfx` `env` `bus` `net` `loader` `bench` |
-| The first minute | `opening` `vista` `lamps` `broadcast` `carry` |
+| The first minute | `opening` `greeting` `vista` `lamps` `broadcast` `carry` |
 | Land | `land` `load-field` `world` `terrain` `ground` `grass` `trees` `tree-shapes` `water` `reflect` `green` `green-places` |
 | Sky | `sky` `clouds` `lighting` `weather` `horizon` |
 | Moving about | `player` `locomotion` `physics` `movement-fx` `gear` `camera` `controls` `input` `mobile-controls` |

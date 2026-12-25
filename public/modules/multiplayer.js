@@ -23,7 +23,7 @@ import {
 } from './character.js';
 import { tintVibeling } from './avatar-vibeling.js';
 import { airJumpPuff, landingPuff, ring } from './movement-fx.js';
-import { createNametagSprite, updateNametagText } from './nametag.js';
+import { createNametagSprite, nameMadeUp, updateNametagText } from './nametag.js';
 
 /**
  * Player presence: sends the local player's movement, mirrors everyone else's.
@@ -216,7 +216,7 @@ function sendState() {
 export function initMultiplayer() {
   subscribe();
   refreshLocalTint(); // the avatar was made before the name was known
-  connectNet(() => ({ avatarUrl: localAvatarUrl(), name: state.localPlayerName }));
+  connectNet(() => ({ avatarUrl: localAvatarUrl(), name: state.localPlayerName, madeUp: nameMadeUp() }));
 }
 
 const _v = new THREE.Vector3();

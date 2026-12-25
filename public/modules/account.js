@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { onNet, sendNet } from './net.js';
 import { on } from './bus.js';
 import { home } from './land.js';
+import { rememberName } from './nametag.js';
 import { closePanel, dockItems, el, togglePanel } from './ui.js';
 
 /**
@@ -79,7 +80,7 @@ function openFirst(next) {
   });
   then = next;
 }
-const openReturn = () => askFor({
+export const openReturn = () => askFor({
   title: 'Go back home', action: 'Open the door', make: false,
   intro: 'The name and password you kept your home with.',
 });
@@ -94,8 +95,11 @@ function openSignedIn() {
   togglePanel({ id: 'account', title: account, content: box });
 }
 
-function answer(/** @type {{ ok: boolean, name?: string, why?: keyof typeof WHY, moved?: boolean }} */ msg) {
-  if (msg.moved) return location.reload();
+function answer(/** @type {{ ok: boolean, name?: string, why?: keyof typeof WHY, moved?: boolean, called?: string }} */ msg) {
+  if (msg.moved) {
+    if (msg.called) rememberName(msg.called); // or the page would come back and rename them
+    return location.reload();
+  }
   if (button) button.disabled = false;
   if (!msg.ok) {
     if (line) line.textContent = (msg.why && WHY[msg.why]) || WHY.busy;

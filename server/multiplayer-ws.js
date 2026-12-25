@@ -348,7 +348,8 @@ export function attachMultiplayerWebSocket(server) {
 
   function handleHello(ws, msg) {
     const profile = profileForToken(msg.token);
-    const asked = publicName(msg.name, MAX_NAME_LENGTH);
+    // A name the browser made up just now never replaces the one they went by.
+    const asked = publicName((msg.madeUp === true && profile.name) || msg.name, MAX_NAME_LENGTH);
     // Refused: whoever they were last time, if that still passes.
     const name = asked ?? publicName(profile.name, MAX_NAME_LENGTH) ?? '';
     /** @type {Client} */
@@ -379,6 +380,7 @@ export function attachMultiplayerWebSocket(server) {
       type: 'welcome',
       id: client.id,
       t: Date.now(),
+      name,
       wallet: publicWallet(profile),
       players: [...clients.values()].map(describe),
     };

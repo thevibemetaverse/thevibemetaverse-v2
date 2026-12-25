@@ -1,6 +1,6 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
-import { linkToken, tokenKey, unlinkOthers, unlinkToken } from '../profiles.js';
+import { linkToken, profileForToken, tokenKey, unlinkOthers, unlinkToken } from '../profiles.js';
 import { cleanPublicText } from '../sanitize.js';
 
 /**
@@ -8,8 +8,8 @@ import { cleanPublicText } from '../sanitize.js';
  * somebody else build; the first piece of your own house asks for it (builds.js). Passwords are stored as salted scrypt hashes, never logged.
  *
  * Client → server: account_make {name, pass} · account_open {name, pass} · account_pass {pass, next} · account_end
- * Server → client: welcome.account (name or '') · account {ok, name, why?, moved?}
- *                  moved: this browser is someone else now, so reload.
+ * Server → client: welcome.account (name or '') · account {ok, name, why?, moved?, called?}
+ *                  moved: this browser is someone else now, who goes by `called`, so reload.
  */
 
 const derive = promisify(scrypt);
@@ -108,7 +108,7 @@ export function register(hub) {
     }
     misses.delete(id);
     linkToken(client.token, account.key);
-    reply(client, { ok: true, name: account.name, moved: true });
+    reply(client, { ok: true, name: account.name, moved: true, called: profileForToken(client.token).name });
   }), { perSecond: 0.3, burst: 5 });
 
   hub.on('account_pass', guarded(async (client, msg) => {
@@ -126,7 +126,7 @@ export function register(hub) {
 
   /** Sign out of a browser that was signed in. The one the account was made on stays itself. */
   hub.on('account_end', (client) => {
-    if (unlinkToken(client.token)) reply(client, { ok: true, name: '', moved: true });
+    if (unlinkToken(client.token)) reply(client, { ok: true, name: '', moved: true, called: profileForToken(client.token).name });
     else reply(client, { ok: false, why: 'home' });
   }, { perSecond: 0.5, burst: 3 });
 

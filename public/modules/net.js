@@ -19,6 +19,8 @@ export const MOVE_FLAGS = Object.freeze({
 });
 
 const TOKEN_KEY = 'vibe:token';
+/** The same token as a cookie the server sets (server.js). Safari empties localStorage after a week away; it leaves this alone. */
+const TOKEN_COOKIE = /(?:^|; )vibe_token=([\w-]{16,64})(?:;|$)/;
 const RECONNECT_MIN_MS = 1_000;
 const RECONNECT_MAX_MS = 15_000;
 const PING_INTERVAL_MS = 15_000;
@@ -37,11 +39,24 @@ let reconnectTimer = null;
 /** @type {() => Record<string, any>} */
 let helloPayload = () => ({});
 
+/** The secret this browser was given on an earlier visit, or ''. */
+function keptToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || (TOKEN_COOKIE.exec(document.cookie)?.[1] ?? '');
+  } catch {
+    return '';
+  }
+}
+
+/** Whether this browser has been here before. Whose home it opens, only the server knows. */
+export const beenHere = keptToken() !== '';
+
 /** Random secret that makes a returning visitor the same person — no login needed. */
 function getToken() {
   try {
-    let t = localStorage.getItem(TOKEN_KEY);
-    if (!t) {
+    let t = keptToken();
+    if (t) localStorage.setItem(TOKEN_KEY, t);
+    else {
       const bytes = crypto.getRandomValues(new Uint8Array(20));
       t = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
       localStorage.setItem(TOKEN_KEY, t);
@@ -50,6 +65,15 @@ function getToken() {
   } catch {
     return ''; // storage blocked: play as a guest
   }
+}
+
+let remembered = false;
+/** Have the server keep the token in a cookie too, once a visit, so its year starts again. */
+function rememberToken() {
+  const token = getToken();
+  if (remembered || !token) return;
+  remembered = true;
+  fetch('/remember', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }).catch(() => {});
 }
 
 /** Epoch ms, agreed on by every client. Drive all shared-world motion from this. */
@@ -133,7 +157,10 @@ function handleMessage(raw) {
       }
     }
   }
-  if (msg.type === 'welcome') emit('net:open', msg);
+  if (msg.type === 'welcome') {
+    emit('net:open', msg);
+    rememberToken();
+  }
 }
 
 let pingSentAt = 0;
