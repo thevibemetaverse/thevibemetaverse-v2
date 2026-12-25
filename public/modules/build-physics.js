@@ -112,7 +112,9 @@ export class BuildCollider {
     const key = (Math.floor(x / CELL) + 512) * 1024 + Math.floor(z / CELL) + 512;
     const list = this.cells.get(key);
     if (!list) return null;
-    if (list.some((b) => b.slot < 0)) {
+    let gone = false;
+    for (let i = 0; i < list.length; i++) gone ||= list[i].slot < 0;
+    if (gone) {
       const kept = list.filter((b) => b.slot >= 0);
       this.cells.set(key, kept);
       return kept;
@@ -214,12 +216,12 @@ export class BuildCollider {
   /** How far along from → to you can see before a wall, 0..1. @param {{x:number,y:number,z:number}} from @param {{x:number,y:number,z:number}} to @param {boolean} [any] stop at everything you could touch */
   sight(from, to, any = false) {
     this.#in(from.x, from.z);
-    const a = [here.x, from.y - this.at.y, here.z];
+    const a = start;
+    const e = end;
+    a[0] = here.x; a[1] = from.y - this.at.y; a[2] = here.z;
     this.#in(to.x, to.z);
-    const e = [here.x, to.y - this.at.y, here.z];
-    const lo = [Math.min(a[0], e[0]), Math.min(a[2], e[2])];
-    const hi = [Math.max(a[0], e[0]), Math.max(a[2], e[2])];
-    if (hi[0] < this.lo[0] || lo[0] > this.hi[0] || hi[1] < this.lo[1] || lo[1] > this.hi[1]) return 1;
+    e[0] = here.x; e[1] = to.y - this.at.y; e[2] = here.z;
+    if (Math.max(a[0], e[0]) < this.lo[0] || Math.min(a[0], e[0]) > this.hi[0] || Math.max(a[2], e[2]) < this.lo[1] || Math.min(a[2], e[2]) > this.hi[1]) return 1;
     let best = 1;
     this.stamp++;
     hit.slot = -1;
@@ -237,7 +239,9 @@ export class BuildCollider {
         if (f < best) {
           best = f;
           hit.slot = b.slot;
-          hit.normal = [face.x * b.cos + face.z * b.sin, face.y, -face.x * b.sin + face.z * b.cos];
+          hit.normal[0] = face.x * b.cos + face.z * b.sin;
+          hit.normal[1] = face.y;
+          hit.normal[2] = -face.x * b.sin + face.z * b.cos;
         }
       }
     }
@@ -247,7 +251,7 @@ export class BuildCollider {
   /** What a line hits first, in the house's own axes. @param {{x:number,y:number,z:number}} from @param {{x:number,y:number,z:number}} to */
   pick(from, to) {
     const t = this.sight(from, to, true);
-    return hit.slot < 0 ? null : { slot: hit.slot, t, normal: hit.normal };
+    return hit.slot < 0 ? null : { slot: hit.slot, t, normal: [...hit.normal] };
   }
 
   dispose() { this.off(); }
@@ -257,6 +261,13 @@ const SOFT = new Set(['rug', 'neon', 'socket', 'sconce', 'picture', 'panel-light
 const here = { x: 0, z: 0 };
 const hit = { slot: -1, normal: [0, 1, 0] };
 const face = { x: 0, y: 0, z: 0 };
+/** Written over by every look: the ends of the line in the house's axes, then in one block's, and that block's box. */
+const start = [0, 0, 0];
+const end = [0, 0, 0];
+const p0 = [0, 0, 0];
+const p1 = [0, 0, 0];
+const min = [0, 0, 0];
+const max = [0, 0, 0];
 
 /** Off the cut or round side of a corner piece. @param {any[]} s @param {number} x @param {number} z @param {number} r */
 function outside(s, x, z, r) {
@@ -268,12 +279,10 @@ function outside(s, x, z, r) {
 /** Where a line enters a block, 0..1, or 2. Slopes are felt out step by step. @param {Block} b @param {number[]} a @param {number[]} e */
 function through(b, a, e) {
   const { s } = b;
-  const inX = (/** @type {number[]} */ p) => b.cos * (p[0] - b.x) - b.sin * (p[2] - b.z);
-  const inZ = (/** @type {number[]} */ p) => b.sin * (p[0] - b.x) + b.cos * (p[2] - b.z);
-  const p0 = [inX(a), a[1] - b.y, inZ(a)];
-  const p1 = [inX(e), e[1] - b.y, inZ(e)];
-  const min = [s[0], b.slope ? s[1] - s[7] : s[1], s[2]];
-  const max = [s[3], s[4], s[5]];
+  p0[0] = b.cos * (a[0] - b.x) - b.sin * (a[2] - b.z); p0[1] = a[1] - b.y; p0[2] = b.sin * (a[0] - b.x) + b.cos * (a[2] - b.z);
+  p1[0] = b.cos * (e[0] - b.x) - b.sin * (e[2] - b.z); p1[1] = e[1] - b.y; p1[2] = b.sin * (e[0] - b.x) + b.cos * (e[2] - b.z);
+  min[0] = s[0]; min[1] = b.slope ? s[1] - s[7] : s[1]; min[2] = s[2];
+  max[0] = s[3]; max[1] = s[4]; max[2] = s[5];
   let t0 = 0;
   let t1 = 1;
   let axis = -1;
@@ -298,7 +307,9 @@ function through(b, a, e) {
   let was = 0;
   for (let i = 0; i <= 16; i++) {
     const t = t0 + ((t1 - t0) * i) / 16;
-    const [x, y, z] = [0, 1, 2].map((n) => p0[n] + (p1[n] - p0[n]) * t);
+    const x = p0[0] + (p1[0] - p0[0]) * t;
+    const y = p0[1] + (p1[1] - p0[1]) * t;
+    const z = p0[2] + (p1[2] - p0[2]) * t;
     if (outside(s, x, z, 0)) continue;
     const top = b.slope ? slopeTop(s, x, z) : s[4];
     const above = y > top;
