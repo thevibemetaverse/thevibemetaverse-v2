@@ -1,5 +1,5 @@
 import {
-  BIOME, BIOME_MAX, LOT, LINK_REACH, LOTS, SEED_BIOMES, SIGNAL_SECONDS, TILE, inGreen, lampOf, lampTiles, regionAt, signalTiles, tileKey, tileOf,
+  BIOME, BIOME_MAX, BURIED, LOT, LINK_REACH, LOTS, SEED_BIOMES, SIGNAL_SECONDS, TILE, inGreen, lampOf, lampTiles, regionAt, signalTiles, tileKey, tileOf,
 } from '../../public/shared/land.js';
 import { findProfileByPid } from '../profiles.js';
 
@@ -40,7 +40,7 @@ export function register(hub) {
   const lent = new Map();
 
   const lotOf = (pid) => Object.values(lots).find((l) => l.owner === pid);
-  const freeLot = () => LOTS.findIndex((l) => !lots[l.i] && !lent.has(l.i));
+  const freeLot = () => LOTS.findIndex((l) => !BURIED.has(l.i) && !lots[l.i] && !lent.has(l.i));
   const flat = () => Object.entries(tiles).flatMap(([key, biome]) => [...key.split(',').map(Number), biome]);
 
   /** Load tiles that aren't loaded yet and tell everyone. @param {Array<[number, number, number]>} list */
@@ -120,7 +120,7 @@ export function register(hub) {
     if (lotOf(client.profile.pid) || !LOTS[host]) return client.lot;
     const far = (i) => Math.hypot(LOTS[i].x - LOTS[host].x, LOTS[i].z - LOTS[host].z);
     let best = -1;
-    for (const { i } of LOTS) if (!lots[i] && !(lent.has(i) && lent.get(i) !== client) && far(i) < BESIDE && (best < 0 || far(i) < far(best))) best = i;
+    for (const { i } of LOTS) if (!BURIED.has(i) && !lots[i] && !(lent.has(i) && lent.get(i) !== client) && far(i) < BESIDE && (best < 0 || far(i) < far(best))) best = i;
     if (best < 0 || best === client.lot) return client.lot;
     if (lent.get(client.lot) === client) lent.delete(client.lot);
     lent.set(best, client);

@@ -78,6 +78,13 @@ export const LOTS = (() => {
   return out.map(({ x, z, minX, minZ }, i) => ({ i, x, z, minX, minZ }));
 })();
 
+/** Lots with a house, or part of the lot, inside one of the great hills. They keep their numbers; nobody new is sent there. */
+export const BURIED = new Set(LOTS.filter(({ x, z, minX }) => {
+  const under = (/** @type {number} */ px, /** @type {number} */ pz, /** @type {number} */ half) =>
+    DOMES.some(([cx, cz, r]) => Math.hypot(Math.max(0, Math.abs(px - cx) - half), Math.max(0, Math.abs(pz - cz) - half)) < r + 4);
+  return under(x, z, LOT / 2) || under(minX + 64, z + 27, 18) || under(minX + 256, z + 32, 18);
+}).map(({ i }) => i));
+
 /** @type {Map<string, number>} */
 const lotByCell = new Map(LOTS.map((l) => [`${l.minX / CELL_X},${l.minZ / CELL_Z}`, l.i]));
 
