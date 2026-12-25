@@ -3,9 +3,12 @@ import * as THREE from 'three';
 import { state } from '../state.js';
 import { env } from '../env.js';
 import { emit } from '../bus.js';
-import { playEmote } from '../emotes.js';
-import { teleportPlayer } from '../player.js';
-import { body } from '../locomotion.js';
+import { headGeometry } from '../horizon.js';
+import { createNpc } from '../npc.js';
+import { HEAD as SOL } from '../npc-cast.js';
+import { finishTalk, nextTalk } from '../story.js';
+import { say } from '../say.js';
+import { isSitting, sitOn } from './cold-storage-seat.js';
 import { addInteractable } from '../interact.js';
 import { addCarryable, carrying } from '../carry.js';
 import { material } from '../materials.js';
@@ -46,10 +49,12 @@ let signFace;
 let glows = [];
 /** @type {THREE.Object3D[]} */
 const mugs = [];
+/** @type {typeof seats[number]} */
+let vicSeat;
 export const diner = { inside: 0, song: -1 };
 
 /** @param {ReturnType<import('./cold-storage-solid.js').createSolids>} solids @param {THREE.Group} group @param {(x: number, z: number) => number} ground */
-export function buildDiner(solids, group, ground) {
+export async function buildDiner(solids, group, ground) {
   const chrome = new Mesher().at(X, F, Z);
   const paint = new Mesher().at(X, F, Z);
   const inner = new Mesher().at(X, F, Z);
@@ -150,6 +155,7 @@ export function buildDiner(solids, group, ground) {
     solids.box({ x: X + x, z: Z - 1.9, w: 2.2, d: 2.2, minY: F, maxY: F + 3.1 });
     seats.push({ x: X + x, y: F + 3.1, z: Z - 1.9, heading: Math.PI });
   }
+  vicSeat = seats[3];
   metal.at(X, F, Z);
   seat.at(X, F, Z);
   // Booths by the windows.
@@ -223,18 +229,32 @@ export function buildDiner(solids, group, ground) {
   for (const s of seats) {
     addInteractable({
       position: s, radius: 4.6, label: 'Sit',
-      enabled: () => state.avatar?.emote?.id !== 'sit' && !carrying(),
-      onInteract: () => {
-        teleportPlayer(s.x, s.y, s.z);
-        body.vel.set(0, 0, 0);
-        body.heading = s.heading;
-        if (state.player) state.player.rotation.y = s.heading;
-        state.localPlayerMoving = false;
-        playEmote('sit');
-      },
+      enabled: () => !isSitting() && !carrying() && s !== vicSeat,
+      onInteract: () => sitOn(s),
     });
   }
   pourCoffee(group);
+
+  // Vic, on the fourth stool, and the small gray one beside the pie.
+  createNpc({ id: 'vic', position: { x: vicSeat.x, y: vicSeat.y, z: vicSeat.z }, heading: vicSeat.heading, pose: 'counter' });
+  const geo = await headGeometry();
+  if (!geo) return;
+  const small = new THREE.Mesh(geo, material('plaster', { local: true, tint: 0xa9acb0 }));
+  small.position.set(X - 7.2, F + 4.65 + 1.05, Z - 6.2);
+  small.scale.setScalar(1.05);
+  small.rotation.y = -0.35;
+  small.name = 'diner-head';
+  small.castShadow = true;
+  group.add(small);
+  let talking = false;
+  addInteractable({
+    position: small.position, radius: 8, label: 'Talk', enabled: () => !talking && !carrying(),
+    onInteract: () => {
+      const talk = nextTalk(SOL.diner) ?? SOL.idle[0];
+      talking = true;
+      say('sol', talk.lines, { at: small.position, onDone: () => { talking = false; finishTalk(talk); }, onLeave: () => { talking = false; } });
+    },
+  });
 }
 
 /** Three mugs on the counter. They stay hot for as long as you need them to. */

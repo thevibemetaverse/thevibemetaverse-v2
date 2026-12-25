@@ -267,6 +267,8 @@ export function updateHeat(/** @type {number} */ delta) {
       const d = Math.hypot(e.object.position.x - ice.x, e.object.position.z - ice.z);
       if (d < 22) rate += e.seated ? 0.12 : 0.055 * (1 - THREE.MathUtils.smoothstep(d, 12, 22));
     }
+    // Anything hot will do. There is a place that pours it.
+    if (held?.id.startsWith('coffee') && Math.hypot(held.object.position.x - ice.x, held.object.position.z - ice.z) < 16) rate += 0.075;
     for (const s of stacks) if (s.power > 0 && Math.hypot(s.x - ice.x, s.z - ice.z) < s.heat.z) rate += 0.036 * (1 + s.linked * 1.6);
     if (ice.open) rate = Math.max(rate, 0.12);
     ice.melt = Math.max(0, ice.melt + (rate || -REFREEZE) * delta);

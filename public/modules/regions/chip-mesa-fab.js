@@ -35,7 +35,7 @@ let unblock = () => {};
 /** @type {() => void} */
 let block = () => {};
 let blocked = true;
-export const fab = { open: 0 };
+export const fab = { open: 0, within: 0 };
 const waferTime = { value: 0 };
 
 /** @param {ReturnType<import('./cold-storage-solid.js').createSolids>} solids @param {THREE.Group} group */
@@ -198,5 +198,6 @@ export function updateFab(/** @type {number} */ delta) {
   pool.opacity = (0.12 + dusk * 0.5) * (0.6 + k * 0.7);
   spill.power = (30 + dusk * 160) * (1 + k * 2.2);
   if (inHall) spill.power = 0;
+  fab.within = inHall ? 1 : 0;
 }
 export const fabDoor = { x: X + W + 14, y: Y, z: Z + 21, heading: Math.PI / 2 };

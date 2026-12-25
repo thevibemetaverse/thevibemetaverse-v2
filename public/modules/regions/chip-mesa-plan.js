@@ -202,3 +202,12 @@ export function desertHeight(/** @type {number} */ u, /** @type {number} */ v, l
   y += (DINER.y - y) * flat(u, v, DINER, 16) + (FAB.y - y) * flat(u, v, FAB, 16) * (1 - flat(u, v, DINER, 16));
   return y * edge - 0.35 * (1 - edge);
 }
+
+/** How far out from the middle a mesa is at a height, in a direction. */
+export function mesaEdge(/** @type {typeof MESAS[number]} */ m, /** @type {number} */ angle, /** @type {number} */ y) {
+  const rows = profiles[MESAS.indexOf(m)];
+  for (const [q, h] of rows) if (h >= y) return q * mesaReach(m, angle);
+  return 0;
+}
+/** The spire with a way up, if you walk round behind it. */
+export const SPIRE = MESAS[8];
