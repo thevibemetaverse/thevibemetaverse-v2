@@ -30,6 +30,7 @@ const PARTS = [
   () => import('./wonder-ring.js'),
   () => import('./wonder-stars.js'),
   () => import('./wonder-lamp.js'),
+  () => import('./wonder-birds.js'),
 ];
 
 /** @type {{ name: string, update: (delta: number) => void }[]} */
