@@ -123,6 +123,9 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - Oh. It was the world that hadn’t loaded.
 - I thought it was me.
 
+*mikaEvening*
+- Oh. I can see my tea.
+
 *ozLights*
 - I saw Mika’s go on. I thought, well.
 - Somebody had to go second.

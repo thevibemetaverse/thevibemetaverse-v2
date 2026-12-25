@@ -6,7 +6,7 @@ import { CAST, HEAD } from '../modules/npc-cast.js';
  * npc-cast.js is the list; the rest are things a player does.
  */
 const DEEDS = [
-  'lamp_lit', 'mika_lit', 'oz_lit',
+  'lamp_lit', 'mika_lit', 'oz_lit', 'first_evening',
   'tam_gift', 'chair_back',
   'default_copy',
   'lake_letter', 'last_lamp',

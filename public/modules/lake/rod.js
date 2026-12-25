@@ -522,7 +522,7 @@ function updateRises(/** @type {number} */ delta) {
   if ((nextLook -= delta) < 0) {
     nextLook = 0.25;
     const ms = serverNow();
-    const now = pin ? skyAt(ms, pin) : { ...skyAt(ms), night: env.night, rain: weather.rain };
+    const now = pin ? skyAt(ms, pin) : { ...skyAt(ms), night: env.clockNight, rain: weather.rain };
     rises = risesAt(ms, now);
     for (const r of rises) {
       const due = rung.get(r.id) ?? 0;

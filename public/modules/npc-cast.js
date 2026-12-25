@@ -337,6 +337,8 @@ export const HEAD = {
 export const SCENES = {
   /** Every window in the house has just come on. */
   mikaLights: ['Oh. It was the world that hadn’t loaded.', 'I thought it was me.'],
+  /** The first lamp in your own house has come on, and with it the evening. */
+  mikaEvening: ['Oh. I can see my tea.'],
   /** One window was lit all along. */
   ozLights: ['I saw Mika’s go on. I thought, well.', 'Somebody had to go second.'],
   /** The first time you follow Juno. After that she doesn't need to say it. */

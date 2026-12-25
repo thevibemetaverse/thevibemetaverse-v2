@@ -7,6 +7,8 @@
 }
 #say.is-on { opacity: 1; transition-duration: .2s; }
 #say.is-on.is-asking { pointer-events: auto; }
+/* Overheard, with something to press: the words stand above it. */
+body:has(#interact-prompt:not([hidden])) #say:not(.is-asking) { bottom: calc(max(7vh, 122px) + var(--safe-b, 0px)); }
 .say__name { font-size: 13px; font-weight: 500; line-height: 1; letter-spacing: .04em; color: var(--accent); opacity: .9; margin-bottom: 11px; text-shadow: 0 1px 8px #000c; }
 .say__text { margin: 0; min-height: 1.4em; font-size: clamp(19px, 1.75vw, 25px); font-weight: 400; line-height: 1.42; text-wrap: balance; text-shadow: 0 1px 14px #000e, 0 0 3px #000a; }
 .say__text span { display: inline-block; white-space: pre; animation: say-word .34s ease both; }

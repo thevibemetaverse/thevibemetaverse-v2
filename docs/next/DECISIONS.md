@@ -76,6 +76,13 @@
 - **The ice at the gate offers the hold key** to someone who has stood there seven seconds, and not before.
 - **Players aren't handed a name that one of the cast has.**
 
+## The first lamp
+
+- **Your first lit lamp brings the evening.** Building the room ended on a lamp switched on in daylight, where a lamp does nothing. Now dusk comes over ten seconds, stays for about a minute, and gives way to the shared time over three more. Only that player sees it, and only once in their life.
+- **It is one player's view and nothing else.** Solar panels, fish and storms still go by the shared clock (`env.clockNight`), so nobody's power or luck changes. It lives in memory, so leaving or reloading halfway simply comes back to the shared sky, and it doesn't play again.
+- **When in doubt, nothing.** A home that already had light when it loaded, a lamp somebody else connected while the owner was away, or one lit during the opening all count as had. If it's already dark, the sky is left alone.
+- **Mika says one line, about tea.** Only awake, unoccupied and within earshot; otherwise silence. No message or sound, since the light is the reward.
+
 ## Opening it to the public
 
 - **Other players see only the game's own avatars.** Anyone could make everybody's browser download any file by naming it
