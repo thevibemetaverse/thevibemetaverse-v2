@@ -15,6 +15,16 @@
   <meta property="og:image:alt" content="A selfie in front of an iron tower, a sandstone cathedral and pale green hills under a plain blue sky">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x2='0' y2='1'><stop stop-color='%23ff9d6c'/><stop offset='1' stop-color='%237b4dff'/></linearGradient></defs><circle cx='16' cy='16' r='15' fill='url(%23g)'/><path d='M6 18c4-5 7 3 11 0s5-7 9-4c-2 7-7 10-12 9s-6-3-8-5z' fill='white'/></svg>">
+  <!-- Before the preloads: a module that loads from cache ahead of the import map makes the browser ignore the map. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three-0.172.0/three.module.min.js",
+      "three/addons/": "/vendor/three-0.172.0/addons/",
+      "@vibe/portals": "/vendor/portals/sdk/index.js"
+    }
+  }
+  </script>
   <link rel="modulepreload" href="/vendor/three-0.172.0/three.module.min.js">
   <link rel="modulepreload" href="/vendor/three-0.172.0/three.core.min.js">
   <link rel="preload" href="assets/models/metaverse-explorer.light.glb" as="fetch" type="model/gltf-binary" crossorigin>
@@ -56,9 +66,10 @@
 
   <div id="settings-panel" class="settings-panel hidden">
     <div class="settings-panel__header">
-      <span>Dev Settings</span>
+      <span>Settings</span>
       <button id="settings-close" type="button" aria-label="Close settings">&times;</button>
     </div>
+    <div id="key-settings" class="settings-panel__keys"></div>
     <div class="settings-panel__row">
       <span>FPS</span>
       <span id="fps-counter">--</span>
@@ -67,6 +78,22 @@
       <span>Commit</span>
       <span id="commit-hash" class="settings-panel__mono">--</span>
     </div>
+    <details class="controls-help" open>
+      <summary>Controls</summary>
+      <div id="controls-help"></div>
+    </details>
+    <!-- Their licenses require this. A model somebody else made gets a line here when it's added. -->
+    <details class="controls-help credits">
+      <summary>Credits</summary>
+      <h3 class="controls-help__title">3D models</h3>
+      <ul>
+        <li><a href="https://sketchfab.com/3d-models/mark-zuckerberg-running-446d67d2ac314a70a8d455bfc7f804e6" target="_blank" rel="noopener noreferrer">Mark Zuckerberg Running</a> by <a href="https://sketchfab.com/vadimfedenko" target="_blank" rel="noopener noreferrer">Vadim Fedenko</a></li>
+        <li><a href="https://sketchfab.com/3d-models/eiffel-tower-3185adfc04544bf6bd573e1955ec7884" target="_blank" rel="noopener noreferrer">Eiffel Tower</a> by <a href="https://sketchfab.com/anshulsharmaji553" target="_blank" rel="noopener noreferrer">Anshul Sharma</a></li>
+        <li><a href="https://sketchfab.com/3d-models/hare-animated-948938cd237d49a9868662213fa05543" target="_blank" rel="noopener noreferrer">Hare (animated)</a> by <a href="https://sketchfab.com/bluekiwi.dog" target="_blank" rel="noopener noreferrer">bluekiwi.dog</a></li>
+        <li><a href="https://sketchfab.com/3d-models/animated-humanoid-robot-8993602ca91f4c499e690e5dae19f978" target="_blank" rel="noopener noreferrer">Animated humanoid robot</a> by <a href="https://sketchfab.com/pinguinoconpulgares" target="_blank" rel="noopener noreferrer">pinguinoconpulgares</a></li>
+      </ul>
+      <p>Used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Modified for this game.</p>
+    </details>
   </div>
 
   <div id="mobile-controls">
@@ -74,15 +101,6 @@
     <div id="orbit-zone"></div>
   </div>
 
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "/vendor/three-0.172.0/three.module.min.js",
-      "three/addons/": "/vendor/three-0.172.0/addons/",
-      "@vibe/portals": "/vendor/portals/sdk/index.js"
-    }
-  }
-  </script>
   <script type="module">
     import { init } from './modules/game.js';
     init();

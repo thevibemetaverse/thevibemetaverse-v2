@@ -3,7 +3,7 @@
  *
  *   PORT=4001 DATA_DIR=/tmp/x node server.js &
  *   node tools/shot.mjs --port 4001 --out shot.png --pos 0,0,100 --yaw 0 --time 0.4 --wait 4000 \
- *        --eval "window.__vibe.state.player.position.set(0,60,0)" --keys "KeyW:800,Space:100"
+ *        --eval "window.__vibe.state.player.position.set(0,60,0)" --keys "ArrowUp:800,Space:100"
  *
  * Prints console errors and page exceptions; exits 1 if there were any.
  */

@@ -130,7 +130,8 @@ async function core() {
     check('sixty players behind one address all get in', crowd.every((c) => c.ws.readyState === WebSocket.OPEN));
 
     await stopServer(server);
-  server = await startServer();
+    check('everyone is told before the server goes away', ada.count('updating') === 1);
+    server = await startServer();
     const again = await join_('a'.repeat(32), 'Ada');
     check('identity survives a restart', again.welcome.wallet.pid === ada.welcome.wallet.pid);
     check('homes survive a restart', again.welcome.plots[7].owner === ada.welcome.wallet.pid && again.welcome.plots[7].hearts === 1);

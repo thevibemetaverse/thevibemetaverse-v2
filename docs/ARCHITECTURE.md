@@ -78,6 +78,8 @@ Prefer the bus, the network and the services below to importing another feature.
 | Building | `build*` (what's placed is in `build-store`), `components*` (machines, cables, power) |
 | Far places | `regions` and `regions/*` |
 | Things to do | `play`, which fetches `lake/*`, `run/*` and `toys/*` when they could matter; `photo-*` |
+| Hold back the dark | `night` `night-log`; rules in `shared/night.js`, decided in `server/features/night.js` |
+| Server away | `updating`, `/sw.js`, `/updating.html` |
 | Sound | `audio*` `beat` |
 | Portals | `portals` |
 
@@ -116,6 +118,7 @@ Everything is JSON in `DATA_DIR`:
 | `land.json` | Loaded ground, and whose lot is whose |
 | `lots/<n>.json` | What stands on lot `n`, its cables and its crew |
 | `lot-shapes.json` | Those houses as seen from far away |
+| `night.json` | The streak, the latest 1,000 nights with who held them, and who has held the most |
 | `things.json`, `runs.json`, `wonder.json` | Smaller things left in the world |
 | `reports.json` | Players reported by other players. Nobody is told; read it yourself |
 | `v1/` | The first version's saves, copied once and never touched again |
@@ -132,7 +135,9 @@ Everything is JSON in `DATA_DIR`:
 
 `server/preload.js` reads the imports once and adds a hint for every file needed at the start, so the browser asks for all
 of them together. The engine is kept for 30 days and models for 7: give a changed model a new name. Game files are checked
-for changes on every visit, so a deploy reaches everyone on their next load. Pages already open keep the old code.
+for changes on every visit, so a deploy reaches everyone on their next load. Pages already open are told `updating` when
+the old server stops, show `updating.js`'s screen, and load again once the new one answers. `sw.js` shows `updating.html` to anyone
+who has been here before and opens the link meanwhile; it touches no other request.
 
 `?bench=1` measures a real computer: frame time, draw calls and triangles in six places, as text to copy.
 
@@ -143,6 +148,7 @@ One unit is about 17 cm: the avatar is 10 tall. North is −Z. Loaded ground is 
 | Where | What |
 |---|---|
 | (0, 0), radius 310 | The Green, with the lake at (−165, 95) and the great hills to the north |
+| (4, 138) | The lamp the nights are held at |
 | All round it | Streets: 2,593 lots, each 128 wide, nearest first |
 | (1500, 0) | Neon Ward |
 | (−1600, 0) | Chip Mesa |
@@ -151,7 +157,7 @@ One unit is about 17 cm: the avatar is 10 tall. North is −Z. Loaded ground is 
 
 ## Controls
 
-WASD move · Shift sprint · Space jump, hold while falling to glide · E use · T (hold) broadcast · B build · Enter chat ·
+Arrow keys move · WASD turn the camera (swap them in Menu → Settings) · Shift sprint · Space jump, hold while falling to glide · E use · T (hold) broadcast · B build · Enter chat ·
 1 to 8 and G emotes · C clothes · O people · P photo · M mute · Tab or Esc menu
 
 ## Testing
@@ -166,6 +172,7 @@ node tools/shot.mjs --port 4001 --quality low --size 960x540 --time 0.1 --pos 0,
 
 `shot.mjs` takes one picture and exits non-zero on any console error. `tools/play.mjs` drives the real game with real keys on
 a clock you control, so a slow machine can still play it; its first lines show how.
+`CLOCK=0.69 node --import ./tools/clock.mjs server.js` starts the server at another time of day: 0.70 is when the dark comes, 0.95 is dawn.
 
 ## Film
 

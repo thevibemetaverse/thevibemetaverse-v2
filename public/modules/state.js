@@ -66,7 +66,10 @@ import {
  * @property {THREE.Clock} clock
  *
  * @property {Record<string, boolean>} keys - Currently pressed key codes
+ * @property {'arrows' | 'wasd'} moveKeys - Keys that walk; the other set turns the camera (key-scheme.js)
  * @property {number} orbitAngle - Camera orbit angle in radians
+ * @property {number} steerAngle - Where the held direction points, radians left of straight away from the camera
+ * @property {number} cameraFollow - 0..1, how much the camera is following from behind rather than being steered
  * @property {number} orbitDistance - Camera distance from player
  * @property {number} orbitHeight - Camera height above player
  * @property {boolean} isPointerDown - Whether the mouse/pointer is held down
@@ -128,7 +131,10 @@ export const state = {
 
   // Input
   keys: {},
+  moveKeys: 'arrows',
   orbitAngle: 0,
+  steerAngle: 0,
+  cameraFollow: 0,
   orbitDistance: CAMERA_ORBIT_DISTANCE,
   orbitHeight: CAMERA_ORBIT_HEIGHT,
   isPointerDown: false,

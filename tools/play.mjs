@@ -119,10 +119,10 @@ export async function open({ port, quality = 'medium', size = [1280, 720], scale
       if (p !== undefined) state.orbitPitch = p;
       state.lastLookAt = performance.now() + 4000;
     }, [yaw, pitch]),
-    /** Walk with W, steering the camera. Returns the distance left. */
+    /** Walk with the up arrow, steering the camera. Returns the distance left. */
     async walkTo(x, z, within = 4, limit = 30) {
       let d = Infinity;
-      await page.keyboard.down('KeyW');
+      await page.keyboard.down('ArrowUp');
       for (let t = 0; t < limit; t += 0.1) {
         const p = await at();
         d = Math.hypot(x - p.x, z - p.z);
@@ -130,7 +130,7 @@ export async function open({ port, quality = 'medium', size = [1280, 720], scale
         await g.look(Math.atan2(x - p.x, z - p.z) + Math.PI);
         await run(Math.min(0.1, d / 40), 1 / 30, 'none');
       }
-      await page.keyboard.up('KeyW');
+      await page.keyboard.up('ArrowUp');
       await run(0.4, 1 / 30, 'none');
       return d;
     },

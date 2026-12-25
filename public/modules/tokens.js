@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * Tokens: how many you have, where they lie about, and the racks that make them. The number is on screen while you
- * build, and for a moment whenever it changes. Rules and prices: shared/tokens.js.
+ * Tokens: how many you have, where they lie about, and the racks that make them. The number is always on screen, in
+ * the corner or on the building strip, and lights up when it changes. Rules and prices: shared/tokens.js.
  */
 import * as THREE from 'three';
 import { state } from './state.js';
@@ -26,25 +26,40 @@ export const purse = () => state.tokens - owing();
 
 // ── The number ────────────────────────────────────────────────
 
-const SHOWN_FOR = 3.5;
+const LIT_FOR = 3.5;
+/** A block of the unfinished world with its lit seam, as loose ground has. */
+const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7zM3.5 7 12 11.5 20.5 7"/><path class="tokens__seam" d="M3.5 12 12 16.5 20.5 12"/></svg>';
 /** @type {HTMLElement | null} */
-let line = null;
-let shownFor = 0;
+let counter = null;
+/** @type {HTMLElement} */
+let count;
+/** @type {HTMLElement} */
+let unit;
+let litFor = 0;
 
-function show() {
-  if (state.buildMode) return; // the strip says it
-  if (!line) {
-    line = el('p', 'tokens');
-    line.setAttribute('role', 'status');
-    document.body.append(line);
+/** Nothing until the server has said how many: a wrong number is worse than none. */
+function tally() {
+  if (!counter) {
+    counter = el('p', 'tokens');
+    counter.title = 'Tokens';
+    counter.setAttribute('role', 'status');
+    counter.innerHTML = ICON;
+    count = el('span');
+    unit = el('span', 'tokens__unit'); // for screen readers: the icon says it to everyone else
+    counter.append(count, unit);
+    document.body.append(counter);
   }
-  line.textContent = state.tokens === 1 ? '1 token' : `${state.tokens} tokens`;
-  line.classList.add('is-on');
-  shownFor = SHOWN_FOR;
+  count.textContent = String(state.tokens);
+  unit.textContent = state.tokens === 1 ? ' token' : ' tokens';
 }
-function hide() {
-  shownFor = 0;
-  line?.classList.remove('is-on');
+function light() {
+  if (state.buildMode) return; // the strip says it
+  counter?.classList.add('is-lit');
+  litFor = LIT_FOR;
+}
+function dim() {
+  litFor = 0;
+  counter?.classList.remove('is-lit');
 }
 
 // ── Loose ground ──────────────────────────────────────────────
@@ -248,6 +263,7 @@ export function initTokens() {
   onNet('welcome', ({ tokens }) => {
     if (!tokens) return;
     state.tokens = tokens.n;
+    tally();
     worked.clear();
     for (const [id, [left, wait]] of Object.entries(tokens.seams)) if (seamAt(id)) worked.set(id, { left, whole: performance.now() + wait });
     emit('tokens', { n: tokens.n, d: 0 });
@@ -255,7 +271,8 @@ export function initTokens() {
   onNet('tokens', ({ n, d }) => {
     state.tokens = n;
     emit('tokens', { n, d });
-    show();
+    tally();
+    light();
   });
   onNet('seam', ({ id, left, back }) => {
     const had = leftIn(id);
@@ -265,7 +282,7 @@ export function initTokens() {
   });
   onNet('racks', ({ lot, n, rate, room }) => { if (lot === home.lot) racks = { n, rate, room, at: performance.now() }; });
   on('net:close', () => { rest(); racks = { n: 0, rate: 0, room: 0, at: 0 }; });
-  on('build:mode', ({ on: building }) => { if (building) hide(); });
+  on('build:mode', ({ on: building }) => { if (building) dim(); });
   addInteractable({
     get position() { return closest?.at ?? nowhere; }, radius: SEAM.REACH, label: 'Work it loose',
     enabled: () => !!closest && !work && !state.buildMode && !carrying(),
@@ -286,7 +303,7 @@ export function initTokens() {
 
 export function updateTokens(/** @type {number} */ delta) {
   if (!state.player) return;
-  if (shownFor > 0 && (shownFor -= delta) <= 0) hide();
+  if (litFor > 0 && (litFor -= delta) <= 0) dim();
   since += delta;
   if (since >= LOOK_EVERY) {
     since = 0;

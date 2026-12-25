@@ -3,7 +3,7 @@
 Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 
 **Done and checked in a real browser**
-- Calm screen: no dock, pills, banners or tutorial; one menu (Tab or Esc)
+- Calm screen: no dock, pills, banners or tutorial; one menu (Tab or Esc). Tokens are the one counter, by the menu button
 - World 6,000 each way, the sea is gone, the unloaded plain, `load-field.js`, land and lots on the server
 - First view: the famous picture (`vista.js`, `opening.js`), then it unloads
 - Accounts (name and password), clothes
@@ -29,6 +29,10 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Restraint pass 2: camera holds in tight places, a neighbor's window leads on from the lamp, traps and buried lots fixed
 - Restraint pass 1: hoverboard, grabbing portals and join lines cut; two-shot conversations; seated pose; Ward faces
 - Growing the world: signals at the edge load ground; two linked browsers load four times as much
+- Hold back the dark: the nightly event at the lamp, neighbors, streak, history, calls for help (`tools/smoke/night.mjs`). Never
+  played by real people yet, so how hard it gets (`hardness` in `shared/night.js`) is a guess tuned on simulated ones
+- A screen while the server restarts, and for returning visitors who open the link meanwhile. First-time visitors still get the
+  browser's own error, because nothing but the game server answers on that address
 - `tools/play.mjs` drives the real game on its own clock; server checks per feature in `tools/smoke/`
 
 **Server, hardened for a public address** (`tools/smoke/safety.mjs`)

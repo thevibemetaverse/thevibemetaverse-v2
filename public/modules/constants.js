@@ -93,6 +93,7 @@ export const GAMEPAD_STICK_DEADZONE = 0.16;
 export const VR_GAMEPAD_STICK_DEADZONE = 0.08;
 /** Right stick orbit / comfort-turn (rad/s at full deflection). */
 export const GAMEPAD_ORBIT_SPEED = 2.2;
+export const KEY_ORBIT_SPEED = 2; // radians per second while a camera key is held
 /** First-person VR: right-stick yaw rate (rad/s) for comfort turning. */
 export const VR_FP_COMFORT_YAW_SPEED = 2.0;
 /** Height of XR rig pivot above ground (feet = player Y). */
@@ -220,8 +221,24 @@ export const CAMERA_LOOK_HEIGHT = 6.4;
 export const CAMERA_MIN_DISTANCE = 9;
 export const CAMERA_MAX_DISTANCE = 75;
 export const CAMERA_GROUND_CLEARANCE = 3.4; // clears the grass
-/** Seconds after a manual look before the camera drifts back behind you. */
-export const CAMERA_AUTO_FOLLOW_DELAY = 1.1;
+/** Seconds after a manual look before the camera goes back behind you, and how long it takes to get going. */
+export const CAMERA_FOLLOW_DELAY = 0.8;
+export const CAMERA_FOLLOW_EASE = 0.5;
+/** How tightly it is sprung to your back (rad/s), and the fastest it may swing. Above about 4 it whips. */
+export const CAMERA_FOLLOW_SPRING = 4.5;
+export const CAMERA_FOLLOW_MAX_SPEED = 3.4;
+export const CAMERA_FOLLOW_MAX_SPEED_CALM = 1.8;
+/** Share of your own turning it anticipates: 0 trails wide through a bend, 1 is bolted to your back. */
+export const CAMERA_FOLLOW_LEAD = 0.5;
+/** Seconds it may take to finish coming round after you stop. */
+export const CAMERA_FOLLOW_SETTLE = 2;
+/** Holding sideways keeps you turning this fast (rad/s): on foot, and on the board or glider, which turn at their own pace. */
+export const STEER_TURN_RATE = 1.6;
+export const STEER_TURN_RATE_VEHICLE = 4;
+/** The furthest (rad) that turning may ask for ahead of where the body points. */
+export const STEER_MAX_LEAD = 1.2;
+/** The stick or keys moving by more than this in a frame (rad) is a new direction, not a correction. */
+export const STEER_FRESH_ANGLE = 0.6;
 
 // -- Remote players --
 /** Others are drawn this far in the past, so there are always two samples to blend between. */
