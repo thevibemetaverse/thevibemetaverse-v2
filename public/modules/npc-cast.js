@@ -25,7 +25,7 @@ export const CAST = {
   mika: {
     id: 'mika', name: 'Mika', voice: { pitch: 1.12, pace: 1 },
     look: {
-      height: 0.95, width: 0.94, skin: '#c98d6b', face: { jaw: -0.5, nose: -0.3, chin: -0.4 }, hair: '#3a1d1a', cut: 'bun',
+      height: 0.95, width: 0.94, skin: '#c98d6b', face: { jaw: -0.6, chin: -0.5, nose: -0.5, wide: 0.35, gap: 0.5, size: 0.5, nosew: 0.1, mouth: 0.1, lips: 0.6, brow: 0.35, arch: 0.6, iris: 0.35, age: 0.15 }, hair: '#3a1d1a', cut: 'bun',
       top: { color: '#b0832c', sleeves: 'long', loose: 0.13, open: 0.36, inner: '#d8cfbd' }, legs: '#2b2f3a', shoes: '#6d5f50',
       coat: { color: '#b0832c', hem: 4.1, open: 0.42, flare: 0.16 }, prop: 'mug',
     },
@@ -47,7 +47,7 @@ export const CAST = {
   oz: {
     id: 'oz', name: 'Oz', voice: { pitch: 0.74, pace: 0.86, grain: 0.4 },
     look: {
-      height: 1.07, width: 0.98, skin: '#8d5f48', face: { jaw: 0.3, nose: 0.7, chin: 0.5 }, cut: 'bald', beard: '#a9a49b',
+      height: 1.07, width: 0.98, skin: '#8d5f48', face: { jaw: 0.5, chin: 0.4, nose: 0.4, wide: 0.1, hollow: 0.8, long: 0.5, ridge: 1, gap: -0.2, size: -0.4, nosew: 1, drop: 0.5, lips: 0.4, brow: 1, arch: -0.6, iris: 0.05, age: 1, browColor: '#c4bfb4' }, cut: 'bald', beard: '#a9a49b',
       top: { color: '#26332c', sleeves: 'long', loose: 0.12, open: 0.24, inner: '#5a5246' }, legs: '#1d1f24', shoes: '#2a211a',
       coat: { color: '#26332c', hem: 2.3, open: 0.2, flare: 0.3 }, wear: [['collar', '#26332c'], ['beanie', '#5a2f27']], prop: 'notebook',
     },
@@ -70,7 +70,7 @@ export const CAST = {
   wren: {
     id: 'wren', name: 'Wren', voice: { pitch: 0.95, pace: 1.05 },
     look: {
-      height: 0.88, width: 1.1, skin: '#e8b795', face: { jaw: 0.2, nose: 0.3, chin: -0.3 }, hair: '#8d8780', cut: 'bald',
+      height: 0.88, width: 1.1, skin: '#e8b795', face: { jaw: 0.6, chin: -0.6, nose: -0.1, wide: 1, long: -0.7, gap: 0.1, size: -0.3, nosew: 0.8, drop: -0.4, mouth: 0.4, lips: -0.3, brow: 0.25, arch: 0.2, iris: 0.95, age: 1, browColor: '#a59e94' }, hair: '#8d8780', cut: 'bald',
       top: { color: '#5d6d74', sleeves: 'rolled', loose: 0.1 }, legs: '#4a4238', shoes: '#33291f',
       wear: [['headscarf', '#8a3b2e'], ['apron', '#a3987f']], prop: 'broom',
     },
@@ -88,7 +88,7 @@ export const CAST = {
   ferris: {
     id: 'ferris', name: 'Ferris', voice: { pitch: 0.86, pace: 0.92, grain: 0.15 },
     look: {
-      height: 1.03, width: 0.92, skin: '#d9a582', face: { jaw: -0.4, nose: 0.9, chin: 0.6 }, hair: '#4b4038', cut: 'crop',
+      height: 1.03, width: 0.92, skin: '#d9a582', face: { jaw: -0.5, chin: 0.7, nose: 1.1, wide: -0.7, hollow: 1, long: 1, ridge: 0.4, gap: -0.6, size: -0.1, nosew: -0.4, drop: 0.9, mouth: -0.3, lips: -0.5, brow: 0.7, arch: -0.9, iris: 0.7, age: 0.75 }, hair: '#4b4038', cut: 'crop',
       top: { color: '#1f2c44', sleeves: 'long', loose: 0.1 }, legs: '#1f2c44', shoes: '#15130f',
       coat: { color: '#1f2c44', hem: 3.3, open: 0.05, flare: 0.22 }, wear: [['collar', '#1f2c44'], ['buttons', '#c9a55a'], ['peakedCap', '#1f2c44', '#7a2f2a']], prop: 'paper',
     },
@@ -108,7 +108,7 @@ export const CAST = {
   odile: {
     id: 'odile', name: 'Odile', voice: { pitch: 1.0, pace: 0.8, grain: 0.1 },
     look: {
-      height: 0.99, width: 0.9, skin: '#d5d6de', face: { jaw: -0.7, nose: 0.1, chin: -0.2 }, hair: '#20222b', cut: 'long',
+      height: 0.99, width: 0.9, skin: '#d5d6de', face: { jaw: -0.8, chin: 0.3, nose: 0.5, wide: -0.4, hollow: 1, long: 0.8, ridge: 0.2, gap: 0.3, size: 0.6, nosew: -0.6, drop: 0.7, mouth: 0.3, lips: -0.4, brow: 0.1, arch: 0.5, iris: 1, age: 0.6 }, hair: '#20222b', cut: 'long',
       top: { color: '#7d8a94', sleeves: 'long', loose: 0.12, rough: 0.35 }, legs: '#22262f', shoes: '#1a2224',
       coat: { color: '#7d8a94', hem: 2.0, open: 0.06, flare: 0.42, rough: 0.35 }, wear: [['hoodUp', '#7d8a94']], prop: 'rod',
     },
@@ -128,7 +128,7 @@ export const CAST = {
   tam: {
     id: 'tam', name: 'Tam', voice: { pitch: 1.18, pace: 1.18 },
     look: {
-      height: 1.0, width: 0.97, skin: '#f0c4a6', face: { jaw: -0.1, nose: -0.2 }, hair: '#6e4a2c', cut: 'slick',
+      height: 1.0, width: 0.97, skin: '#e6b48f', face: { jaw: 0.1, chin: -0.5, nose: -0.6, wide: 0.7, long: -0.5, gap: 0.6, size: 0.3, nosew: 0.4, drop: -0.6, mouth: 0.6, lips: 0.2, brow: 0.55, arch: -0.3, iris: 0.4, age: -0.7 }, hair: '#6e4a2c', cut: 'slick',
       top: { color: '#8d8f93', sleeves: 'short' }, legs: '#2c3444', shoes: '#d9d9d6',
       wear: [['lanyard', '#e8836f'], ['satchel', '#e8836f']],
     },
@@ -149,7 +149,7 @@ export const CAST = {
   noor: {
     id: 'noor', name: 'Noor', voice: { pitch: 0.9, pace: 1.08, grain: 0.2 },
     look: {
-      height: 0.94, width: 1.14, skin: '#a8714e', face: { jaw: 0.6, nose: 0.4 }, hair: '#17130f', cut: 'bun',
+      height: 0.94, width: 1.14, skin: '#a8714e', face: { jaw: 0.7, chin: 0.2, nose: 0.3, wide: 0.6, ridge: 0.2, gap: 0.1, size: 0.2, nosew: 0.7, drop: 0.2, mouth: 0.6, lips: 0.8, brow: 0.9, arch: 0.4, iris: 0.1, age: 0.45 }, hair: '#17130f', cut: 'bun',
       top: { color: '#e4dccb', sleeves: 'rolled', loose: 0.09 }, legs: '#2b2b30', shoes: '#33302c',
       wear: [['apron', '#23303d'], ['headband', '#a63d2f']], prop: 'ladle',
     },
@@ -166,7 +166,7 @@ export const CAST = {
   bex: {
     id: 'bex', name: 'Bex', voice: { pitch: 0.62, pace: 0.84, grain: 0.3 },
     look: {
-      height: 1.13, width: 1.16, skin: '#7d594a', face: { jaw: 0.8, nose: 0.5, chin: 0.4 }, cut: 'bald',
+      height: 1.13, width: 1.16, skin: '#7d594a', face: { jaw: 1.1, chin: 0.8, nose: 0.1, wide: 0.5, hollow: 0.3, long: 0.4, ridge: 1.1, gap: 0.3, size: -0.5, nosew: 1.3, drop: 0.1, mouth: 0.5, lips: 1, brow: 0.6, arch: 0.1, iris: 0, age: 0.25 }, cut: 'bald',
       top: { color: '#14151a', sleeves: 'long', loose: 0.12, rough: 0.5, open: 0.18, inner: '#2a2c33' }, legs: '#121317', shoes: '#0d0d0f',
       coat: { color: '#14151a', hem: 3.6, open: 0.15, flare: 0.2, rough: 0.5 }, wear: [['collar', '#14151a'], ['earpiece']],
     },
@@ -182,7 +182,7 @@ export const CAST = {
   low: {
     id: 'low', name: 'Low', voice: { pitch: 0.8, pace: 0.78 },
     look: {
-      height: 1.01, width: 0.88, skin: '#caa088', face: { jaw: -0.3, nose: 0.2, chin: 0.2 }, hair: '#c9c6d6', cut: 'slick',
+      height: 1.01, width: 0.88, skin: '#b98a68', face: { jaw: -0.9, chin: 0.1, nose: -0.3, wide: -0.2, hollow: 0.9, long: 0.3, gap: 0.8, size: 0.1, nosew: -0.3, drop: 0.2, mouth: -0.4, lips: 0.7, brow: 0.2, arch: -0.5, iris: 0.85, browColor: '#4a4350' }, hair: '#c9c6d6', cut: 'slick',
       top: { color: '#3a2f55', sleeves: 'long', loose: 0.2, rough: 0.38, open: 0.26, inner: '#17171c' }, legs: '#15161b', shoes: '#b9b4c9',
       wear: [['headphones', '#1a1b20', '#59d0c4']],
     },
@@ -198,7 +198,7 @@ export const CAST = {
   juno: {
     id: 'juno', name: 'Juno', voice: { pitch: 1.24, pace: 1.3 },
     look: {
-      height: 0.92, width: 0.9, skin: '#b87f5c', face: { jaw: -0.6, nose: -0.1, chin: -0.5 }, hair: '#d6572f', cut: 'crop',
+      height: 0.92, width: 0.9, skin: '#b87f5c', face: { jaw: -0.7, chin: -0.7, nose: -0.7, wide: 0.5, long: -0.8, gap: 0.3, size: 0.7, nosew: 0, drop: -0.8, mouth: 0.4, lips: 0.4, brow: 0.45, arch: 0.8, iris: 0.7, age: -1 }, hair: '#d6572f', cut: 'crop',
       top: { color: '#d9d4c8', sleeves: 'long', loose: 0.05, rough: 0.4, open: 0.1, inner: '#c2452f' }, legs: '#22242b', shoes: '#c2452f',
       wear: [['goggles', '#2a2c33', '#e8a13a'], ['toolbelt', '#3a2a20']],
     },
@@ -217,7 +217,7 @@ export const CAST = {
   vic: {
     id: 'vic', name: 'Vic Tensor', voice: { pitch: 0.92, pace: 1.12, grain: 0.1 },
     look: {
-      height: 1.0, width: 1.0, skin: '#eabf9a', face: { jaw: 0.2, nose: 0.1, chin: 0.1 }, hair: '#c4c6ca', cut: 'slick',
+      height: 1.0, width: 1.0, skin: '#e9c3ad', face: { jaw: 0.7, chin: 0.9, nose: 0.3, wide: -0.3, hollow: 0.6, long: 0.6, ridge: 0.6, gap: -0.5, size: -0.5, nosew: 0, drop: 0.4, mouth: 0.8, lips: -0.7, brow: 0.5, arch: 1, iris: 0.9, age: 0.7, browColor: '#5b5a58' }, hair: '#c4c6ca', cut: 'slick',
       top: { color: '#0f0f11', sleeves: 'long', loose: 0.11, rough: 0.28, open: 0.3, inner: '#1d1d20' }, legs: '#15161a', shoes: '#0d0d0e',
       wear: [['collar', '#0f0f11']], prop: 'chip',
     },
@@ -237,7 +237,7 @@ export const CAST = {
   ansel: {
     id: 'ansel', name: 'Ansel', voice: { pitch: 0.68, pace: 0.8, grain: 0.35 },
     look: {
-      height: 1.04, width: 1.2, skin: '#e2a88c', face: { jaw: 0.5, nose: 0.6 }, hair: '#c9c2b4', cut: 'bald', beard: '#d6d0c4',
+      height: 1.04, width: 1.2, skin: '#e2a88c', face: { jaw: 0.8, nose: 0.8, wide: 1.1, long: 0.1, ridge: 0.7, gap: 0.2, size: -0.6, nosew: 1.2, drop: 0.4, lips: 0, brow: 1, arch: -0.2, iris: 1, age: 0.9 }, hair: '#c9c2b4', cut: 'bald', beard: '#d6d0c4',
       top: { color: '#7a4a2a', sleeves: 'long', loose: 0.26 }, legs: '#2f3236', shoes: '#3b2f26',
       coat: { color: '#7a4a2a', hem: 3.9, open: 0.06, flare: 0.3 }, wear: [['hoodUp', '#7a4a2a', '#cbbfa8']], prop: 'shovel',
     },
@@ -257,7 +257,7 @@ export const CAST = {
   joy: {
     id: 'joy', name: 'Joy', voice: { pitch: 1.3, pace: 1.1 },
     look: {
-      height: 1.0, width: 0.96, skin: '#f0c4a6', face: { jaw: -0.3, nose: -0.3 }, hair: '#d8b27a', cut: 'long',
+      height: 1.0, width: 0.96, skin: '#f6d3bd', face: { jaw: -0.4, chin: 0.2, nose: -0.2, wide: 0.2, gap: -0.1, size: 0.5, nosew: -0.4, drop: 0, mouth: 0.9, lips: 0.5, brow: 0.3, arch: 0.9, iris: 1, browColor: '#a5763f' }, hair: '#d8b27a', cut: 'long',
       top: { color: '#8d8f93', sleeves: 'short' }, legs: '#2c3444', shoes: '#d9d9d6', wear: [['scarf', '#e8836f'], ['lanyard', '#e8836f']],
     },
     talk: [

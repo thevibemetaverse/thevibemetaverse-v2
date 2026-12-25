@@ -11,11 +11,32 @@ import { PIECES, PROPS } from './npc-clothes.js';
  *
  * Rest pose: arms out, 10 units tall, facing +Z, left is +X.
  *
+ * @typedef {Object} Face - 0 is the original, ±1 a lot
+ * @property {number} [jaw] width of the jaw
+ * @property {number} [chin]
+ * @property {number} [eyes] width across the eyes
+ * @property {number} [wide] cheeks
+ * @property {number} [hollow] under the cheekbones
+ * @property {number} [long] from the eyes down
+ * @property {number} [ridge] over the eyes
+ * @property {number} [gap] between the eyes
+ * @property {number} [size] of the eyes
+ * @property {number} [nose] how far it sticks out
+ * @property {number} [nosew] its width
+ * @property {number} [drop] its length
+ * @property {number} [mouth] its width
+ * @property {number} [lips] their fullness
+ * @property {number} [brow] thickness of the eyebrows, 0..1
+ * @property {number} [arch] their slant: up at the outer end, or down
+ * @property {string} [browColor] if not the hair's
+ * @property {number} [iris] 0 nearly black, 0.4 brown, 0.7 green, 1 gray-blue
+ * @property {number} [age] 0..1 lines; below 0, freckles
+ *
  * @typedef {Object} Look
  * @property {number} [height] - 1 is the player's height
  * @property {number} [width]
  * @property {string} [skin] - multiplies the skin; white leaves it as it is
- * @property {{ jaw?: number, nose?: number, chin?: number, eyes?: number }} [face] - 0 is the original, ±1 a lot
+ * @property {Face} [face]
  * @property {string} [hair] - color
  * @property {'crop' | 'slick' | 'buzz' | 'bun' | 'long' | 'bald'} [cut]
  * @property {string} [beard] - color
@@ -39,7 +60,7 @@ const PLAIN = 2;
 
 /** @typedef {{ p: Float32Array, n: Float32Array, uv: Float32Array, si: Uint16Array, sw: Float32Array, tri: Uint16Array }} Part */
 /** @typedef {{ parts: Record<string, Part>, bones: { name: string, parent: number, at: THREE.Matrix4 }[], index: Record<string, number>, map: THREE.Texture, hairMap: THREE.Texture }} Source */
-/** @typedef {{ color: THREE.Color, mode?: number, luma?: number, rough?: number, glow?: number, open?: number[] }} Paint */
+/** @typedef {{ color: THREE.Color, mode?: number, luma?: number, rough?: number, glow?: number, open?: number[], face?: number[], look?: number[] }} Paint */
 
 /** @type {Promise<Source> | null} */
 let source = null;
@@ -141,25 +162,75 @@ const NOISE_GLSL = /* glsl */ `
       mix(mix(clothHash(i + vec3(0,0,1)), clothHash(i + vec3(1,0,1)), f.x), mix(clothHash(i + vec3(0,1,1)), clothHash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }`;
 
+/**
+ * A face over the one in the file: its own features are softened away, and this person's are drawn in where they'd be.
+ * vFace: where on the unshaped head, and age. vLook: eyebrows (1 + thickness), their slant, iris, lips. vOpen: the eyebrows' color.
+ */
+const FACE_GLSL = /* glsl */ `
+  vec3 faceOf(vec3 worn, vec3 soft, inout float rough) {
+    float x = abs(vFace.x), y = vFace.y, front = smoothstep(0.1, 0.32, vFace.z), age = max(vFace.w, 0.0);
+    vec2 e = (vec2(x, y) - vec2(0.166, 9.383)) / vec2(0.088, 0.046);
+    float eye = front * (1.0 - smoothstep(0.75, 1.25, length(e)));
+    float mouth = front * (1.0 - smoothstep(0.7, 1.2, length((vec2(x, y) - vec2(0.0, 9.0)) / vec2(0.125, 0.036))));
+    float under = front * (1.0 - smoothstep(0.6, 1.2, length((vec2(x, y) - vec2(0.0, 9.11)) / vec2(0.1, 0.04))));
+    vec3 c = mix(soft, worn, max(0.3, max(eye, max(mouth * 0.8, under * 0.8))));
+    // Where the old eyebrows were, skin.
+    float was = front * smoothstep(9.41, 9.44, y) * (1.0 - smoothstep(9.5, 9.55, y)) * (1.0 - smoothstep(0.3, 0.36, x)) * smoothstep(0.03, 0.07, x);
+    c = mix(c, max(c, vec3(0.62, 0.36, 0.25)), was);
+    // No hair on this one: the hair in the file goes too.
+    if (vLook.w > 5.0) c = mix(vec3(0.6, 0.35, 0.25) * (0.94 + 0.1 * clothNoise(vFace.xyz * 6.0)), c, front * (1.0 - smoothstep(9.5, 9.6, y)) * (1.0 - smoothstep(0.3, 0.4, x)));
+    c *= vDye;
+    // Iris and pupil.
+    float r = length(vec2(x - 0.166, y - 9.386));
+    vec3 iris = vLook.z < 0.5 ? mix(vec3(0.012, 0.007, 0.004), vec3(0.16, 0.07, 0.025), vLook.z * 2.0) : mix(vec3(0.075, 0.075, 0.03), vec3(0.08, 0.125, 0.15), vLook.z * 2.0 - 1.0);
+    c = mix(c, iris * (0.55 + r * 22.0), front * eye * (1.0 - smoothstep(0.022, 0.027, r)));
+    c = mix(c, vec3(0.004), front * eye * (1.0 - smoothstep(0.009, 0.013, r)));
+    rough = mix(rough, 0.16, eye * (1.0 - smoothstep(0.026, 0.032, r)));
+    // Lips.
+    c = mix(c, c * vec3(0.98, 0.62, 0.6), mouth * clamp(0.35 + (vLook.w > 5.0 ? vLook.w - 10.0 : vLook.w) * 0.5, 0.0, 1.0));
+    // Eyebrows, hair by hair.
+    float s = (x - 0.075) / 0.225;
+    float line = 9.462 + vLook.y * (s - 0.35) * 0.05 - (s - 0.55) * (s - 0.55) * 0.05;
+    float thick = (0.008 + (vLook.x - 1.0) * 0.03) * smoothstep(-0.05, 0.2, s) * (1.0 - smoothstep(0.55, 1.05, s) * 0.8);
+    float hairs = 0.8 + 0.2 * sin((x - y * 0.7) * 620.0);
+    float browed = front * step(-0.05, s) * step(s, 1.05) * (1.0 - smoothstep(thick * 0.55, thick * 1.25, abs(y - line)));
+    c = mix(c, vOpen.rgb, browed * (0.72 + 0.25 * hairs));
+    // Lines come with age: across the forehead, beside the nose, at the corners and under the eyes.
+    if (age > 0.0) {
+      float w = clothNoise(vFace.xyz * vec3(9.0, 3.0, 9.0)) * 0.03;
+      float brow = 0.0;
+      for (float k = 0.0; k < 3.0; k++) brow += exp(-pow((y - 9.545 - k * 0.042 - w) / 0.005, 2.0)) * (1.0 - smoothstep(0.12, 0.28, x));
+      float fold = exp(-pow((x - 0.085 - (9.1 - y) * 0.5) / 0.009, 2.0)) * smoothstep(8.93, 8.98, y) * (1.0 - smoothstep(9.08, 9.13, y));
+      float crow = smoothstep(0.255, 0.275, x) * (1.0 - smoothstep(0.31, 0.35, x)) * smoothstep(0.5, 1.0, sin((y - 9.38) * 210.0 + x * 20.0)) * (1.0 - smoothstep(0.02, 0.05, abs(y - 9.38)));
+      float bag = exp(-pow((y - 9.318 - pow(x - 0.166, 2.0) * 3.0) / 0.007, 2.0)) * (1.0 - smoothstep(0.05, 0.09, abs(x - 0.166)));
+      c *= 1.0 - front * age * clamp(brow * 0.4 + fold * 0.5 + crow * 0.35 + bag * 0.4, 0.0, 0.6);
+    }
+    float spots = smoothstep(0.7, 0.8, clothNoise(vFace.xyz * 74.0)) * exp(-pow((y - 9.24) / 0.09, 2.0)) * (1.0 - smoothstep(0.24, 0.36, x));
+    return c * (1.0 - front * max(-vFace.w, 0.0) * spots * 0.32);
+  }`;
+
 function cloth(/** @type {THREE.Texture} */ map) {
   if (clothMaterial) return clothMaterial;
   const m = new THREE.MeshStandardMaterial({ map, metalness: 0, side: THREE.DoubleSide });
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 aDye; attribute vec3 aWear; attribute vec4 aOpen;
+        attribute vec3 aDye; attribute vec3 aWear; attribute vec4 aOpen; attribute vec4 aFace; attribute vec4 aLook;
+        varying vec4 vFace; varying vec4 vLook;
         varying vec3 vDye; varying vec3 vWear; varying vec4 vOpen; varying vec3 vRest;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vDye = aDye; vWear = aWear; vOpen = aOpen; vRest = position;`);
+        vDye = aDye; vWear = aWear; vOpen = aOpen; vRest = position; vFace = aFace; vLook = aLook;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vDye; varying vec3 vWear; varying vec4 vOpen; varying vec3 vRest;
-        ${NOISE_GLSL}`)
+        varying vec3 vDye; varying vec3 vWear; varying vec4 vOpen; varying vec3 vRest; varying vec4 vFace; varying vec4 vLook;
+        ${NOISE_GLSL}
+        ${FACE_GLSL}`)
       .replace('#include <map_fragment>', /* glsl */ `
         vec3 worn = texture2D(map, vMapUv).rgb;
         float shade = vWear.x < 1.5 ? dot(worn, vec3(0.3, 0.59, 0.11)) : 1.0;
         float wearRough = vWear.y;
         vec3 tone = vWear.x < 0.5 ? worn * vDye : vDye * shade;
+        if (vLook.x > 0.0) tone = faceOf(worn, texture2D(map, vMapUv, 5.0).rgb, wearRough);
         if (vOpen.w > 0.0 && vRest.z > 0.0) {
           float gap = vOpen.w * (0.5 + 0.5 * smoothstep(5.6, 8.2, vRest.y)) - abs(vRest.x);
           float aa = fwidth(vRest.x) + 0.01;
@@ -205,7 +276,7 @@ export class Pattern {
     this.src = src;
     this.count = 0;
     /** @type {Record<string, number[]>} */
-    this.a = { position: [], normal: [], uv: [], skinIndex: [], skinWeight: [], aDye: [], aWear: [], aOpen: [] };
+    this.a = { position: [], normal: [], uv: [], skinIndex: [], skinWeight: [], aDye: [], aWear: [], aOpen: [], aFace: [], aLook: [] };
     /** @type {number[]} */
     this.tri = [];
   }
@@ -215,10 +286,12 @@ export class Pattern {
     return new THREE.Vector3().setFromMatrixPosition(this.src.bones[this.src.index[`${side}Prop`]].at);
   }
 
-  #paint(/** @type {Paint} */ { mode = PLAIN, luma = 1, rough = 0.9, glow = 0, color, open }) {
+  #paint(/** @type {Paint} */ { mode = PLAIN, luma = 1, rough = 0.9, glow = 0, color, open, face, look }, /** @type {number[]} */ at) {
     this.a.aDye.push(color.r / luma, color.g / luma, color.b / luma);
     this.a.aWear.push(mode, rough, glow);
     this.a.aOpen.push(...(open ?? [0, 0, 0, 0]));
+    this.a.aFace.push(at[0], at[1], at[2], face?.[0] ?? 0);
+    this.a.aLook.push(...(look ?? [0, 0, 0, 0]));
   }
 
   /**
@@ -244,7 +317,7 @@ export class Pattern {
           const i = v * 3;
           const at = [p[i], p[i + 1], p[i + 2]];
           const out = inflate?.(at[0], at[1], at[2]) ?? 0;
-          this.#paint(paint(at[0], at[1], at[2]));
+          this.#paint(paint(at[0], at[1], at[2]), at);
           for (let c = 0; c < 3; c++) at[c] += n[i + c] * out;
           shape?.(at);
           this.a.position.push(...at);
@@ -280,7 +353,7 @@ export class Pattern {
         this.a.skinIndex.push(bind[k] ? this.src.index[bind[k][0]] : 0);
         this.a.skinWeight.push(bind[k]?.[1] ?? 0);
       }
-      this.#paint(paint);
+      this.#paint(paint, [x, y, z]);
       this.count++;
     }
     for (let i = 0; i < (geo.index?.count ?? position.count); i++) this.tri.push(start + (geo.index?.getX(i) ?? i));
@@ -381,7 +454,11 @@ function tailor(look, src) {
 
 /** Face, beard and hair. @param {Pattern} p @param {Look} look @param {THREE.Color} skin */
 function head(p, look, skin) {
-  const { jaw = 0, nose = 0, chin = 0, eyes = 0 } = look.face ?? {};
+  const { jaw = 0, nose = 0, chin = 0, eyes = 0, wide = 0, hollow = 0, long = 0, ridge = 0, gap = 0, size = 0, nosew = 0, drop = 0, mouth = 0, lips = 0, brow = 0.4, arch = 0, iris = 0.4, age = 0 } = look.face ?? {};
+  const browColor = new THREE.Color(look.face?.browColor ?? look.hair ?? '#2a1d14').multiplyScalar(0.7);
+  const features = { open: [...browColor.toArray(), 0], face: [age], look: [1 + brow, arch, iris, lips + (look.cut === 'bald' ? 10 : 0)] };
+  /** How much of a bump at (cx, cy) reaches here. */
+  const near = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry) => exp(-(((abs(x) - cx) / rx) ** 2) - ((y - cy) / ry) ** 2);
   const shape = (/** @type {number[]} */ at) => {
     const [x, y, z] = at;
     if (y < 8.55) return;
@@ -390,8 +467,25 @@ function head(p, look, skin) {
     const tip = exp(-((x / 0.13) ** 2) - ((y - 9.15) / 0.15) ** 2) * ramp(z, 0.45, 0.7);
     at[2] = z + nose * 0.13 * tip + chin * 0.08 * exp(-((x / 0.2) ** 2) - ((y - 8.72) / 0.12) ** 2) * ramp(z, 0.2, 0.5);
     at[1] = y - chin * 0.07 * low * ramp(z, 0.1, 0.5);
+    const front = ramp(z, 0.15, 0.45);
+    const s = Math.sign(x);
+    at[0] += x * wide * 0.13 * exp(-(((y - 9.12) / 0.2) ** 2));
+    at[0] -= s * hollow * 0.045 * near(x, y, 0.33, 9.0, 0.14, 0.12);
+    at[2] -= hollow * 0.03 * near(x, y, 0.27, 9.02, 0.1, 0.1) * front;
+    at[2] += ridge * 0.05 * near(x, y, 0.15, 9.47, 0.16, 0.05) * front;
+    const eye = near(x, y, 0.166, 9.383, 0.11, 0.07) * front;
+    at[0] += s * gap * 0.035 * eye + (x - s * 0.166) * size * 0.32 * eye;
+    at[1] += (y - 9.383) * size * 0.4 * eye;
+    const beak = near(x, y, 0, 9.14, 0.13, 0.1) * front;
+    at[0] += x * nosew * 0.45 * beak;
+    at[1] -= drop * 0.05 * beak;
+    const lip = near(x, y, 0, 9.0, 0.15, 0.06) * front;
+    at[0] += x * mouth * 0.28 * lip;
+    at[1] += (y - 9.0) * lips * 0.6 * lip;
+    at[2] += lips * 0.02 * lip;
+    at[1] -= long * 0.07 * ramp(-y, -9.33, -8.8) * ramp(y, 8.55, 8.75);
   };
-  p.body('head', { paint: () => ({ color: skin, mode: TINT, rough: 0.58 }), shape });
+  p.body('head', { paint: () => ({ color: skin, mode: TINT, rough: 0.58, ...features }), shape });
   if (look.beard) {
     const color = new THREE.Color(look.beard);
     p.body('head', {
