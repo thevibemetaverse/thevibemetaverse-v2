@@ -90,7 +90,7 @@ antenna, server rack, neon heart: small machines you place *inside* the thing yo
 **Make it scale.** This is the hardest technical part, so prove it in the slice. Homes are saved as compact piece lists
 in chunks and sent only to players nearby. Similar pieces are drawn as instances or merged once a build settles, with
 simpler versions far away. Set a generous limit per home and test a district of 40 large homes against the limits in
-section 7. The server checks permission, position, support and cost for every edit. JSON files rewritten in full won't
+section 8. The server checks permission, position, support and cost for every edit. JSON files rewritten in full won't
 hold a world this size: use per-chunk files or an append-only log with snapshots (the live image runs Node 20, so
 `node:sqlite` isn't available), and write down the choice. Today's homes must be converted, not lost, and placed on a new, larger lot.
 
@@ -170,9 +170,34 @@ under two minutes, never interrupts anyone who's doing something else, and feeds
 | Default sneak | Default | Hold a perfect T-pose when watched to pass as a resident |
 | Star shower, whale, photos | Everywhere | Shared moments and rare parts |
 
+**Then dream up more.** Build at least eight tiny toys beyond this table, each under a minute and found by playing with
+the world, never announced. Sparks, not a list to copy: skip a stone across the data stream, bowl with a loose planet,
+play a staircase like a piano, ride a delivery drone, keep a ball up with strangers, race your own hologram, tune a
+broken radio until someone answers, stack ramen bowls until the cook gasps. Keep only the ones a tester plays twice.
+
 Keep what players already have: homes, friends, stardust, cosmetics, records, high fives, invites, photo mode, portals.
 
-## 7. How it should look
+## 7. Surprise and delight
+
+The things people tell a friend about are the ones nobody promised them. Give one agent this as its whole job, and give
+every other agent the same question: what would make someone laugh, gasp or grab a screenshot here?
+
+Build at least fifteen, in three sizes, and invent better ones than these:
+- **Small, everywhere:** a vending machine that gives advice, cats that only sit on powered machines, puddles that
+  reflect a sky that hasn't loaded yet, residents who copy your T-pose when they think you aren't looking, a streetlight
+  that flickers hello because it remembers who built it.
+- **Medium, rare:** gravity takes a break on one street for a minute. A door in an alley opens somewhere impossible. It
+  rains upward. The game's original low-detail version loads for ten seconds. The Head on your desk is facing the
+  other way today.
+- **Huge, unforgettable:** the whale swims between the towers and every window lights as it passes. The entire city
+  goes dark, then restarts in time with the music. Everyone online holds a T-pose together and the sky finishes loading.
+
+Rules: never explain them, never put them in a checklist, never take control away for more than a few seconds, never
+block or cost the player anything. Vary them so a second visit differs from the first. The first ten minutes contain
+at least two. Keep the full list in `docs/next/SECRETS.md`, and tell the owner only that it exists, so they can find
+some themselves. The video may show one, never the best one.
+
+## 8. How it should look
 
 The goal is that people don't believe it's a browser tab. That comes from art direction, light and motion more than
 from polygons. Pick one style, stylized realism with rich light, and hold everything to it. Write
@@ -189,6 +214,13 @@ Where the quality comes from:
 - **Composition:** every spawn, doorway and hilltop frames a picture. Clear silhouettes, clean HUD, great type.
 - **Sound:** a score that grows with the city, footsteps per surface, a voice for each region. All made in code.
 
+**Dream bigger than "good for a browser".** Before settling the art direction, have three agents each render the same
+Neon Ward street and the same Green hillside with a different bold idea. Pick the most breathtaking and push it further.
+Go after moments people don't expect from a link: a storm rolling in over the skyline, neon breaking up in rain puddles,
+sunlight through mist and petals, a tram's reflection sliding across glass, a city of thousands of lit windows, a mountain
+with a face catching the last light. Each region needs one view that makes a player stop walking. Spend the budget where
+people look, fake the rest beautifully, and let low quality keep the same mood with fewer effects.
+
 Limits, measured with `tools/shot.mjs` (today's numbers: about 120 to 160 draw calls and 0.7M to 1.1M triangles):
 
 | | Low / phones | Medium | High |
@@ -204,7 +236,7 @@ Limits, measured with `tools/shot.mjs` (today's numbers: about 120 to 160 draw c
   and add `?bench=1`: a 60-second flythrough that reports real frame times on the owner's computer.
 - Dependencies stay vendored, no build step. New vendored code needs a compatible license and a line in the docs.
 
-## 8. How to run the studio
+## 9. How to run the studio
 
 **You, the director,** own the plan, the taste, `game.js`, `state.js`, `constants.js`, the network message list and
 every merge. Delegate the building. Look at the pictures yourself.
@@ -216,7 +248,7 @@ second browser. Nothing else starts until that slice is fun and pretty.
 
 **Then fan out** to subagents with narrow briefs. Suggested crew: story and quests; residents and dialogue; building
 and pieces; components and power; land, saves and accounts; world and regions; light and rendering;
-characters and animation; activities; sound; server; interface and mobile; performance; video. Each brief names the goal, the files owned, the contracts, the limits and the proof to
+characters and animation; activities; sound; surprise and delight; server; interface and mobile; performance; video. Each brief names the goal, the files owned, the contracts, the limits and the proof to
 bring back. Agents working at the same time use separate worktrees and never edit the same file.
 
 This machine has 4 cores and 15 GB of memory. Run at most five agents at once and at most two browsers rendering at
@@ -233,7 +265,7 @@ once. Give each its own port and data folder.
 - **M6 Polish.** The critic loop below until it passes.
 - **M7 The video, the bench page and the handoff.**
 
-If time or usage runs short, cut from the end of the region list and shorten the story. Never cut building, M6 or M7: a smaller
+If time or usage runs short, cut from the end of the region list and shorten the story. Never cut building, surprises, M6 or M7: a smaller
 finished game with a great video wins. Every milestone must leave the game playable.
 
 **The critic loop.** Use fresh agents that didn't build the thing. One plays as a newcomer, one as an art director, one
@@ -246,7 +278,7 @@ done, what's in progress, what's next, what's broken. After any interruption or 
 `PLAN.md` and `STATUS.md`, and carry on. The owner is asleep: make the call, log it in `docs/next/DECISIONS.md` and
 keep going. If something is blocked, write it down and move to the next thing.
 
-## 9. What "finished" means
+## 10. What "finished" means
 
 - `npm test` passes, extended to cover building, support rules, components and power, land claims, accounts, permissions, holograms, the boost, story progress and saves.
 - Never weaken or skip a test to make it pass.
@@ -263,7 +295,7 @@ keep going. If something is blocked, write it down and move to the next thing.
 - Player names and signs go through the existing text filter. Blocking and muting still work.
 - README, ARCHITECTURE and CLAUDE.md describe the new game.
 
-## 10. The video
+## 11. The video
 
 Made from the real game on this branch, not concept art. Because there's no graphics card, capture it offline: fixed
 time step, a scripted camera, one frame at a time at high quality, then `ffmpeg`. Record the game's own music and
@@ -287,7 +319,7 @@ the sound is there, and fix what looks cheap.
 
 Put the finals in `docs/media/`, under 25 MB each and 80 MB in total, and send them to the owner in the chat.
 
-## 11. Limits
+## 12. Limits
 
 - Work and push only on this branch. **Don't merge to `main`:** it deploys the live site automatically. Keep one pull
   request open and up to date for the owner to merge.
@@ -296,7 +328,7 @@ Put the finals in `docs/media/`, under 25 MB each and 80 MB in total, and send t
 - Use no brands, real names or assets with unclear licenses. If a network host is blocked, work without it.
 - If a credit or usage limit stops you, resume from `STATUS.md` when you can.
 
-## 12. The morning message
+## 13. The morning message
 
 Short, honest and first thing the owner sees: the video, how to play the branch, the five best things to try, what was
 cut, what's known to be broken, what couldn't be checked here (real frame rate, real phones, real crowds) and what
