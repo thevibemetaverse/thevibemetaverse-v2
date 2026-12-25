@@ -89,6 +89,9 @@ export async function run(check, { join, sleep, restart }) {
   bo.send({ type: 'piece_del', lot, ids: [0] });
   await sleep(120);
   check('but not take what is yours', !ada.last('piece_del'));
+  bo.send({ type: 'piece_paint', lot, id: 0, m: ground.m, tint: 3 });
+  await sleep(120);
+  check('or paint it', !ada.last('piece_paint'));
   bo.send({ type: 'piece_del', lot, ids: his.ids });
   await sleep(120);
   check('only what they put there', ada.last('piece_del')?.ids[0] === his.ids[0]);

@@ -17,8 +17,8 @@ import { LOTS, lampOf } from '../../public/shared/land.js';
  *   build {lot, build, wires, crew, doors, mine} · build_far {lot}   coming near, going away
  *   piece_add {lot, k, by, ids, ps} · piece_del {lot, by, ids, fell} · piece_no {k, why} · … the others echo as sent
  *
- * The owner of a lot builds there, on it and on ground they loaded. Crew they let in may add, and take back only
- * what they added themselves since joining. Everyone else may open the doors.
+ * The owner of a lot builds there, on it and on ground they loaded. Crew they let in may add, and change or take
+ * back only what they added themselves, as long as nothing of anyone else's comes down with it. Everyone else may open the doors.
  */
 
 const NEAR = 420;
@@ -46,7 +46,7 @@ export function register(hub) {
 
   /**
    * @typedef {{ store: any, structure: Structure, wires: Array<number[] | null>, crew: Record<string, string>,
-   *   doors: Set<number>, by: Map<number, string>, stale: boolean, components: number }} Site
+   *   doors: Set<number>, by: Map<number, string>, ran: Map<number, string>, stale: boolean, components: number }} Site
    */
   /** @type {Map<number, Site>} */
   const sites = new Map();
@@ -60,7 +60,7 @@ export function register(hub) {
     const wires = (Array.isArray(store.data.wires) ? store.data.wires : []).slice(0, MAX_WIRES)
       .map((w) => (ints(w, 3) && structure.pieces[w[0]] && structure.pieces[w[1]] ? w : null));
     s = {
-      store, structure, wires, crew: store.data.crew ?? {}, doors: new Set(), by: new Map(), stale: false,
+      store, structure, wires, crew: store.data.crew ?? {}, doors: new Set(), by: new Map(), ran: new Map(), stale: false,
       components: structure.pieces.filter((p) => p && isComponent(p.t)).length,
     };
     sites.set(n, s);
@@ -155,6 +155,8 @@ export function register(hub) {
     const ids = [...new Set(msg.ids)].filter((i) => Number.isInteger(i) && s.structure.pieces[i]
       && within(client, n, s.structure.pieces[i], REACH) && (who === 'owner' || s.by.get(i) === client.profile.pid));
     if (!ids.length) return;
+    // Taking your own beam back must not bring the owner's roof down.
+    if (who !== 'owner' && s.structure.falls(ids).some((i) => s.by.get(i) !== client.profile.pid)) return;
     const fell = take(s, ids);
     touch(s);
     tell(n, { type: 'piece_del', by: client.id, ids, fell });
@@ -166,6 +168,7 @@ export function register(hub) {
     const s = site(n);
     const p = s.structure.pieces[msg.id];
     if (!p || !within(client, n, p, REACH) || !PIECES[p.t].mats.includes(msg.m) || !Number.isInteger(msg.tint) || msg.tint < 0 || msg.tint >= TINTS.length) return;
+    if (role(client, n) !== 'owner' && s.by.get(msg.id) !== client.profile.pid) return;
     // A new material can be weaker than the old one; only colour changes are always safe.
     if (msg.m !== p.m) return;
     p.tint = msg.tint;
@@ -187,6 +190,7 @@ export function register(hub) {
     if (i >= MAX_WIRES) return;
     const w = [msg.a, msg.b, Math.max(0, Math.min(12, msg.slack))];
     s.wires[i] = w;
+    s.ran.set(i, client.profile.pid);
     touch(s);
     tell(n, { type: 'wire_add', by: client.id, i, w });
   }, { perSecond: 5, burst: 20 });
@@ -195,7 +199,7 @@ export function register(hub) {
     const n = lotNumber(msg);
     if (n < 0 || !role(client, n) || !Number.isInteger(msg.i)) return;
     const s = site(n);
-    if (!s.wires[msg.i]) return;
+    if (!s.wires[msg.i] || (role(client, n) !== 'owner' && s.ran.get(msg.i) !== client.profile.pid)) return;
     s.wires[msg.i] = null;
     touch(s);
     tell(n, { type: 'wire_del', by: client.id, i: msg.i });
@@ -264,6 +268,7 @@ export function register(hub) {
       client.builds.add(n);
       hub.send(client, {
         type: 'build', lot: n, build: encodeBuild(s.structure.pieces), wires: s.wires, doors: [...s.doors],
+        mine: ownerOf(n) === client.profile.pid ? [] : [...s.by].filter(([, pid]) => pid === client.profile.pid).map(([i]) => i),
         crew: ownerOf(n) === client.profile.pid || Object.hasOwn(s.crew, client.profile.pid) ? Object.entries(s.crew) : [],
       });
     }

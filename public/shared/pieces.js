@@ -519,6 +519,13 @@ export class Structure {
     }
   }
 
+  /** What would come down if these went; nothing moves. @param {number[]} slots @returns {number[]} */
+  falls(slots) {
+    const gone = new Set(slots);
+    const rest = new Structure(this.pieces.map((p, i) => (gone.has(i) ? null : p)));
+    return rest.remove([]);
+  }
+
   /** Slots around a piece. @param {Piece} p @returns {Set<number>} */
   near(p) {
     /** @type {Set<number>} */

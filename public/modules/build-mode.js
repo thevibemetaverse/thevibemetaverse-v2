@@ -15,7 +15,7 @@ import { carrying } from './carry.js';
 import { ghostMaterial } from './build-material.js';
 import { pieceGeometry } from './build-mesh.js';
 import { findPlace } from './build-snap.js';
-import { addPieces, addWire, allowed, paintPiece, removePieces, siteHere } from './build-store.js';
+import { addPieces, addWire, allowed, paintPiece, removePieces, siteHere, yours } from './build-store.js';
 import { closeStrip, openStrip, refreshStrip } from './build-ui.js';
 import { BY_KEY, PIECES, YAWS, tiltOf, yawOf } from '../shared/pieces.js';
 
@@ -215,6 +215,12 @@ function remember(/** @type {(typeof undo)[number]} */ step) {
   if (undo.length > MAX_UNDO) undo.shift();
 }
 
+/** Not there, or not yours. */
+function refuse() {
+  shiver = 1;
+  playSfx('error', { volume: 0.25, pitch: 0.8 });
+}
+
 /** Put it down. */
 export function place() {
   if (!house) return;
@@ -222,17 +228,14 @@ export function place() {
     const seen = look();
     const p = seen && house.pieces[seen.slot];
     if (!p) return;
+    if (!yours(house, [seen.slot])) return refuse();
     remember({ paint: [seen.slot, p.tint] });
     paintPiece(house, seen.slot, hand.tint);
     return;
   }
   aim();
   if (!plan) return;
-  if (!plan.ok) {
-    shiver = 1;
-    playSfx('error', { volume: 0.25, pitch: 0.8 });
-    return;
-  }
+  if (!plan.ok) return refuse();
   remember({ add: addPieces(house, [plan.piece]) });
   emit('build:placed', { house, piece: plan.piece });
   if ('vibrate' in navigator && state.isTouchDevice) navigator.vibrate(10);
@@ -248,6 +251,7 @@ export function takeAway() {
   if (!seen || seen.slot < 0) return;
   const p = house.pieces[seen.slot];
   if (!p) return;
+  if (!yours(house, [seen.slot])) return refuse();
   const before = house.pieces.slice();
   const wires = /** @type {number[][]} */ (house.wires.filter(Boolean));
   playSfx('remove', { position: seen.at, volume: 0.6 });
@@ -264,8 +268,11 @@ export function undoLast() {
   const h = house;
   if (step.add) {
     const still = step.add.filter((i) => h.pieces[i]);
-    playSfx('remove', { volume: 0.4 });
-    if (still.length) removePieces(h, still);
+    if (still.length && !yours(h, still)) refuse();
+    else if (still.length) {
+      playSfx('remove', { volume: 0.4 });
+      removePieces(h, still);
+    }
   }
   if (step.paint) paintPiece(h, step.paint[0], step.paint[1]);
   if (step.del) {

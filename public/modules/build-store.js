@@ -43,6 +43,9 @@ export function siteHere() {
 /** Whether a spot, in lot axes, is yours to build on. @param {House} h @param {number} x @param {number} z */
 export const allowed = (h, x, z) => (h.lot === home.lot ? mayBuild(h.at.x + x, h.at.z + z) : Math.abs(x) <= LOT / 2 && Math.abs(z) <= LOT / 2);
 
+/** Helping on someone else's house, you change only what you brought, and never pull theirs down with it. @param {House} h @param {number[]} ids */
+export const yours = (h, ids) => h.lot === home.lot || (ids.every((i) => h.ours.has(i)) && h.structure.falls(ids).every((i) => h.ours.has(i)));
+
 /** @param {House} h @param {Piece[]} ps @param {number[]} [want] slots to use again @returns {number[]} where they went */
 export function addPieces(h, ps, want) {
   const s = h.structure;
@@ -50,6 +53,7 @@ export function addPieces(h, ps, want) {
     let slot = want?.[i];
     if (slot === undefined || s.pieces[slot]) slot = s.free.at(-1) ?? s.pieces.length;
     h.add(p, slot);
+    h.ours.add(slot);
     return slot;
   });
   const k = (serial = (serial % 1e6) + 1);
@@ -91,6 +95,7 @@ export function initBuildStore() {
     const h = new House(state.scene, { pieces: decodeBuild(msg.build), wires }, { x: l.x, z: l.z, lot: msg.lot });
     sites.set(msg.lot, h);
     crews.set(msg.lot, msg.crew ?? []);
+    for (const id of msg.mine ?? []) h.ours.add(id);
     for (const id of msg.doors ?? []) h.setDoor(id, true, false);
     drawSkyline();
     emit('build:site', { lot: msg.lot, house: h });
@@ -123,6 +128,7 @@ export function initBuildStore() {
       fresh.push([id, p]);
     });
     for (const [id, p] of fresh) h.add(p, id, !mine);
+    if (msg.by === state.localPlayerId) for (const id of msg.ids) h.ours.add(id);
   });
   onNet('piece_no', ({ k, why }) => {
     const w = waiting.get(k);
@@ -140,7 +146,10 @@ export function initBuildStore() {
     const h = sites.get(lot);
     if (!h) return;
     h.wire(w, i);
-    if (by === state.localPlayerId) emit('build:wired', { house: h, i });
+    h.ran.delete(i);
+    if (by !== state.localPlayerId) return;
+    h.ran.add(i);
+    emit('build:wired', { house: h, i });
   });
   onNet('wire_del', ({ lot, i }) => sites.get(lot)?.unwire(i));
   onNet('door', ({ lot, id, open }) => sites.get(lot)?.setDoor(id, open));
