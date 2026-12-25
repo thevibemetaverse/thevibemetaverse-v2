@@ -98,7 +98,10 @@ export function register(hub) {
       s.store.save();
       if (s.structure.count) {
         const { lights } = scorePower(s.structure, [], { night: true, wires: s.wires.filter(Boolean) });
-        index.data.shapes[n] = { shape: shapeOf(s.structure.pieces), lit: Math.min(1, Math.round(lights * 12.5) / 100) };
+        const next = { shape: shapeOf(s.structure.pieces), lit: Math.min(1, Math.round(lights * 12.5) / 100) };
+        const was = index.data.shapes[n];
+        // The same object means nothing anyone could see from there has changed.
+        if (was?.shape !== next.shape || was.lit !== next.lit) index.data.shapes[n] = next;
       } else delete index.data.shapes[n];
       index.save();
     }
@@ -323,6 +326,11 @@ export function register(hub) {
         if (client.builds.has(n)) {
           if (d > FORGET && !own) {
             client.builds.delete(n);
+            const shape = index.data.shapes[n];
+            if (shape && client.shapes.get(n) !== shape) {
+              client.shapes.set(n, shape);
+              hub.send(client, { type: 'shapes', list: [[n, shape.shape, shape.lit]] });
+            }
             hub.send(client, { type: 'build_far', lot: n });
           }
         } else if (d < NEAR || own) near.push([d, n]);
@@ -339,15 +347,20 @@ export function register(hub) {
     }
   });
 
+  let round = 0;
   hub.every(2_000, () => {
     settleSaves();
+    round++;
     const { shapes } = index.data;
     for (const client of hub.clients.values()) {
       if (!client.shapes) continue;
       const list = [];
       for (const [key, shape] of Object.entries(shapes)) {
         const n = Number(key);
-        if (!LOTS[n] || client.shapes.get(n) === shape || Math.hypot(LOTS[n].x - client.x, LOTS[n].z - client.z) > FAR) continue;
+        // Whoever has the pieces has no use for the shape until they walk away.
+        // A distant house going up is news every ten seconds, not every two.
+        if (round % 5 && client.shapes.has(n)) continue;
+        if (!LOTS[n] || client.builds.has(n) || client.shapes.get(n) === shape || Math.hypot(LOTS[n].x - client.x, LOTS[n].z - client.z) > FAR) continue;
         client.shapes.set(n, shape);
         list.push([n, shape.shape, shape.lit]);
         if (list.length >= SHAPES_PER_TICK) break;

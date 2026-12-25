@@ -41,16 +41,20 @@ export function register(hub) {
 
   const lotOf = (pid) => Object.values(lots).find((l) => l.owner === pid);
   const freeLot = () => LOTS.findIndex((l) => !BURIED.has(l.i) && !lots[l.i] && !lent.has(l.i));
-  const flat = () => Object.entries(tiles).flatMap(([key, biome]) => [...key.split(',').map(Number), biome]);
+  /** All tiles as [tx, tz, biome, …], ready for the next newcomer. */
+  const flat = Object.entries(tiles).flatMap(([key, biome]) => [...key.split(',').map(Number), biome]);
+  let count = flat.length / 3;
 
   /** Load tiles that aren't loaded yet and tell everyone. @param {Array<[number, number, number]>} list */
   function load(list, { x, z, by, pid = '' }) {
-    if (pid && Object.keys(tiles).length + list.length > MAX_TILES) return;
+    if (pid && count + list.length > MAX_TILES) return;
     const fresh = list.filter(([tx, tz, biome]) =>
       biome >= 1 && biome <= BIOME_MAX && !tiles[tileKey(tx, tz)] && !inGreen((tx + 0.5) * TILE, (tz + 0.5) * TILE));
     if (!fresh.length) return;
     for (const [tx, tz, biome] of fresh) {
       tiles[tileKey(tx, tz)] = biome;
+      flat.push(tx, tz, biome);
+      count++;
       if (pid) owners[tileKey(tx, tz)] = pid;
     }
     store.save();
@@ -170,7 +174,7 @@ export function register(hub) {
     const own = lotOf(client.profile.pid);
     client.lot = own ? own.i : freeLot();
     if (!own && client.lot >= 0) lent.set(client.lot, client);
-    welcome.land = { tiles: flat(), own: Object.keys(owners).filter((k) => owners[k] === client.profile.pid), lots: Object.values(lots), mine: client.lot, lit: Boolean(own) };
+    welcome.land = { tiles: flat, own: Object.keys(owners).filter((k) => owners[k] === client.profile.pid), lots: Object.values(lots), mine: client.lot, lit: Boolean(own) };
   });
   hub.onLeave((client) => {
     if (lent.get(client.lot) === client) lent.delete(client.lot);

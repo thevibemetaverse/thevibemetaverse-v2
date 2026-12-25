@@ -14,6 +14,7 @@ const STALE_MS = 45_000;
 const PRUNE_INTERVAL_MS = 10_000;
 const MAX_NAME_LENGTH = 20;
 const MAX_PAYLOAD_BYTES = 8 * 1024;
+const COMPRESS_FROM_BYTES = 8 * 1024;
 /** Player positions are batched and broadcast at this rate (one message per tick, not per player). */
 const SNAPSHOT_INTERVAL_MS = 50;
 /** Players further apart than this (units) get each other's movement every FAR_EVERY snapshots; clients glide over the gap. */
@@ -132,7 +133,13 @@ function createDoorman() {
  * @param {import('http').Server} server
  */
 export function attachMultiplayerWebSocket(server) {
-  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_PAYLOAD_BYTES });
+  const wss = new WebSocketServer({
+    server,
+    path: '/ws',
+    maxPayload: MAX_PAYLOAD_BYTES,
+    // The world and the houses in it, not the chatter. Nothing is remembered between messages, so an idle player costs no memory.
+    perMessageDeflate: { threshold: COMPRESS_FROM_BYTES, serverNoContextTakeover: true, clientNoContextTakeover: true, zlibDeflateOptions: { level: 4 } },
+  });
 
   /** @type {Map<import('ws').WebSocket, Client>} */
   const sockets = new Map();
