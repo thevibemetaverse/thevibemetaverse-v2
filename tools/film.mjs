@@ -75,6 +75,8 @@ try {
     await g.eval((t) => { if (window.__film) window.__film.t = t; }, i / FPS);
     await shot.each?.(g, i, i / FPS);
     if (nohead) await nohead();
+    // Some things are for players to find.
+    await g.eval(() => { const o = window.__vibe.state.scene.getObjectByName('birds'); if (o) o.visible = false; });
     const keep = i % every === 0;
     await g.run(1 / FPS, 1 / FPS, keep ? 'last' : 'none');
     if (keep) await g.page.screenshot({ path: join(out, `${String(i / every).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 95, animations: 'allow' });
