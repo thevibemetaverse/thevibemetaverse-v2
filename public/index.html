@@ -15,6 +15,16 @@
   <meta property="og:image:alt" content="A selfie in front of an iron tower, a sandstone cathedral and pale green hills under a plain blue sky">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x2='0' y2='1'><stop stop-color='%23ff9d6c'/><stop offset='1' stop-color='%237b4dff'/></linearGradient></defs><circle cx='16' cy='16' r='15' fill='url(%23g)'/><path d='M6 18c4-5 7 3 11 0s5-7 9-4c-2 7-7 10-12 9s-6-3-8-5z' fill='white'/></svg>">
+  <!-- Before the preloads: a module that loads from cache ahead of the import map makes the browser ignore the map. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three-0.172.0/three.module.min.js",
+      "three/addons/": "/vendor/three-0.172.0/addons/",
+      "@vibe/portals": "/vendor/portals/sdk/index.js"
+    }
+  }
+  </script>
   <link rel="modulepreload" href="/vendor/three-0.172.0/three.module.min.js">
   <link rel="modulepreload" href="/vendor/three-0.172.0/three.core.min.js">
   <link rel="preload" href="assets/models/metaverse-explorer.light.glb" as="fetch" type="model/gltf-binary" crossorigin>
@@ -74,15 +84,6 @@
     <div id="orbit-zone"></div>
   </div>
 
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "/vendor/three-0.172.0/three.module.min.js",
-      "three/addons/": "/vendor/three-0.172.0/addons/",
-      "@vibe/portals": "/vendor/portals/sdk/index.js"
-    }
-  }
-  </script>
   <script type="module">
     import { init } from './modules/game.js';
     init();
