@@ -39,7 +39,7 @@ export const edits = {
 };
 
 /** What stands in for the Head when a cut goes without it. Shots listed here are filmed again with it switched off. */
-const REFILMED = new Set(['picture', 'lamp', 'house', 'wired', 'links', 'glide', 'skyline']);
+const REFILMED = new Set(['lamp', 'wired', 'glide']);
 export const suffix = (/** @type {Piece} */ p, /** @type {boolean} */ tall, /** @type {boolean} */ nohead) =>
   `${p.shot}${tall ? '-tall' : ''}${nohead && REFILMED.has(p.shot) ? '-nohead' : ''}`;
 

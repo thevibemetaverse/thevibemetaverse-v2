@@ -17,6 +17,7 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Fishing, Juno's run, three toys
 - Friends: invite links, crews, visiting, returning homes rebuilt from the first version, a mirror for clothes
 - Building rule: crew edit everything, strangers only add (24 pieces each), the owner can clear what they added
+- Restraint pass 2: camera holds in tight places, a neighbor's window leads on from the lamp, traps and buried lots fixed
 - Restraint pass 1: hoverboard, grabbing portals and join lines cut; two-shot conversations; seated pose; Ward faces
 - Growing the world: signals at the edge load ground; two linked browsers load four times as much
 - `tools/play.mjs` drives the real game on its own clock; server checks per feature in `tools/smoke/`
@@ -31,8 +32,7 @@ video are safe; fewer regions is the agreed cut.
 - On hold: `default` region
 - Then the critic loop, the video, docs (README, ARCHITECTURE, CLAUDE.md), handoff
 
-To fix in the critic loop: camera in tight places; minutes four to ten are slack; canal footbridge near (1371, 9) traps
-you; faces look related up close; nobody has listened to the voices yet.
+To fix in the critic loop: the camera in doorways inside houses; faces look related up close; nobody has listened to the voices yet.
 
 Known broken: old plots, whale, Pulse, stardust and levels are switched off in the client; their server
 halves still run so old saves stay safe.
