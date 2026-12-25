@@ -1,7 +1,7 @@
 /**
  * Films the real game one frame at a time, so the result is smooth however slow the machine is.
  *
- *   node tools/film.mjs <shot> <out dir> [--every 15] [--size 1920x1080] [--quality high] [--port 4300]
+ *   node tools/film.mjs <shot> <out dir> [--every 15] [--size 1920x1080] [--quality high] [--port 4300] [--nohead]
  *
  * Shots live in tools/film-shots.mjs. --every keeps one frame in N, for checking a composition quickly.
  */
@@ -39,6 +39,7 @@ try {
     window.__vibe.state.player.rotation.y = yaw;
   }, [x, y, z, yaw]);
   g.tall = tall;
+  g.port = port;
   const origin = (await shot.setup?.(g)) ?? [0, 0, 0];
   // Nothing but the world: no interface, no names.
   if (!shot.ui) await g.page.addStyleTag({ content: 'body > *:not(canvas):not(:has(canvas)):not(#veil) { visibility: hidden !important; }' });
@@ -61,18 +62,26 @@ try {
       c.updateProjectionMatrix();
     };
   }, [cam, origin]);
+  // For a cut without the likeness: every Head in the world stays off, each frame.
+  const nohead = rest.includes('--nohead') && (() => g.eval(() => {
+    window.__vibe.state.scene.traverse((/** @type {any} */ o) => { if (/\bhead\b|-head/.test(o.name) && !o.isBone) o.visible = false; });
+  }));
+  if (nohead) await nohead();
+  if (!shot.ui) await g.eval(async () => (await import('/modules/nametag.js')).setNametagsHidden(true));
   await g.run(0.5, 1 / FPS, 'none');
   const frames = Math.round(shot.seconds * FPS);
   const began = Date.now();
   for (let i = 0; i < frames; i++) {
     await g.eval((t) => { if (window.__film) window.__film.t = t; }, i / FPS);
     await shot.each?.(g, i, i / FPS);
+    if (nohead) await nohead();
     const keep = i % every === 0;
     await g.run(1 / FPS, 1 / FPS, keep ? 'last' : 'none');
     if (keep) await g.page.screenshot({ path: join(out, `${String(i / every).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 95, animations: 'allow' });
   }
   console.log(`${name}: ${Math.ceil(frames / every)} frames, ${((Date.now() - began) / Math.ceil(frames / every) / 1000).toFixed(2)} s each`);
 } finally {
+  await shot.done?.();
   await g?.close().catch((/** @type {Error} */ e) => console.log(e.message.slice(0, 1500)));
   server.kill();
 }

@@ -1,6 +1,8 @@
 /**
  * The film, shot by shot. `cam` keys are [seconds, eye x, y, z, look x, y, z, field of view], relative to what `setup` returns.
  */
+import { open } from './play.mjs';
+
 /** Worlds saved from real play: a plot with a big home on it, and the same plot empty. */
 const DATA = process.env.FILM_DATA;
 const lot = (/** @type {any} */ g) => g.eval(async () => {
@@ -79,12 +81,13 @@ export const shots = {
       });
       return [at.x, 0, at.z];
     },
-    cam: [[0, -84, 30, 112, 0, 16, 0, 42], [8, 84, 44, 106, 2, 20, -4, 42]],
-    each: async (g, i) => { if (i > 6 && i < 226) await g.eval((n) => window.__raise(n), i < 40 ? 1 : 3); },
+    cam: [[0, -58, 26, 118, 4, 15, 0, 42], [8, 74, 40, 118, 4, 18, -4, 42]],
+    camTall: [[0, -46, 34, 150, 4, 22, 0, 46], [8, 56, 48, 150, 4, 22, -4, 46]],
+    each: async (g, i) => { if (i > 14) await g.eval((n) => window.__raise(n), i < 60 ? 1 : i < 200 ? 3 : 8); },
   },
   /** The same home at night: the cables go in, one after another. */
   wired: {
-    data: `${DATA}/data-house`, query: 'ref=x&time=0.68&weather=clear', token: 'q'.repeat(32), name: 'Ada', seconds: 5,
+    data: `${DATA}/data-house`, query: 'ref=x&time=0.6&weather=clear', token: 'q'.repeat(32), name: 'Ada', seconds: 5,
     setup: async (g) => {
       const at = await lot(g);
       await g.tp(at.x + 14, 0.2, at.z + 50, Math.PI);
@@ -95,14 +98,53 @@ export const shots = {
         const h = sites.get(home.lot);
         const all = h.wires.map((/** @type {any} */ w) => w && [...w]);
         all.forEach((/** @type {any} */ w, /** @type {number} */ i) => w && h.unwire(i));
-        window.__wire = (/** @type {number} */ i) => { if (all[i]) h.wire(all[i], i); };
+        const { applyVolume } = await import('/modules/build-light.js');
+        window.__wire = (/** @type {number} */ i) => { for (let k = i * 6; k < i * 6 + 6; k++) if (all[k]) h.wire(all[k], k); };
+        // The game works the light out over a few frames; a film can wait for it.
+        window.__settle = () => {
+          h.view.lightWait = Math.min(h.view.lightWait, 0);
+          while (h.view.lightJob) {
+            const step = h.view.lightJob.next();
+            if (step.done) { h.view.lightJob = null; if (step.value) applyVolume(step.value, h.view.house); }
+          }
+        };
       });
       await g.run(2, 1 / 30, 'none');
       return [at.x, 0, at.z];
     },
-    cam: [[0, 62, 17, 88, 0, 14, 0, 44], [5, 30, 15, 92, 2, 16, 0, 44]],
-    each: async (g, i) => { if (i >= 24 && i % 2 === 0) await g.eval((n) => window.__wire(n), (i - 24) / 2); },
+    cam: [[0, 72, 15, 84, 4, 15, 0, 44], [5, 46, 14, 88, 2, 16, 0, 44]],
+    camTall: [[0, 78, 18, 104, 14, 20, 0, 46], [5, 60, 17, 108, 12, 21, 0, 46]],
+    each: async (g, i) => { if (i >= 30 && i % 15 === 0) await g.eval((n) => window.__wire(n), (i - 30) / 15); if (i % 3 === 0) await g.eval(() => window.__settle()); },
   },
+  /** Two people, one step apart, and the land between them. */
+  links: (() => {
+    /** @type {any} */ let b;
+    return {
+      query: 'ref=x&time=0.66&weather=clear', token: 'a'.repeat(32), name: 'Ada', seconds: 5,
+      setup: async (/** @type {any} */ g) => {
+        b = await open({ port: g.port, quality: 'low', size: [320, 180], query: 'ref=x&time=0.66&weather=clear', settle: 0.5, token: 'b'.repeat(32), name: 'Bo', browser: g.browser });
+        const both = async (/** @type {number} */ s) => { for (let t = 0; t < s; t += 0.1) { await g.run(0.1, 1 / 30, 'none'); await b.run(0.1, 1 / 30, 'none'); await g.wait(30); } };
+        const put = (/** @type {any} */ p, /** @type {number} */ x, /** @type {number} */ z) => p.eval(async ([x, z]) => (await import('/modules/player.js')).arrive(x, z, 0), [x, z]);
+        const lamp = (/** @type {any} */ p) => p.eval(async () => (await import('/shared/land.js')).lampOf((await import('/modules/land.js')).home.lot));
+        for (const p of [g, b]) { const l = await lamp(p); await put(p, l.x + 8, l.z + 8); }
+        await both(0.6);
+        for (const p of [g, b]) await p.eval(async () => (await import('/modules/net.js')).sendNet({ type: 'lamp_light' }));
+        await both(4);
+        const e = await g.eval(async () => { const l = (await import('/shared/land.js')).LOTS[(await import('/modules/land.js')).home.lot]; return [l.x, l.minZ + 154]; });
+        await put(g, e[0], e[1]); await put(b, e[0] + 9.4, e[1]);
+        await both(2);
+        return [e[0] + 4.7, await g.eval(() => window.__vibe.state.player.position.y), e[1]];
+      },
+      cam: [[0, 1.5, 7.6, -13, 0, 6.6, 0, 40], [1.9, 1.2, 8, -17, 0, 7, 0, 42], [5, 0, 15, -40, 0, 9, 30, 50]],
+      camTall: [[0, 0.6, 7.6, -20, 0, 6.6, 0, 48], [1.9, 0.6, 8, -22, 0, 7, 0, 50], [5, 0, 17, -44, 0, 9, 30, 62]],
+      each: async (/** @type {any} */ g, /** @type {number} */ i) => {
+        if (i === 6) await Promise.all([g, b].map((p) => p.page.keyboard.down('KeyT')));
+        await b.run(1 / 30, 1 / 30, 'none');
+        await g.wait(25);
+      },
+      done: () => b?.close().catch(() => {}),
+    };
+  })(),
   /** Neon Ward in the rain, walking. */
   ward: {
     query: 'ref=x&time=0.7', seconds: 5,
@@ -112,9 +154,10 @@ export const shots = {
   },
   club: {
     query: 'ref=x&time=0.7', seconds: 6,
-    setup: async (g) => { await ward(g, 1400, 0.4, -212); await g.run(3, 1 / 30, 'none'); await room(g, 8.2); await g.page.keyboard.down('KeyT'); await g.run(0.8, 1 / 30, 'none'); await room(g, 7.6); },
+    setup: async (g) => { await ward(g, 1400, 0.4, -212); await g.run(3, 1 / 30, 'none'); await room(g, 8.2); await g.page.keyboard.down('KeyT'); await g.run(0.8, 1 / 30, 'none'); await room(g, 7.25); },
     cam: [[0, 1400, 9, -183, 1400, 9, -250, 58], [6, 1400, 13, -196, 1400, 9, -250, 58]],
-    each: async (g, i, t) => room(g, 7.6 + t / 2),
+    camTall: [[0, 1400, 9, -180, 1400, 12, -250, 72], [6, 1400, 13, -193, 1400, 12, -250, 72]],
+    each: async (g, i, t) => room(g, 7.5 + t / 2),
   },
   /** Off the roof, over the street. */
   glide: {
@@ -123,14 +166,14 @@ export const shots = {
     each: async (g) => g.look(0.15, 0.22),
   },
   lake: {
-    query: 'ref=x&time=0.47&weather=clear', seconds: 4,
+    query: 'ref=x&time=0.47&weather=clear', seconds: 6,
     setup: async (g) => { await g.tp(-140, 0.8, 95.6, -Math.PI / 2); await g.run(2, 1 / 30, 'none'); },
-    cam: [[0, -122, 7, 103, -170, 8, 92, 46], [4, -126, 8.5, 107, -172, 8, 90, 46]],
+    cam: [[0, -122, 7, 103, -170, 8, 92, 46], [6, -126, 8.5, 107, -172, 8, 90, 46]],
   },
   mesa: {
-    query: 'ref=x&time=0.45&weather=clear', seconds: 4,
+    query: 'ref=x&time=0.45&weather=clear', seconds: 5,
     setup: async (g) => { await g.tp(-1330, 1, 24, -Math.PI / 2); await g.run(3, 1 / 30, 'none'); await g.wait(2500); await g.run(1, 1 / 30, 'none'); await g.look(Math.PI / 2, 0.1); await g.page.keyboard.down('KeyW'); await g.run(0.5, 1 / 30, 'none'); },
-    cam: [[0, -1318, 14, 44, -1420, 16, 20, 48], [4, -1330, 20, 48, -1430, 17, 18, 48]],
+    cam: [[0, -1318, 14, 44, -1420, 16, 20, 48], [5, -1330, 20, 48, -1430, 17, 18, 48]],
     each: async (g) => g.look(Math.PI / 2, 0.1),
   },
   /** How big he is. */
@@ -140,10 +183,12 @@ export const shots = {
     cam: [[0, 0, 7, -1312, 0, 12, -1500, 50], [2.5, 0, 9, -1316, 0, 60, -1600, 54], [6, 0, 14, -1322, 0, 210, -1850, 62]],
     each: async (g) => g.look(0, 0.05),
   },
-  /** Everything at once, from the Green at night. */
+  /** Everything at once, across the unloaded plain. */
   skyline: {
-    query: 'ref=x&time=0.7&weather=clear', seconds: 7,
-    setup: async (g) => { await g.tp(170, 1, 34, Math.PI / 2); await g.run(3, 1 / 30, 'none'); await g.page.keyboard.down('KeyT'); await g.run(1, 1 / 30, 'none'); },
-    cam: [[0, 140, 7, 42, 206, 24, 32, 46], [7, 128, 12, 46, 206, 30, 31, 46]],
+    query: 'ref=x&time=0.68&weather=clear', seconds: 7,
+    setup: async (g) => { await g.tp(640, 1, 40, Math.PI / 2); await g.run(4, 1 / 30, 'none'); await g.look(-Math.PI / 2, 0.1); await g.hold('KeyW', 0.5); await g.page.keyboard.down('KeyT'); await g.run(1, 1 / 30, 'none'); const p = await g.at(); return [p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]]; },
+    each: async (g) => g.look(-Math.PI / 2, 0.1),
+    cam: [[0, -17, 6.5, 0, 20, 12, 0, 46], [7, -34, 11, 0, 20, 17, 0, 40]],
+    camTall: [[0, -20, 7, 0, 20, 15, 0, 56], [7, -34, 11, 0, 20, 22, 0, 50]],
   },
 };
