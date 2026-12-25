@@ -160,6 +160,9 @@ export const keyDir = new THREE.Vector3(0, 1, 0);
 /** The sky before anyone gave it a color. */
 const VOID = mood('05070b 0a0f16 18222c 1f2c37 1a232c 090d13', 'b8c8d8 7487a0 23282f', [1.0, 0.8, 0.0011, 0.004, 0, 1.1]);
 
+/** Neon Ward: low cloud lit from underneath by a city. */
+const GLOOM = mood('070a10 101821 26333b 2b353a 1c262d 0a0e14', '8fb0c8 5c7c90 3a2c2a', [0.22, 0.62, 0.0011, 0.004, 0, 1.0]);
+
 function updatePalette() {
   const { phase } = env;
   let next = DAY_KEYS.findIndex((key) => key.at > phase);
@@ -178,6 +181,7 @@ function updatePalette() {
   palette.vignette = 0.26 - env.staged * 0.14;
   // Where the world hasn't loaded, neither has the sky.
   blend(VOID, 1 - (1 - env.unloaded) ** 2.6);
+  blend(GLOOM, env.gloom);
 }
 
 function blend(/** @type {ReturnType<typeof mood>} */ to, /** @type {number} */ k) {
@@ -343,6 +347,7 @@ const SKY_FRAGMENT = /* glsl */ `
   uniform float uGolden;
   uniform float uTime;
   uniform float uAurora;
+  uniform float uCover;
   uniform mat3 uStarTurn;
   uniform vec3 uMeteorHead;
   uniform vec3 uMeteorTail;
@@ -487,6 +492,7 @@ const SKY_FRAGMENT = /* glsl */ `
       light += deep * (1.0 - moonlight.a) + moonlight.rgb * moonUp;
     }
 
+    light *= 1.0 - uCover; // Neon Ward's cloud hides sun, moon and stars.
     gl_FragColor = vec4(color + light, 1.0);
     // For the bloom pass: lights in the sky may glow, a bright gradient may not.
     if (uGlowMask) gl_FragColor.a = min(max(light.r, max(light.g, light.b)), 1.0);
@@ -508,6 +514,7 @@ const uniforms = {
   uGolden: { value: 0 },
   uTime: { value: 0 },
   uAurora: { value: 0 },
+  uCover: { value: 0 },
   uStarTurn: { value: new THREE.Matrix3() },
   uMeteorHead: { value: new THREE.Vector3(0, 1, 0) },
   uMeteorTail: { value: new THREE.Vector3(0, 1, 0.1) },
@@ -552,6 +559,7 @@ export function updateSky() {
   updatePalette();
   uniforms.uNight.value = Math.max(env.night, env.unloaded * 0.85);
   uniforms.uGolden.value = env.golden;
+  uniforms.uCover.value = env.gloom;
   uniforms.uTime.value = env.shaderTime;
   uniforms.uGlowMask.value = isPostFxActive();
   const seconds = serverNow() / 1000;

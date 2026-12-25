@@ -1,5 +1,6 @@
 // @ts-check
 import { state } from './state.js';
+import { env } from './env.js';
 import { emit, on } from './bus.js';
 import { isConnected, onNet, sendNet } from './net.js';
 import { addDockButton, el, onKey, slot, toast } from './ui.js';
@@ -172,7 +173,7 @@ function onArrive(r) {
     leaving.delete(r.pid);
     return;
   }
-  if (worldReady && state.remotePlayers.size < PRESENCE_LINES_BELOW) addQuietLine(`${r.name} walked in`);
+  if (worldReady && !env.staged && state.remotePlayers.size < PRESENCE_LINES_BELOW) addQuietLine(`${r.name} walked in`);
 }
 
 /** @param {import('./state.js').RemotePlayerRecord} r */

@@ -12,6 +12,8 @@
  * @property {(pos: import('three').Vector3, delta: number) => void} [carry]
  *   Called each frame while this provider's surface is what the player stands on
  *   (moving platforms: apply this frame's platform motion to `pos`).
+ * @property {(x: number, y: number, z: number) => boolean} [blocks]
+ *   Whether a camera at this point would be inside something. Leave out thin or low things.
  */
 
 /** Ledges up to this tall are walked onto without jumping. */
@@ -113,4 +115,16 @@ export function addCylinder(c) {
       pos.z = c.z + dz * k;
     },
   });
+}
+
+/** How much of the way from `a` to (x, y, z) a camera can back off before it hits a wall, 0..1. @param {{ x: number, y: number, z: number }} a */
+export function viewClear(a, x, y, z) {
+  const steps = Math.ceil(Math.hypot(x - a.x, y - a.y, z - a.z) / 1.5);
+  for (let i = 2; i <= steps; i++) {
+    const t = i / steps;
+    for (const p of providers) {
+      if (p.blocks?.(a.x + (x - a.x) * t, a.y + (y - a.y) * t, a.z + (z - a.z) * t)) return (i - 1) / steps;
+    }
+  }
+  return 1;
 }
