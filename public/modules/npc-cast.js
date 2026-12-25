@@ -119,6 +119,7 @@ export const CAST = {
       { needs: ['odile_met'], sets: ['odile_catch'], lines: ['Tonight, a birthday, two apologies and most of a dog.', 'I throw back the apologies. They’re not mine to have.'] },
       { needs: ['odile_catch'], sets: ['odile_night'], lines: ['I’m not here in the day. I don’t mean I go somewhere.', 'At night the big machine has room to spare. So it runs a few of us.', 'I get about six hours. I like to spend them near water.'] },
       { needs: ['odile_night'], sets: ['odile_truth'], lines: ['People say it hasn’t loaded yet, out there. Such a hopeful word, yet.', 'It was all here. It was collected. If something’s free, look for the place it was.'] },
+      { needs: ['odile_met', 'lake_letter'], sets: ['odile_letter'], lines: ['You put it back. Good.', 'I opened one, my first week. It was only the one word, over and over, in different sizes.', 'I think they were trying to get it to fit.'] },
       { needs: ['cold_met', 'odile_truth'], sets: ['odile_drawer'], lines: ['Did you see the drawers? One of them’s me.', 'He keeps it dusted. He never says so. You can tell by how I sleep.'] },
       { needs: ['head_truth'], sets: ['odile_vote'], lines: ['Don’t choose for my sake. Everybody does everything for somebody’s sake, that’s how it all got tidied away.', 'But I would like to see a morning.'] },
     ],
@@ -337,6 +338,17 @@ export const SCENES = {
   mikaLights: ['Oh. It was the world that hadn’t loaded.', 'I thought it was me.'],
   /** One window was lit all along. */
   ozLights: ['I saw Mika’s go on. I thought, well.', 'Somebody had to go second.'],
+  /** What Odile says, not looking up, when you land something beside her. By kind; see shared/lake.js. */
+  lakePike: ['That one’s been here longer than the lake.'],
+  lakeEel: ['Mind him. He’s nearly all opinion.'],
+  lakeHalfling: ['Somebody got called to supper halfway through. Hold your arms out to it, if you like. It helps some of them.'],
+  lakeOutline: ['Oh, he’s early.'],
+  lakeRainfish: ['Put him back before it stops.'],
+  lakeLetter: ['Don’t read it. It’s not for you. It’s not for anyone, now.'],
+  lakeBirthday: ['Whose, I wonder. Make a wish for them. Don’t blow it out.'],
+  lakeCollar: ['He’ll follow you, if you carry that. Walk slowly. He’s only got the one collar.'],
+  lakeWindow: ['They left the light on. Somebody always means to go back.'],
+  lakePhoto: ['The other half’s in there. They usually go in together.'],
 };
 
 /** How Sol sounds, and anyone else who speaks without a body. */
