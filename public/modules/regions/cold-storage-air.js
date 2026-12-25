@@ -10,7 +10,7 @@ import { CX, CZ, ROOM, HALL, STACKS, wz, ramp, coldHeight } from './cold-storage
 
 const { clamp, lerp } = THREE.MathUtils;
 /** 0 outside, 1 in the room under him. Read by sound. */
-export const air = { indoors: 0, near: 0, height: 0 };
+export const air = { indoors: 0, near: 0, height: 0, still: false };
 
 const COLD = new THREE.Color(0.8, 0.92, 1.06);
 const DARK = new THREE.Color(0.012, 0.02, 0.028);
@@ -60,7 +60,7 @@ export function updateAir(/** @type {number} */ delta, /** @type {number} */ dis
   air.height = ramp(p.y, 60, 230);
   uniforms.uTime.value = env.shaderTime;
   uniforms.uOut.value = 1 - air.indoors;
-  snow.visible = air.near > 0 && air.indoors < 0.95;
+  snow.visible = air.near > 0 && air.indoors < 0.95 && !air.still;
 }
 
 // --- Snow -------------------------------------------------------------------------

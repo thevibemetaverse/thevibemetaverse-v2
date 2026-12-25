@@ -15,7 +15,7 @@ export function buildLand(solids, group, him) {
     height: (x, z) => coldHeight(x - CX, z - CZ),
     // Open where the corridor and the hollow are.
     skip: (x, z) => (Math.abs(x - CX) < HALL.half + 5 && z - CZ < 206 && z - CZ > 40) || Math.hypot(x - CX - ROOM.x, z - CZ - ROOM.v) < ROOM.r + 26
-      || (z - CZ < 120 && !!him && him.reach(coldHeight(x - CX, z - CZ, false) + 4, x - CX, z - CZ) > Math.hypot(x - CX, z - CZ) + 5),
+      || (z - CZ < 120 && !!him && him.reach(coldHeight(x - CX, z - CZ, false) + 4, x - CX, z - CZ) > Math.hypot(x - CX, z - CZ)),
     inside: (x, y, z) => isIndoors(x - CX, y, z - CZ),
   });
   solids.field(grid.field);

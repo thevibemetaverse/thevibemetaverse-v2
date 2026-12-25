@@ -1,11 +1,9 @@
 // @ts-check
 import * as THREE from 'three';
 import { state } from '../state.js';
-import { addBroadcastTarget } from '../broadcast.js';
-import { emit } from '../bus.js';
-import { headState, setHeadShade, stirHead } from '../horizon.js';
+import { setHeadShade } from '../horizon.js';
 import { createSolids } from './cold-storage-solid.js';
-import { surge, updateLook } from './cold-storage-look.js';
+import { updateLook } from './cold-storage-look.js';
 import { CHIN, CX, CZ, EAR, FLOOR, GATE, RADIUS, ROOM, wz } from './cold-storage-plan.js';
 import { buildHeadSolid, buildLand } from './cold-storage-land.js';
 import { buildHalls } from './cold-storage-halls.js';
@@ -13,6 +11,7 @@ import { air, initAir, updateAir } from './cold-storage-air.js';
 import { buildClimb } from './cold-storage-climb.js';
 import { DESK, buildInside, updateInside } from './cold-storage-inside.js';
 import { buildHeat, updateHeat } from './cold-storage-heat.js';
+import { buildStory, updateStory } from './cold-storage-story.js';
 import { updateGlows } from './cold-storage-lights.js';
 import { soundscape, updateSound } from './cold-storage-sound.js';
 import { inside } from './cold-storage-inside.js';
@@ -22,7 +21,7 @@ import { HALLS } from './cold-storage-plan.js';
 
 /**
  * Cold Storage: everything the world remembers, kept cold, under a head that hasn't finished loading.
- * Bus: `cold:stack {x, z, linked}` · `cold:melted {id}` · `cold:ring` · `cold:woken` · `cold:ear`
+ * Bus: `cold:stack {x, z, linked}` · `cold:melted {id}`
  */
 
 /** Places for people and words. y is the floor; heading 0 faces +Z. */
@@ -89,16 +88,7 @@ export async function init() {
   buildClimb(solids, group, him);
   await buildInside(solids, group);
   await buildHeat(solids, group);
-  addBroadcastTarget({
-    position: { x: CX + EAR.x - 8, y: EAR.y, z: wz(EAR.v) }, radius: 14, label: 'Hold',
-    enabled: () => (state.player?.position.y ?? 0) > EAR.y - 6,
-    onDone: () => {
-      // He hears you. He just can't wake up yet.
-      stirHead(headState().wake > 0 ? 0 : 2.4);
-      surge.value = 1.4;
-      emit('cold:ear');
-    },
-  });
+  buildStory();
   state.scene?.add(group);
 }
 
@@ -107,6 +97,7 @@ export function update(/** @type {number} */ delta, /** @type {number} */ distan
   updateAir(delta, distance);
   updateHeat(delta);
   updateInside(delta, air.indoors);
+  updateStory(delta);
   updateGlows(delta);
   updateSounds();
   updateSound(delta);

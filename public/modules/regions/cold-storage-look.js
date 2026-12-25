@@ -25,8 +25,11 @@ const uniforms = {
   uLamps: { value: 1 },
   /** 0..1, brightens every light in the valley for a moment: he stirred. */
   uSurge: { value: 0 },
+  /** 0..1, every light steady and the same: finished. */
+  uTidy: { value: 0 },
 };
 export const surge = uniforms.uSurge;
+export const tidy = uniforms.uTidy;
 
 export function updateLook() {
   uniforms.uColdTime.value = env.shaderTime;
@@ -35,7 +38,7 @@ export function updateLook() {
 
 const COMMON = /* glsl */ `
   uniform vec4 uHeat[${HEATS}];
-  uniform float uColdTime, uLamps, uSurge;
+  uniform float uColdTime, uLamps, uSurge, uTidy;
   float heatAt(vec3 p, float rough) {
     float m = 0.0;
     for (int i = 0; i < ${HEATS}; i++) {
@@ -65,6 +68,8 @@ const LEDS = /* glsl */ `
     float r2 = hash21(id.yx + vLed.z * 3.7);
     float on = step(0.4, r);
     on *= r2 < 0.3 ? step(0.45, fract(uColdTime * (0.25 + r2 * 4.0) + r * 9.0)) : 1.0;
+    on = mix(on, 1.0, uTidy);
+    lit = mix(lit, 0.8, uTidy);
     float shape = (1.0 - smoothstep(0.22, 0.22 + fw.x, abs(f.x))) * (1.0 - smoothstep(0.06, 0.06 + fw.y, abs(f.y)));
     float row = 1.0 - smoothstep(0.06, 0.08 + fw.y, abs(f.y));
     float amount = mix(on * shape, row * 0.3, far);

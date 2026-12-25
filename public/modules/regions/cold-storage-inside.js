@@ -2,9 +2,7 @@
 import * as THREE from 'three';
 import { state } from '../state.js';
 import { env } from '../env.js';
-import { emit } from '../bus.js';
-import { addBroadcastTarget } from '../broadcast.js';
-import { HEAD, headGeometry, setHeadShare, setHeadWake } from '../horizon.js';
+import { headGeometry } from '../horizon.js';
 import { Mesher } from './cold-storage-mesher.js';
 import { cold, surge } from './cold-storage-look.js';
 import { addGlow } from './cold-storage-lights.js';
@@ -20,18 +18,29 @@ import { valueNoise } from './cold-storage-solid.js';
 const FIGURES = 24;
 const RING = 38;
 const BEAT = 1.32; // seconds between heartbeats
+/** Uniforms of the drawers: how far open, how far gone, seconds since they flew. */
+export const keep = { uOpen: { value: 0 }, uGone: { value: 0 }, uFlight: { value: -1 } };
 export const DESK = { x: CX + ROOM.x, y: FLOOR, z: wz(ROOM.v) };
-const GAP = { x: DESK.x, y: FLOOR, z: DESK.z + RING };
+export const GAP = { x: DESK.x, y: FLOOR, z: DESK.z + RING };
+
+export const SWITCH = { x: DESK.x + 9.5, y: FLOOR, z: DESK.z - 1.5 };
+/** The empty chair, across the desk from him. */
+export const CHAIR = { x: DESK.x + 1.8, y: FLOOR + 2.5, z: DESK.z - 6.4, heading: 0 };
 
 /** @type {THREE.InstancedMesh} */
 let fans;
+/** @type {THREE.Object3D} */
+let lever;
+/** @type {THREE.Mesh | null} */
+let paperweight = null;
 /** @type {ReturnType<typeof addGlow>} */
 let hallGlow;
 /** @type {ReturnType<typeof addGlow>} */
 let lampGlow;
 const ring = { uAsk: { value: 0 }, uRun: { value: 0 }, uFull: { value: 0 }, uTime: { value: 0 } };
 let running = -1;
-export const inside = { beat: 0, lampOn: true, complete: false };
+let arrived = () => {};
+export const inside = { beat: 0, lampOn: true, complete: false, left: false, pulled: 0 };
 
 /** @param {ReturnType<import('./cold-storage-solid.js').createSolids>} solids @param {THREE.Group} group */
 export async function buildInside(solids, group) {
@@ -90,6 +99,8 @@ export async function buildInside(solids, group) {
     wall.at(DESK.x, y, DESK.z, a).box(0, 0.02, 60, 1.1, 0.12, 92, 0.14);
   }
   const racks = 34;
+  /** @type {number[][]} */
+  const drawers = [];
   for (let i = 0; i < racks; i++) {
     const a = (i / racks) * Math.PI * 2;
     if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.13) continue;
@@ -100,6 +111,7 @@ export async function buildInside(solids, group) {
     rack.at(x, y - 1, z, a).box(0, 0, 0, 19.4, h, 7, 0.3, { seed: 80 + i * 1.9, sides: 'z' });
     wall.at(x, y - 1, z, a).box(0, h, 0, 20.4, 1.2, 8, 0.24).box(-10, 0, -3.8, 1.2, h, 1, 0.26);
     solids.box({ x, z, w: 21, d: 8, minY: y - 4, maxY: y + h, yaw: a });
+    for (let r = 0; r < Math.floor(h / 3.1) - 1; r++) for (let c = 0; c < 4; c++) drawers.push([x, y - 1 + 3.1 * (r + 1), z, a, (c - 1.5) * 4.7]);
   }
 
   // The desk: ordinary, old, too small for the room.
@@ -109,6 +121,10 @@ export async function buildInside(solids, group) {
   // A chair pushed back in a hurry.
   wood.at(DESK.x + 1.8, y, DESK.z - 6.4, 0.7).box(0, 2.2, 0, 2.7, 0.3, 2.6, 0.8).box(0, 2.5, -1.25, 2.7, 3.2, 0.26, 0.75);
   for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) wood.box(a * 1.15, 0, b * 1.1, 0.26, 2.2, 0.26, 0.6);
+  solids.box({ x: CHAIR.x, z: CHAIR.z, w: 2.7, d: 2.6, minY: y, maxY: CHAIR.y });
+  // A post beside it with one switch on it, and the switch has a label.
+  wood.at(SWITCH.x, y, SWITCH.z).box(0, 0, 0, 1.7, 4.1, 1.3, 0.62).box(0, 4.1, 0, 2.1, 0.3, 1.7, 0.8);
+  solids.box({ x: SWITCH.x, z: SWITCH.z, w: 1.9, d: 1.5, minY: y, maxY: y + 4.4 });
   // Paper, a mug, and a row of sliders someone keeps nudging.
   wood.at(DESK.x - 2.6, y + 4.26, DESK.z - 0.4, 0.22).box(0, 0, 0, 1.6, 0.05, 2.1, [2.4, 2.3, 2.1]).box(0.4, 0.05, 0.3, 1.6, 0.04, 2.1, [2.6, 2.5, 2.3]);
   solids.box({ x: DESK.x, z: DESK.z, w: 9.6, d: 4.8, minY: y, maxY: y + 4.3 });
@@ -123,9 +139,10 @@ export async function buildInside(solids, group) {
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
     const r = 1.1 + (i % 3) * 0.5;
-    const from = [DESK.x + Math.cos(a) * r, y + 60, DESK.z - 15 + Math.sin(a) * r];
-    steel.at(0, 0, 0).beam([DESK.x + Math.cos(a) * 0.8, y, DESK.z - 15 + Math.sin(a) * 0.8], from, 0.32, 0.3);
-    steel.beam(from, [DESK.x + Math.cos(a) * (18 + i * 3), y + 520, DESK.z - 15 + Math.sin(a) * (18 + i * 2)], 0.4, 0.3);
+    const from = [DESK.x - 21 + Math.cos(a) * r, y + 60, DESK.z - 7 + Math.sin(a) * r];
+    steel.at(0, 0, 0).beam([DESK.x - 21 + Math.cos(a) * 0.8, y, DESK.z - 7 + Math.sin(a) * 0.8], from, 0.32, 0.3);
+    steel.beam([DESK.x - 4, y + 0.1 + (i % 2) * 0.1, DESK.z - 0.8 + i * 0.2], [DESK.x - 21, y + 0.1, DESK.z - 7.6 + i * 0.2], 0.22, 0.3);
+    steel.beam(from, [DESK.x - 16 + Math.cos(a) * (18 + i * 3), y + 520, DESK.z - 7 + Math.sin(a) * (18 + i * 2)], 0.4, 0.3);
   }
 
   const indoors = { vertexColors: true, snow: 0, dim: 0.35, rime: 0.55 };
@@ -149,10 +166,111 @@ export async function buildInside(solids, group) {
   lampGlow = addGlow(DESK.x + 0.4, y + 8.6, DESK.z - 0.6, 0xffb870, 210, 60);
   hallGlow = addGlow(CX, y + 15, mid, 0x8fd0ff, 0, 74);
 
+  buildSwitch(group);
+  buildDrawers(group, drawers);
   await buildFans(group, mid, length);
   await buildPaperweight(group);
   await buildRing(solids, group);
 }
+
+/** The small one gets up and goes. */
+export function clearDesk() {
+  inside.left = true;
+  if (paperweight) paperweight.visible = false;
+}
+
+function buildSwitch(/** @type {THREE.Group} */ group) {
+  const m = new Mesher();
+  m.box(-0.3, 0, 0, 0.14, 1.7, 0.2, 0.9).box(0.3, 0, 0, 0.14, 1.7, 0.2, 0.9).box(0, 1.6, 0, 1.1, 0.36, 0.36, [0.7, 0.09, 0.06]);
+  lever = new THREE.Mesh(m.geometry(), cold('paint', { vertexColors: true, snow: 0, rime: 0, dim: 0.35, local: true }));
+  lever.position.set(SWITCH.x, FLOOR + 4.4, SWITCH.z);
+  lever.name = 'switch';
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 84;
+  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
+  g.fillStyle = '#d9d2c0';
+  g.fillRect(0, 0, 256, 84);
+  g.fillStyle = '#2a2622';
+  g.font = '600 46px Arial, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('FINISH', 128, 45);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const label = new THREE.MeshBasicMaterial({ map, color: 0x9a9488 });
+  for (const s of [-1, 1]) {
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.5), label);
+    plate.position.set(SWITCH.x, FLOOR + 3.4, SWITCH.z + s * 0.67);
+    plate.rotation.y = s < 0 ? Math.PI : 0;
+    group.add(plate);
+  }
+  group.add(lever);
+}
+
+/** One drawer for everything anyone lost. They only ever open once. */
+function buildDrawers(/** @type {THREE.Group} */ group, /** @type {number[][]} */ list) {
+  const m = new Mesher();
+  m.box(0, -0.95, -1.5, 4.3, 1.9, 3.2, 0.8, { floor: true }).box(0, -0.12, -3.2, 1.3, 0.24, 0.24, 1.5).box(0.9, 0.35, -3.13, 1.1, 0.42, 0.06, 1.9);
+  const material = cold('steel', { vertexColors: true, snow: 0, rime: 0.35, dim: 0.35, tint: 0x6d767f, local: true, metal: 0.15 });
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    Object.assign(shader.uniforms, keep);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOpen, uGone;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float mine = fract(sin(float(gl_InstanceID) * 12.9898) * 43758.5453);
+        float open = clamp(uOpen * 2.2 - mine * 1.2, 0.0, 1.0);
+        transformed.z += 1.9 - open * (2.6 + mine * 1.8) + sin(open * 3.1416) * -1.2 + uGone * 3.0;`);
+  };
+  material.customProgramCacheKey = () => 'cold:drawers';
+  const mesh = new THREE.InstancedMesh(m.geometry(), material, list.length);
+  const o = new THREE.Object3D();
+  list.forEach(([x, y, z, a, across], i) => {
+    // The front of a rack faces the middle of the room.
+    o.position.set(x + Math.cos(a) * across - Math.sin(a) * 3.5, y, z - Math.sin(a) * across - Math.cos(a) * 3.5);
+    o.rotation.y = a;
+    o.updateMatrix();
+    mesh.setMatrixAt(i, o.matrix);
+  });
+  mesh.name = 'cold-drawers';
+  mesh.computeBoundingSphere();
+  group.add(mesh);
+
+  // What was in them, on its way home: up through his crown.
+  const n = list.length;
+  const from = new Float32Array(n * 3);
+  list.forEach(([x, y, z, a], i) => from.set([x - Math.sin(a) * 6, y, z - Math.cos(a) * 6], i * 3));
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(from, 3));
+  flock = new THREE.Points(geo, new THREE.ShaderMaterial({
+    uniforms: { ...keep, uMid: { value: new THREE.Vector3(DESK.x, FLOOR, DESK.z) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      uniform float uFlight; uniform vec3 uMid;
+      varying float vA; varying float vTone;
+      void main() {
+        float r = fract(sin(float(gl_VertexID) * 78.233) * 43758.5453);
+        float t = max(0.0, uFlight - r * 4.0);
+        vec2 d = position.xz - uMid.xz;
+        float a = t * (0.35 + r * 0.25) + sin(t * 0.8 + r * 20.0) * 0.12;
+        float s = 1.0 - 0.72 * smoothstep(0.0, 11.0, t);
+        vec3 p = vec3(uMid.x + (d.x * cos(a) - d.y * sin(a)) * s, position.y + t * t * (1.7 + r) + sin(t * 2.0 + r * 9.0) * 2.0, uMid.z + (d.x * sin(a) + d.y * cos(a)) * s);
+        vA = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(560.0, 900.0, p.y));
+        vTone = r;
+        vec4 v = viewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * v;
+        gl_PointSize = clamp(900.0 / -v.z, 1.5, 16.0);
+      }`,
+    fragmentShader: `varying float vA; varying float vTone; void main() { float d = length(gl_PointCoord - 0.5) * 2.0;
+      vec3 c = mix(vec3(1.0, 0.72, 0.4), vec3(0.75, 0.9, 1.0), step(0.7, vTone)); gl_FragColor = vec4(c * (exp(-d * d * 9.0) * 2.2 + exp(-d * 3.0) * 0.3) * vA * step(d, 1.0), 1.0); }`,
+  }));
+  flock.frustumCulled = false; // it goes where the bounding box doesn't
+  flock.visible = false;
+  flock.name = 'cold-flock';
+  group.add(flock);
+}
+/** @type {THREE.Points} */
+let flock;
 
 /** Six big slow fans in the corridor's upper wall, all on one beat. */
 async function buildFans(/** @type {THREE.Group} */ group, /** @type {number} */ mid, /** @type {number} */ length) {
@@ -174,6 +292,8 @@ async function buildPaperweight(/** @type {THREE.Group} */ group) {
   mesh.position.set(DESK.x + 3.4, FLOOR + 4.26 + 1.12, DESK.z + 0.9);
   mesh.rotation.y = Math.PI - 0.5;
   mesh.name = 'paperweight';
+  mesh.visible = !inside.left;
+  paperweight = mesh;
   group.add(mesh);
 }
 
@@ -217,29 +337,19 @@ async function buildRing(/** @type {any} */ solids, /** @type {THREE.Group} */ g
   mesh.computeBoundingSphere();
   group.add(mesh);
 
-  addBroadcastTarget({
-    position: GAP, radius: 5.5, label: 'Hold',
-    enabled: () => !inside.complete && running < 0,
-    onDone: () => {
-      running = 0;
-      emit('cold:ring');
-    },
-  });
-  if (remembered()) finish(true);
 }
 
-const KEY = 'vibe:cold-ring';
-const remembered = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
-
-/** The circle closes: light goes up the cable, his eyes fill, and most of his crown arrives. */
-function finish(/** @type {boolean} */ quietly) {
-  inside.complete = true;
-  ring.uFull.value = 1;
-  setHeadWake(1);
-  setHeadShare(0.8);
-  if (quietly) return;
-  try { localStorage.setItem(KEY, '1'); } catch { /* storage blocked */ }
-  emit('cold:woken');
+/** Light starts round the ring from your left hand. Calls back when it has come all the way to the right. */
+export function runRing(/** @type {() => void} */ then) {
+  if (running >= 0) return;
+  running = 0;
+  arrived = then;
+}
+export const ringRunning = () => running >= 0;
+/** Whether the ring stays lit, everyone's hands joined up. */
+export function lightRing(/** @type {boolean} */ lit) {
+  inside.complete = lit;
+  ring.uFull.value = lit ? 1 : 0;
 }
 
 const matrix = new THREE.Matrix4();
@@ -269,13 +379,17 @@ export function updateInside(/** @type {number} */ delta, /** @type {number} */ 
   const near = p ? 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - GAP.x, p.z - GAP.z), 6, 30) : 0;
   ring.uAsk.value += (near * 1.4 - ring.uAsk.value) * (1 - Math.exp(-delta * 3));
   surge.value *= Math.exp(-delta * 0.9);
+  lever.rotation.x = -0.5 + inside.pulled * 1.35;
+  if (keep.uFlight.value >= 0) keep.uFlight.value += delta;
+  flock.visible = keep.uFlight.value >= 0 && keep.uFlight.value < 40;
   if (running >= 0) {
     running += delta;
     ring.uRun.value = Math.min(1, running / 3.2);
     if (running > 3.4) {
       running = -1;
+      ring.uRun.value = 0;
       surge.value = 1.6;
-      finish(false);
+      arrived();
     }
   }
   if (indoors > 0.01 && fans) {
@@ -289,5 +403,3 @@ export function updateInside(/** @type {number} */ delta, /** @type {number} */ 
     fans.instanceMatrix.needsUpdate = true;
   }
 }
-
-export const HEAD_ROOM = HEAD;
