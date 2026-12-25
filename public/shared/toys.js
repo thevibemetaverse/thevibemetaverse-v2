@@ -4,7 +4,7 @@ import { WARD } from './ward.js';
 
 // -- A ball that isn't finished. Every touch before it lands gives it another side. --
 
-export const BALL = Object.freeze({ x: -170, z: 214, r: 4.4, leash: 46, sides: 20, gravity: 34, sunSeconds: 45, sunHeight: 30 });
+export const BALL = Object.freeze({ x: -110, z: 205, r: 4.4, leash: 42, sides: 20, gravity: 34, sunSeconds: 45, sunHeight: 30 });
 /** @typedef {{ x: number, y: number, z: number, vx: number, vy: number, vz: number }} Moving */
 
 /** Both ends run the same few sums, so the ball is in the same place for everyone. @param {Moving} b @returns {boolean} it hit the grass */
@@ -63,8 +63,9 @@ export const thrown = (/** @type {number} */ landing) => (landing < 20 ? 24 : Ma
 
 // -- A row of front doors, one short. --
 
-const DOORS_AT = { r: 284, from: 0.3, to: 1.14 };
-export const DOORS = Object.freeze({ count: 37, gap: 25, step: 0.21, reach: 5.5, openSeconds: 16, height: 10, width: 5.6 });
+const DOORS_AT = { r: 305, from: 0.95, to: 1.736 };
+export const DOORS = Object.freeze({ count: 37, gap: 25, step: 0.21, reach: 6.5, openSeconds: 16, height: 10, width: 5.6 });
+// Along the east rim of the Green, where the grass stops.
 /** Where door `i` stands; `turn` faces along the row. */
 export function doorAt(/** @type {number} */ i) {
   const a = DOORS_AT.from + ((DOORS_AT.to - DOORS_AT.from) * i) / (DOORS.count - 1);
