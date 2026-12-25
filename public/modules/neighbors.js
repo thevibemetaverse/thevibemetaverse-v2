@@ -30,7 +30,7 @@ const MAX_LOTS = 24;
 /** A broadcast this close to a dark house reaches it. */
 const REACH = 112;
 const WARM = new THREE.Color(1.0, 0.7, 0.4);
-const PORCH_LIGHT = 420;
+const PORCH_LIGHT = 190;
 
 /** Where each house stands on its segment of street. @type {Record<string, (l: import('../shared/land.js').LotFrame) => { x: number, z: number }>} */
 const PLACE = {
@@ -138,7 +138,7 @@ function paneMaterial() {
       .replace('#include <emissivemap_fragment>', `
         vec3 room = roomBehind();
         vec3 same = vec3(1.0, 0.93, 0.86) * (0.8 + 0.2 * room.g);
-        totalEmissiveRadiance += mix(room * vec3(1.25, 0.95, 0.68), same, vRoom.w * 0.75) * vRoom.x * 1.9;`);
+        totalEmissiveRadiance += mix(room * vec3(1.3, 0.84, 0.46), same, vRoom.w * 0.75) * vRoom.x * 3.6;`);
   };
   mat.customProgramCacheKey = () => 'neighbor-pane';
   return patchLoad(mat);
@@ -216,7 +216,7 @@ function settle() {
     const { x, z } = at(who);
     h.door.position.set(x + door.x - door.w / 2 - (who === 'mika' ? 0.1 : 0), door.y, z + door.z + (who === 'mika' ? 0.45 : -0.15));
     h.door.visible = home.lit;
-    h.light.position.set(x + door.x - 1.5, door.y + 9.6, z + door.z + 4.5);
+    h.light.position.set(x + door.x - 1.5, door.y + 9.6, z + door.z + 7.5);
     if (flag(`${who}_lit`) && !playing) {
       h.goal.fill(1);
       moveIn(who);
@@ -284,6 +284,29 @@ function lightWindow(/** @type {Who} */ who, /** @type {number} */ i, pitch = 1)
   playSfx('window', { position: { x: x + w.x, y: w.y, z: z + w.z }, pitch });
 }
 
+/**
+ * A place on the way from `from` to the player where the player's own back isn't in front of them.
+ * @param {{ x: number, z: number }} from @param {number} gap - how far from the player to stop
+ */
+function clearSpot(from, gap) {
+  const p = state.player?.position;
+  if (!p || !state.camera) return from;
+  const c = state.camera.position;
+  const away = Math.atan2(from.x - p.x, from.z - p.z);
+  const sight = Math.atan2(p.x - c.x, p.z - c.z);
+  let best = from;
+  let least = Infinity;
+  for (let a = -1.5; a <= 1.5; a += 0.15) {
+    const x = p.x + Math.sin(away + a) * gap;
+    const z = p.z + Math.cos(away + a) * gap;
+    const off = Math.abs(Math.atan2(Math.sin(Math.atan2(x - c.x, z - c.z) - sight), Math.cos(Math.atan2(x - c.x, z - c.z) - sight)));
+    // About a sixth of the screen to one side, and as little of a detour as that takes.
+    const cost = Math.abs(off - 0.24) * 6 + Math.abs(a);
+    if (cost < least) { least = cost; best = { x, z }; }
+  }
+  return best;
+}
+
 async function wakeMika() {
   const h = homes.mika;
   const mika = /** @type {import('./npc.js').Npc} */ (moveIn('mika'));
@@ -312,8 +335,11 @@ async function wakeMika() {
   await wait(0.3);
   await mika.walkTo(spotOf('mika', 'step'));
   await wait(0.5);
-  await mika.walkTo(spotOf('mika', 'path'));
+  const path = spotOf('mika', 'path');
+  await mika.walkTo({ x: path.x, z: path.z - 4 });
   h.ajarGoal = 0;
+  const p = state.player?.position;
+  if (p && Math.hypot(p.x - path.x, p.z - path.z) > 16) await mika.walkTo(clearSpot(path, Math.max(15, Math.hypot(p.x - path.x, p.z - path.z) * 0.75)));
   // Out on the grass, looking back at a house with its lights on.
   mika.face({ x: x - 2, z });
   mika.watching = { x: x - 3, y: 21, z };
@@ -323,6 +349,7 @@ async function wakeMika() {
   await wait(2.2);
   const player = state.player?.position;
   mika.pose('stand');
+  if (player && mika.distance > 17 && mika.distance < 90) await mika.walkTo(clearSpot(mika.group.position, 13));
   if (player) mika.face(player);
   mika.glances = true;
   mika.watching = player ?? null;
@@ -448,7 +475,7 @@ function elsewhere(/** @type {number} */ i, /** @type {number} */ k) {
 function glowUp(/** @type {number} */ delta) {
   const same = ending() === 'finish' ? 1 : 0;
   // By day the rooms are lit too; there's just more outside to compare them with.
-  const dusk = 0.34 + 0.66 * Math.max(env.night, env.unloaded, env.golden * 0.8);
+  const dusk = 0.45 + 0.55 * Math.max(env.night, env.unloaded, env.golden * 0.8);
   for (const who of BOTH) {
     const h = homes[who];
     const room = /** @type {THREE.InstancedBufferAttribute} */ (h.panes.geometry.attributes.aRoom);

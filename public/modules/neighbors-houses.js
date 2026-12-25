@@ -255,7 +255,7 @@ export function ozHouse() {
 
 /** A blanket hung in a doorway, gathered at its left edge so it can be drawn aside by narrowing it. */
 export function blanket(/** @type {number} */ w, /** @type {number} */ h) {
-  const geo = new THREE.PlaneGeometry(w, h, 28, 8).translate(w / 2, h / 2, 0);
+  const geo = new THREE.PlaneGeometry(w, h, 20, 46).translate(w / 2, h / 2, 0);
   const p = geo.attributes.position;
   const color = new Float32Array(p.count * 3);
   const c = new THREE.Color();
