@@ -1,6 +1,7 @@
 // @ts-check
 import { state } from './state.js';
 import { onKey } from './ui.js';
+import { whenLifted } from './mobile-controls.js';
 
 /**
  * "Press E" interactions. The nearest enabled interactable in range gets the
@@ -71,8 +72,11 @@ export function initHoldPrompt(onHold) {
   const key = document.createElement('kbd');
   key.textContent = 'T';
   holdEl.append(key, document.createElement('span'));
-  holdEl.addEventListener('pointerdown', (e) => { holdEl?.setPointerCapture(e.pointerId); onHold(true); });
-  for (const type of ['pointerup', 'pointercancel']) holdEl.addEventListener(type, () => onHold(false));
+  holdEl.addEventListener('pointerdown', (e) => {
+    holdEl?.setPointerCapture(e.pointerId);
+    onHold(true);
+    whenLifted(e.pointerId, () => onHold(false));
+  });
   document.body.appendChild(holdEl);
 }
 

@@ -1,5 +1,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { overflow: hidden; background: #87CEEB; font-family: 'Courier New', monospace; }
+/* Fingers may scroll a list, never zoom the page: the world has its own zoom. */
+* { touch-action: pan-x pan-y; }
 canvas { display: block; touch-action: none; }
 
 #hud {

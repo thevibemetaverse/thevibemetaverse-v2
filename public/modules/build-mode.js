@@ -3,6 +3,8 @@
  * Building. B opens it on your own ground. Look, click, and it's there.
  *
  *   click place · right click or X take away · R or wheel turn · middle click copy · Shift place freely · Z undo
+ *
+ * With fingers: tap a spot and the piece goes there, tap the piece to set it down, slide it to move it. Anywhere else, a drag looks round.
  */
 import * as THREE from 'three';
 import { state } from './state.js';
@@ -10,6 +12,7 @@ import { emit, on } from './bus.js';
 import { isTyping, onKey } from './ui.js';
 import { playSfx } from './audio.js';
 import { orbitBy, zoomBy } from './camera.js';
+import { whenLifted } from './mobile-controls.js';
 import { mayBuild } from './land.js';
 import { carrying } from './carry.js';
 import { whisper } from './say.js';
@@ -18,7 +21,8 @@ import { pieceGeometry } from './build-mesh.js';
 import { findPlace } from './build-snap.js';
 import { addPieces, addWire, allowed, paintPiece, removePieces, roleAt, siteHere, yours } from './build-store.js';
 import { closeStrip, openStrip, refreshStrip } from './build-ui.js';
-import { BY_KEY, PIECES, YAWS, tiltOf, yawOf } from '../shared/pieces.js';
+import { BY_KEY, PIECES, YAWS, quantize, rotate, tiltOf, yawOf } from '../shared/pieces.js';
+import { nextSpot } from '../shared/first-house.js';
 
 /** @typedef {import('../shared/pieces.js').Piece} Piece */
 /** @typedef {import('./build-house.js').House} House */
@@ -28,9 +32,17 @@ const FAR = 170;
 const ARM = 56;
 /** A press that moved less than this, in px, was a click and not a look round. */
 const STILL = 6;
+/** Fingers wobble more, and cover more: how far from the piece still counts as touching it, in px. */
+const STILL_TOUCH = 16;
+const THUMB = 56;
+/** How close to a suggested spot you have to point for the piece to settle there, as a share of the screen's height. */
+const PULL = 0.07;
+const PULL_TOUCH = 0.13;
 const AIM_EVERY = 0.045;
 /** How far back the camera stands: to see the house outdoors, to see past the furniture indoors. */
 const BUILD_DISTANCE = 44;
+/** A phone held upright sees a narrow slice, so it stands further off. */
+const UPRIGHT_DISTANCE = 62;
 const ROOM_DISTANCE = 15;
 const OVERLOOK = 0.5;
 const FRONT = 0.5;
@@ -66,7 +78,18 @@ const undo = [];
 let undoLot = -1;
 
 const pointer = new THREE.Vector2(0, 0.12);
-const press = { x: 0, y: 0, t: 0, button: -1, live: false };
+const press = { x: 0, y: 0, t: 0, button: -1, live: false, id: -1 };
+/** A finger moving the piece itself. */
+const slide = { id: -1, x: 0, y: 0, atX: 0, atY: 0 };
+/** Since the last piece went down, nobody has pointed anywhere: on a touchscreen the suggestion holds the next one. */
+let unpointed = true;
+/** The piece the first lesson is about, by key. '' for none. */
+let guide = '';
+/** A fainter one, where the next piece could go. @type {THREE.Mesh | null} */
+let hint = null;
+/** @type {ReturnType<typeof ghostMaterial>} */
+let mist;
+let breath = 0;
 const ray = new THREE.Raycaster();
 const from = new THREE.Vector3();
 const to = new THREE.Vector3();
@@ -109,9 +132,19 @@ function start() {
     ghost.frustumCulled = false;
     ghost.renderOrder = 5;
     state.scene?.add(ghost);
+    mist = ghostMaterial();
+    mist.depthWrite = false;
+    hint = new THREE.Mesh(ghost.geometry, mist);
+    hint.renderOrder = 4;
+    hint.visible = false;
+    state.scene?.add(hint);
   }
   take(hand);
   sinceAim = 1;
+  unpointed = true;
+  facing = null;
+  facedFor = '';
+  pointer.set(0, 0.12);
   emit('build:mode', { on: true });
 }
 
@@ -132,6 +165,8 @@ export function stop() {
   house = null;
   plan = null;
   if (ghost) ghost.visible = false;
+  if (hint) hint.visible = false;
+  slide.id = -1;
   document.body.classList.remove('is-building');
   closeStrip();
   emit('build:mode', { on: false });
@@ -153,6 +188,7 @@ export function take({ t, m, tint }) {
   let g = shapes.get(key);
   if (!g) shapes.set(key, (g = pieceGeometry(t, hand.m)));
   if (ghost) ghost.geometry = g;
+  if (hint) hint.geometry = g;
   plan = null;
   sinceAim = 1;
   refreshStrip();
@@ -211,12 +247,70 @@ function look() {
   return Object.assign(hit ?? { slot: -1, t, normal: [0, 1, 0] }, { at, deep: (t >= 1 ? open : Math.min(t, (skip + ARM * 1.6) / FAR)) * FAR });
 }
 
+/** The lesson's piece: a faint one stands where it could go, until it's in the hand no longer. */
+export function guideTo(/** @type {string} */ key) {
+  if (guide === key) return;
+  guide = key;
+  document.body.classList.toggle('is-learning', !!key);
+}
+
+const outside = () => (innerHeight > innerWidth ? UPRIGHT_DISTANCE : BUILD_DISTANCE);
+
+/** Where the view is easing to, to face the next piece; null once it's there or you've taken over. @type {number | null} */
+let facing = null;
+let facedFor = '';
+
+const middle = new THREE.Vector3();
+/** Where a piece's middle is on the screen, -1..1; z > 1 is behind you. @param {House} h @param {{ x: number, y: number, z: number, turn: number }} p @param {number} t */
+function onScreen(h, p, t) {
+  const [x, y, z] = PIECES[t].centre;
+  const c = rotate(p.turn, x, y, z);
+  h.toWorld(p.x + c[0], p.y + c[1], p.z + c[2], middle);
+  return middle.project(/** @type {THREE.Camera} */ (state.camera));
+}
+/** Distance on screen in px between a -1..1 point and another. */
+const apart = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ u, /** @type {number} */ v) => Math.hypot((x - u) * innerWidth, (y - v) * innerHeight) / 2;
+
+/** The suggested spot, if the hand holds the piece it's about and hasn't gone its own way. @param {House} h @returns {{ piece: Piece, strength: number, pulls: boolean } | null} */
+function suggested(h) {
+  if (!guide || PIECES[hand.t].key !== guide || hand.free || hand.turned || hand.tilt || !state.camera) return null;
+  const s = nextSpot(h.structure, hand.t, hand.m);
+  if (!s) return null;
+  const piece = quantize({ t: hand.t, m: hand.m, tint: hand.tint, ...s });
+  if (!allowed(h, piece)) return null;
+  const at = onScreen(h, piece, hand.t).clone();
+  // People point at where a wall stands as often as at the wall.
+  const foot = h.toWorld(piece.x, piece.y, piece.z).project(state.camera);
+  const seen = at.z < 1 && Math.abs(at.x) < 0.92 && at.y > -0.6 && at.y < 0.9;
+  const touch = state.isTouchDevice;
+  // On a small screen the next spot is easily out of sight. Turn to it, once.
+  const id = `${piece.t}:${piece.x}:${piece.y}:${piece.z}:${piece.turn}`;
+  if (touch && unpointed && facedFor !== id) {
+    facedFor = id;
+    const p = /** @type {THREE.Group} */ (state.player).position;
+    const w = h.toWorld(piece.x, 0, piece.z, middle);
+    facing = at.z > 1 || Math.abs(at.x) > 0.45 ? Math.atan2(w.x - p.x, w.z - p.z) + Math.PI : null;
+  }
+  const pulls = seen && touch && unpointed || seen && Math.min(apart(at.x, at.y, pointer.x, pointer.y), apart(foot.x, foot.y, pointer.x, pointer.y)) < innerHeight * (touch ? PULL_TOUCH : PULL);
+  return { piece, strength: Math.max(0.3, h.structure.test(piece)), pulls };
+}
+
+function showHint(/** @type {House} */ h, /** @type {Piece | null} */ p) {
+  if (!hint) return;
+  hint.visible = !!p;
+  if (!p) return;
+  h.toWorld(p.x, p.y, p.z, hint.position);
+  hint.rotation.set(0, (yawOf(p.turn) / YAWS) * Math.PI * 2 + h.at.yaw, 0, 'YXZ');
+}
+
 function aim() {
   const seen = look();
   if (!seen || !house) return;
   const h = house;
   const hit = seen.slot >= 0 ? seen : null;
-  const { piece, strength } = findPlace(h, { from: h.toLocal(from), to: h.toLocal(to), hit, at: h.toLocal(seen.at), deep: seen.deep, room: indoors && state.camera && state.player ? Math.max(4, state.camera.position.distanceTo(state.player.position) - 4) : undefined }, hand);
+  const ready = suggested(h);
+  showHint(h, ready && !ready.pulls ? ready.piece : null);
+  const { piece, strength } = ready?.pulls ? ready : findPlace(h, { from: h.toLocal(from), to: h.toLocal(to), hit, at: h.toLocal(seen.at), deep: seen.deep, room: indoors && state.camera && state.player ? Math.max(4, state.camera.position.distanceTo(state.player.position) - 4) : undefined }, hand);
   const ok = strength > 0 && allowed(h, piece);
   const moved = !plan || plan.piece.x !== piece.x || plan.piece.y !== piece.y || plan.piece.z !== piece.z || plan.piece.turn !== piece.turn;
   plan = { piece, strength, ok };
@@ -261,6 +355,7 @@ export function place() {
   remember({ add: addPieces(house, [piece]).map((i) => /** @type {[number, Piece]} */ ([i, piece])) });
   emit('build:placed', { house, piece: plan.piece });
   if ('vibrate' in navigator && state.isTouchDevice) navigator.vibrate(10);
+  unpointed = true;
   plan = null;
   sinceAim = 1;
   refreshStrip();
@@ -349,10 +444,42 @@ function copy() {
 }
 
 function bindPointer(/** @type {HTMLElement} */ canvas) {
-  const point = (/** @type {PointerEvent} */ e) => {
+  const spot = (/** @type {number} */ x, /** @type {number} */ y) => {
     const r = canvas.getBoundingClientRect();
-    pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+    return /** @type {const} */ ([((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2]);
   };
+  const point = (/** @type {PointerEvent} */ e) => {
+    unpointed = false;
+    pointer.set(...spot(e.clientX, e.clientY));
+  };
+  /** Under your finger, the piece itself? @param {PointerEvent} e @param {number} [reach] */
+  const onPiece = (e, reach = THUMB) => {
+    if (!house || !plan || !ghost?.visible || !state.camera || hand.brush) return false;
+    const [x, y] = spot(e.clientX, e.clientY);
+    const at = onScreen(house, plan.piece, hand.t);
+    if (at.z > 1) return false;
+    if (apart(x, y, at.x, at.y) < reach) return true;
+    ray.setFromCamera(middle.set(x, y, 0), state.camera);
+    return ray.intersectObject(ghost, false).length > 0;
+  };
+  // Ahead of the camera's own handler: a finger that starts on the piece moves the piece, not the view.
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!state.buildMode || e.pointerType !== 'touch' || slide.id >= 0 || !onPiece(e)) return;
+    e.stopImmediatePropagation();
+    const at = onScreen(/** @type {House} */ (house), /** @type {NonNullable<typeof plan>} */ (plan).piece, hand.t);
+    Object.assign(slide, { id: e.pointerId, x: e.clientX, y: e.clientY, atX: at.x, atY: at.y });
+    Object.assign(press, { x: e.clientX, y: e.clientY, t: performance.now(), button: e.button, live: true, id: e.pointerId });
+    whenLifted(e.pointerId, () => { if (slide.id === e.pointerId) slide.id = -1; });
+  }, { capture: true });
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== slide.id || !state.buildMode) return;
+    if (press.live && Math.hypot(e.clientX - press.x, e.clientY - press.y) <= STILL_TOUCH) return;
+    press.live = false;
+    unpointed = false;
+    const r = canvas.getBoundingClientRect();
+    // From where the piece was, not from the finger: it stays in sight above your thumb.
+    pointer.set(slide.atX + ((e.clientX - slide.x) / r.width) * 2, slide.atY - ((e.clientY - slide.y) / r.height) * 2);
+  });
   window.addEventListener('pointermove', (e) => {
     if (!state.buildMode || e.pointerType === 'touch') return;
     point(e);
@@ -361,16 +488,22 @@ function bindPointer(/** @type {HTMLElement} */ canvas) {
   canvas.addEventListener('pointerdown', (e) => {
     if (!state.buildMode) return;
     if (e.button === 1) e.preventDefault(); // no autoscroll
-    Object.assign(press, { x: e.clientX, y: e.clientY, t: performance.now(), button: e.button, live: e.isPrimary });
+    Object.assign(press, { x: e.clientX, y: e.clientY, t: performance.now(), button: e.button, live: e.pointerType === 'touch' || e.isPrimary, id: e.pointerId });
   });
   window.addEventListener('pointerup', (e) => {
-    if (!state.buildMode || !press.live || e.button !== press.button) return;
+    if (!state.buildMode || !press.live || e.button !== press.button || e.pointerId !== press.id) return;
     press.live = false;
-    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > STILL * (e.pointerType === 'touch' ? 2 : 1) || performance.now() - press.t > 600) return;
+    const touch = e.pointerType === 'touch';
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > (touch ? STILL_TOUCH : STILL) || performance.now() - press.t > 600) return;
+    if (touch) {
+      // A finger points first. On the piece itself, it sets it down.
+      if (onPiece(e)) return place();
+      point(e);
+      sinceAim = 1;
+      return;
+    }
     point(e);
     sinceAim = 1;
-    // A finger points first; the button on the strip puts it down.
-    if (e.pointerType === 'touch') return;
     if (e.button === 0) place();
     else if (e.button === 2) takeAway();
     else if (e.button === 1) copy();
@@ -429,7 +562,7 @@ export function updateBuildMode(delta) {
     sinceRoom = 0;
     const under = !!house.collider?.pick({ x: p.x, y: p.y + 8, z: p.z }, { x: p.x, y: p.y + 60, z: p.z });
     // Only on the way in and out: in between, the distance is yours.
-    if (under !== indoors) state.orbitDistance = under ? ROOM_DISTANCE : indoors === null ? Math.max(state.orbitDistance, BUILD_DISTANCE) : BUILD_DISTANCE;
+    if (under !== indoors) state.orbitDistance = under ? ROOM_DISTANCE : indoors === null ? Math.max(state.orbitDistance, outside()) : outside();
     indoors = under;
   }
   sinceAim += delta;
@@ -439,6 +572,15 @@ export function updateBuildMode(delta) {
       ghost.visible = false;
       plan = null;
     } else aim();
+  }
+  if (facing !== null) {
+    const left = Math.atan2(Math.sin(facing - state.orbitAngle), Math.cos(facing - state.orbitAngle));
+    if (state.isPointerDown || slide.id >= 0 || Math.abs(left) < 0.02) facing = null;
+    else state.orbitAngle += left * (1 - Math.exp(-delta * 3.5));
+  }
+  if (hint?.visible) {
+    breath += delta;
+    mist.uniforms.uAlpha.value = 0.3 + 0.14 * Math.sin(breath * 2.2);
   }
   if (!plan) return;
   const k = 1 - Math.exp(-delta * 24);

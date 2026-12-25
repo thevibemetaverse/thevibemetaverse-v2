@@ -11,7 +11,7 @@ import { el } from './ui.js';
 import { addInteractable } from './interact.js';
 import { home } from './land.js';
 import { BuildView } from './build-mesh.js';
-import { hand, take, toggleBuild } from './build-mode.js';
+import { guideTo, hand, take, toggleBuild } from './build-mode.js';
 import { speaking } from './say.js';
 import { siteHere, sites } from './build-store.js';
 import { BY_KEY, MAT, PIECES, draft } from '../shared/pieces.js';
@@ -24,6 +24,11 @@ const SIDES = 6;
 /** Two up from the front wall, two from the back; they meet in the middle. */
 const SLOPES = 4;
 const DONE_AT = 60;
+/** Before the first piece: a line now and then, never a voice that won't stop. Seconds shown, then quiet. */
+const NUDGE = 9;
+const REST = 45;
+/** Long enough to look round first. */
+const SETTLE = 5;
 /** From any side of the timber, the street's too. */
 const REACH = 27;
 
@@ -33,6 +38,8 @@ let stack = null;
 let line = null;
 let shown = '';
 let since = 0;
+/** How long they've stood on their own empty ground without starting. */
+let waited = 0;
 let done = false;
 /** The last thing we put in their hand, so we never take a choice away from them twice. */
 let offered = '';
@@ -51,18 +58,24 @@ function next(h) {
   if (lit) return null;
   if (!state.buildMode) {
     const ready = makers && lamps;
-    return { id: 'idle', line: ready ? 'Run a cable from the generator to the lamp' : h.structure.count ? 'B picks the tools up again' : '' };
+    return { id: 'idle', line: ready ? 'Run a cable from the generator to the lamp' : h.structure.count ? 'B picks the tools up again' : nudge(), touch: ready ? undefined : h.structure.count ? 'The hammer picks the tools up again' : undefined };
   }
-  if (ground < 2) return { id: 'ground', key: 'foundation', line: 'Click to lay the ground', touch: 'Tap a spot, then place' };
+  if (ground < 2) return { id: 'ground', key: 'foundation', line: 'Click to lay the ground', touch: ground ? 'And one more beside it' : 'Slide the ground where you want it. Tap it to set it down' };
   if (walls < 3) return { id: 'walls', key: 'wall', m: MAT.TIMBER, line: 'Walls stand along the edges. R turns', touch: 'Walls stand along the edges' };
   if (!count(h, (d) => d.key === 'window')) return { id: 'window', key: 'window', m: MAT.TIMBER, line: 'A window goes up the same way' };
   if (!count(h, (d) => d.key === 'doorway' || d.key === 'archway')) return { id: 'door', key: 'doorway', m: MAT.TIMBER, line: 'Leave a way in' };
   if (count(h, (d) => d.key === 'doorway') && !count(h, (d) => !!d.door)) return { id: 'hang', key: 'door', m: MAT.TIMBER, line: 'And a door to close behind you' };
   if (walls < SIDES) return { id: 'close', key: 'wall', m: MAT.TIMBER, line: 'And the last side' };
-  if (roofs < SLOPES) return { id: 'roof', key: 'roof-half', m: MAT.TILE, line: 'Look at the top of a wall for the roof' };
+  if (roofs < SLOPES) return { id: 'roof', key: 'roof-half', m: MAT.TILE, line: 'Look at the top of a wall for the roof', touch: 'The roof rests on top of the walls' };
   if (!makers) return { id: 'power', key: 'generator', line: 'The generator can go anywhere' };
   if (!lamps) return { id: 'lamp', key: 'lamp', line: 'And a lamp, inside' };
-  return { id: 'leave', line: 'B puts the tools down', touch: 'Close this' };
+  return { id: 'leave', line: 'B puts the tools down. One cable, and it’s home', touch: 'Close the tools. One cable, and it’s home' };
+}
+
+/** Said to somebody with a lit lamp and nothing built. */
+function nudge() {
+  const t = waited - SETTLE;
+  return t > 0 && t % (NUDGE + REST) < NUDGE ? 'Somebody left you some timber' : '';
 }
 
 function layStack() {
@@ -107,15 +120,18 @@ export function updateLesson(delta, eye) {
   stack?.update(delta, eye);
   since += delta;
   if (done || since < 0.25) return;
+  const passed = since;
   since = 0;
   const h = home.lit ? siteHere() : null;
   if (!h || h.lot !== home.lot || !state.player) {
+    guideTo('');
     say('');
     return;
   }
   const step = next(h);
   if (!step || h.structure.count > DONE_AT) {
     done = true;
+    guideTo('');
     say('');
     stack?.dispose();
     stack = null;
@@ -130,6 +146,8 @@ export function updateLesson(delta, eye) {
     at.y = -1e5;
   }
   const near = state.player.position.distanceTo(new THREE.Vector3(h.at.x, 0, h.at.z)) < 90;
+  waited = near && !state.buildMode && !h.structure.count ? waited + passed : 0;
+  guideTo(step.key ?? '');
   if (step.key && offered !== step.id && state.buildMode) {
     offered = step.id;
     if (PIECES[hand.t].key !== step.key) take({ t: BY_KEY[step.key].id, m: step.m });
