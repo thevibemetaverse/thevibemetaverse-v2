@@ -61,13 +61,13 @@ export const COMMON_GLSL = /* glsl */ `
   /** City air: thick and lit from below when you're in it, layered like hills from far off. */
   vec3 airColor(vec3 p) {
     vec3 far_ = mix(uHaze, uMidSky, clamp(p.y / 800.0, 0.0, 1.0)) * 0.2 + vec3(0.018, 0.026, 0.036) + vec3(0.1, 0.052, 0.028) * exp(-p.y / 90.0) + vec3(0.0, 0.02, 0.022) * exp(-p.y / 380.0);
-    vec3 near_ = mix(uHaze * vec3(1.3, 1.05, 0.95) + vec3(0.012, 0.006, 0.003), uMidSky, clamp(p.y / 500.0, 0.0, 1.0));
+    vec3 near_ = mix(uHaze * vec3(1.35, 1.1, 0.95) + vec3(0.03, 0.017, 0.009) * exp(-max(p.y, 0.0) / 120.0), uMidSky, clamp(p.y / 500.0, 0.0, 1.0));
     return mix(far_, near_, uGloom);
   }
   float airAt(vec3 p) {
     float d = distance(p, cameraPosition);
     float thick = 1.0 / (1.0 + max(p.y, 0.0) / 260.0);
-    float inside = 1.0 - exp(-d * 0.0021 * (0.35 + 0.65 * thick));
+    float inside = 1.0 - exp(-d * 0.0033 * (0.35 + 0.65 * thick));
     // From outside, count from the city's near edge, so its rows separate.
     float edge = max(distance(cameraPosition.xz, vec2(${WARD.x.toFixed(1)}, ${WARD.z.toFixed(1)})) - 452.0, 0.0);
     float outside = 1.0 - exp(-max(d - edge, 0.0) * 0.0017 * (0.5 + 0.5 * thick)) * exp(-edge * 0.00016);

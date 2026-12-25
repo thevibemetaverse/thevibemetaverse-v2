@@ -20,7 +20,7 @@ let towers = null;
 export const towerGeometry = () => /** @type {THREE.BufferGeometry} */ (towers);
 
 /** Walls as quads that know their own width and height, for the window shader. */
-class Faces {
+export class Faces {
   position = /** @type {number[]} */ ([]);
   normal = /** @type {number[]} */ ([]);
   face = /** @type {number[]} */ ([]);
@@ -190,7 +190,7 @@ export const FACADE_FRAGMENT = /* glsl */ `
       if (q.x < uOnly.x || q.x > uOnly.y || q.z < uOnly.z || q.z > uOnly.w) discard;
       float puddle = wetAt(q.xz);
       float gap = distance(p, q);
-      vec2 bend = rippleAt(q.xz, puddle) * min(gap, 60.0);
+      vec2 bend = rippleAt(q.xz, puddle) * min(gap, 24.0) * 0.5;
       f += vec2(bend.x, bend.y * 2.2);
       p.y = 2.0 * uPlane - p.y;
     #endif
@@ -224,7 +224,7 @@ export const FACADE_FRAGMENT = /* glsl */ `
     // The ground floor belongs to shops and doors, which are real geometry.
     float pane = inside.x * inside.y * step(style, 2.5) * step(18.0, f.y);
 
-    if (style > 3.5) {
+    if (style > 3.5 && style < 4.5) {
       // A wall-sized screen selling something to nobody.
       vec2 s = vec2(f.x / width, (f.y - vLook.x) / width);
       vec2 dots = smoothstep(0.1, 0.35, abs(fract(f / 1.6) - 0.5));
@@ -244,14 +244,55 @@ export const FACADE_FRAGMENT = /* glsl */ `
       return;
     }
 
+    if (style > 4.5) {
+      // A lit shop: one wide room, shelves to the ceiling, glass running with rain.
+      vec2 size = vec2(width, vLook.x);
+      vec2 h = vec2(f.x, f.y) / size;
+      vec3 bulb = mix(vec3(1.0, 0.58, 0.26), vec3(0.66, 0.9, 0.98), step(0.62, fract(seed)));
+      vec3 c;
+      #ifdef MIRROR
+        float g3 = 1.0 - clamp((cameraPosition.y - uPlane) / distance(cameraPosition, q), 0.0, 1.0);
+        c = bulb * 0.55 * step(0.0, h.y) * step(h.y, 1.0) * step(0.0, h.x) * step(h.x, 1.0) * mix(0.08, 0.9, pow(g3, 2.4)) * puddle * (1.0 - airAt(q)) * exp(-gap / 90.0);
+        gl_FragColor = vec4(c, 0.0);
+      #else
+        vec3 tt = vec3(n.z, 0.0, -n.x);
+        vec3 d5 = vec3(dot(view, tt), view.y, -dot(view, n)) / dist;
+        float wave = texture2D(uNoise, vec2(f.x * 0.21, f.y * 0.05 + uTime * 0.012) + seed).g - 0.5;
+        d5.x += wave * 0.12;
+        vec3 o = vec3(f.x, f.y, 0.0);
+        vec3 t5 = vec3(d5.x > 0.0 ? (size.x - o.x) / max(d5.x, 1e-4) : -o.x / min(d5.x, -1e-4), d5.y > 0.0 ? (size.y - o.y) / max(d5.y, 1e-4) : -(o.y + 2.0) / min(d5.y, -1e-4), 13.0 / max(d5.z, 1e-3));
+        float hit = min(t5.x, min(t5.y, t5.z));
+        vec3 w5 = o + d5 * hit;
+        float shade = d5.y < 0.0 && hit == t5.y ? 0.22 : d5.y > 0.0 && hit == t5.y ? 0.4 : 0.5;
+        vec3 paint = vec3(1.0);
+        if (hit == t5.z || hit == t5.x) {
+          vec2 s5 = hit == t5.z ? w5.xy : w5.zy;
+          vec2 k = s5 / vec2(0.62 + 0.5 * hash1(floor(s5.y / 2.1) + floor(seed)), 2.1);
+          float item = hash2(floor(k) + floor(seed));
+          vec2 e = fract(k);
+          float thing = step(0.12, e.x) * step(e.x, 0.86) * step(0.1, e.y) * step(e.y, 0.35 + item * 0.5);
+          paint = mix(vec3(0.13), mix(vec3(0.62, 0.42, 0.26), vec3(0.3, 0.42, 0.4), step(0.55, item)) * (0.5 + fract(item * 17.0)), thing);
+          shade *= hit == t5.z ? 0.9 : 0.6;
+        }
+        c = bulb * paint * shade * (0.5 + 1.2 / (1.0 + pow(distance(w5, vec3(size.x * 0.5, size.y, 6.0)) * 0.16, 2.0)));
+        // Fluorescent strip, seen end on.
+        c += bulb * 2.2 * step(abs(w5.x - size.x * 0.5), size.x * 0.3) * step(abs(w5.z - 6.0), 0.5) * step(size.y - 0.05, w5.y);
+        c = c * 0.95 + glowAt(p + n * 6.0) * 0.06;
+        gl_FragColor = vec4(mix(c, airColor(p), airAt(p)), 1.0);
+      #endif
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
+
     vec3 lamp = lampColor(mix(r2, fract(floorOn * 9.0 + r2 * 0.2), office)) * (0.35 + 0.9 * hash1(r1 * 91.0));
     // One television in thirty.
     lamp = mix(lamp, vec3(0.35, 0.55, 0.95) * (0.5 + 0.5 * hash1(floor(uTime * 3.0) + r1 * 50.0)), step(0.968, r2));
 
     #ifdef MIRROR
       float graze = 1.0 - clamp((cameraPosition.y - uPlane) / distance(cameraPosition, q), 0.0, 1.0);
-      float shine = mix(0.05, 0.9, pow(graze, 3.5)) * puddle * mix(0.45, 1.0, uRain);
-      gl_FragColor = vec4(lamp * pane * on * 1.4 * shine * exp(-gap / 260.0) * (1.0 - airAt(q)), 0.0);
+      float shine = mix(0.05, 0.9, pow(graze, 3.5)) * puddle * puddle * mix(0.45, 1.0, uRain);
+      gl_FragColor = vec4(lamp * pane * on * 0.8 * shine * exp(-gap / 80.0) * (1.0 - airAt(q)), 0.0);
     #else
       vec3 t = normalize(vec3(n.z, 0.0, -n.x) + vec3(1e-5, 0.0, 0.0));
       float grime = textureLod(uNoise, vec2(f.x / 47.0 + seed, f.y / 210.0), 0.0).r;
