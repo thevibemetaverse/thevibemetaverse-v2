@@ -136,7 +136,7 @@ export const shots = {
         return [e[0] + 4.7, await g.eval(() => window.__vibe.state.player.position.y), e[1]];
       },
       cam: [[0, 1.5, 7.6, -13, 0, 6.6, 0, 40], [1.9, 1.2, 8, -17, 0, 7, 0, 42], [5, 0, 15, -40, 0, 9, 30, 50]],
-      camTall: [[0, 0.6, 7.6, -20, 0, 6.6, 0, 48], [1.9, 0.6, 8, -22, 0, 7, 0, 50], [5, 0, 17, -44, 0, 9, 30, 62]],
+      camTall: [[0, 0.3, 8, -27, 0, 8, 0, 48], [1.9, 0.3, 8.4, -29, 0, 8.4, 0, 50], [5, 0, 17, -44, 0, 9, 30, 62]],
       each: async (/** @type {any} */ g, /** @type {number} */ i) => {
         if (i === 6) await Promise.all([g, b].map((p) => p.page.keyboard.down('KeyT')));
         await b.run(1 / 30, 1 / 30, 'none');

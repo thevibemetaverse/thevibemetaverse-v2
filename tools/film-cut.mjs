@@ -111,15 +111,16 @@ async function score(/** @type {{ timeline: any[], total: number }} */ { timelin
   const head = at('head');
   const sky = at('skyline');
   // 1. A bright, slightly silly morning, which then comes apart.
-  const goes = pic.t + 2.35 - pic.from;
+  const goes = pic.t + 2.2 - pic.from;
   ['bird1', 'bird2', 'bird3', 'bird1'].forEach((b, i) => hit(b, pic.t + 0.1 + i * 0.45, 1.6, { pan: i % 2 ? 0.5 : -0.5 }));
   hit('levelup', pic.t + 0.12, 0.7);
   hit('fall', goes, 0.75);
   bed(goes + 0.6, lamp.t + 3, 0.12, 'bandpass', 300, 0.5, 0.8);
   // 2. The ground arrives.
-  const slam = lamp.t + 2.55 - lamp.from;
+  const slam = lamp.t + 1.65 - lamp.from;
   hit('rise', slam - 2, 0.75);
   hit('slam', slam, 0.95);
+  hit('lantern', slam - 0.45, 0.9);
   hit('claim', slam + 0.25, 0.8);
   // 3. One section of the night music from the slam to the club.
   const quiet = club.t + 1;
@@ -143,7 +144,7 @@ async function score(/** @type {{ timeline: any[], total: number }} */ { timelin
       bed(p.t + 1, p.t + p.dur, 0.12, 'lowpass', 140, 1.2);
     }
     if (p.shot === 'links') {
-      hit('spark', p.t + 0.42 - p.from, 0.8);
+      hit('spark', p.t + 0.7 - p.from, 0.8);
       hit('rise', p.t + 0.15 - p.from, 0.45);
       hit('slam', p.t + 2.15 - p.from, 0.6);
       hit('claim', p.t + 2.3 - p.from, 0.5);
@@ -235,9 +236,9 @@ const raw = ['-f', 's16le', '-ar', '48000', '-ac', '2', '-i', join(work, 'sound.
     if (p.end) cards.push({ from: p.t + 0.9, to: total + 1, html: `<h1>thevibemetaverse.com</h1><p class="s">Open the link. You’re in.</p>` });
   }
   for (const [i, c] of cards.entries()) {
-    await page.setContent(`<style>*{margin:0}body{background:transparent;width:${W}px;height:${H}px;display:flex;flex-direction:column;align-items:center;
+    await page.setContent(`<style>*{margin:0}body{background:${c.html.startsWith('<h1') ? 'radial-gradient(closest-side,rgba(4,8,16,.72),rgba(4,8,16,0))' : 'linear-gradient(transparent 62%,rgba(4,8,16,.5))'};width:${W}px;height:${H}px;display:flex;flex-direction:column;align-items:center;
       justify-content:${c.html.startsWith('<h1') ? 'center' : 'flex-end'};padding-bottom:${c.html.startsWith('<h1') ? 0 : tall ? H * 0.27 : H * 0.11}px;box-sizing:border-box;
-      font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#fff;text-align:center;text-shadow:0 2px 28px rgba(0,0,0,.75),0 1px 4px rgba(0,0,0,.6)}
+      font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#fff;text-align:center;text-shadow:0 2px 28px rgba(0,0,0,.75),0 1px 4px rgba(0,0,0,.7)}
       p{font-size:${size}px;font-weight:500;letter-spacing:-.015em;line-height:1.15}h1{font-size:${tall ? 88 : 104}px;font-weight:600;letter-spacing:-.03em}.s{font-size:${tall ? 50 : 46}px;font-weight:400;margin-top:.7em;opacity:.92}</style>${c.html}`);
     await page.screenshot({ path: join(work, `t${i}.png`), omitBackground: true });
   }
