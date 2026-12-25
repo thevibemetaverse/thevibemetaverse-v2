@@ -18,7 +18,7 @@
 .pops { display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
 .pop {
   display: flex; align-items: baseline; gap: 8px; padding: 2px 10px; font-size: 14px; font-weight: 600;
-  text-shadow: 0 1px 5px rgba(10, 4, 28, 0.75); animation: pop-in 0.34s var(--ease-out); transition: opacity 0.25s, transform 0.25s;
+  text-shadow: 0 1px 5px rgba(8, 9, 14, 0.75); animation: pop-in 0.34s var(--ease-out); transition: opacity 0.25s, transform 0.25s;
 }
 .pop--out { opacity: 0; transform: translateY(-10px); }
 .pop__amount { font-size: 16px; }
@@ -30,7 +30,7 @@
 /* ── Level up ────────────────────────────────────────────────── */
 .levelup {
   position: fixed; z-index: 30; left: 50%; top: 11vh; translate: -50% 0; width: min(560px, 100vw); padding: 44px 24px 56px;
-  text-align: center; pointer-events: none; background: radial-gradient(closest-side, rgba(27, 20, 48, 0.62), transparent);
+  text-align: center; pointer-events: none; background: radial-gradient(closest-side, rgba(12, 14, 19, 0.62), transparent);
   text-shadow: 0 2px 22px rgba(20, 8, 44, 0.7); animation: levelup 3.4s var(--ease-out) both;
 }
 .guide { transition: opacity 0.2s; }
