@@ -17,6 +17,7 @@ const JUMP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 
 const DIVE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l13 13M18.5 10v8.5H10"/></svg>';
 
 export function initMobileControls() {
+  keepPageStill();
   if (matchMedia('(pointer: coarse)').matches) {
     enableTouch();
     return;
@@ -28,6 +29,13 @@ export function initMobileControls() {
     enableTouch();
   };
   window.addEventListener('pointerdown', onFirstTouch, true);
+}
+
+/** The world has its own zoom. The browser's would magnify the page and, with the world catching every pinch, never let go. */
+function keepPageStill() {
+  for (const type of ['gesturestart', 'gesturechange', 'dblclick']) {
+    document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  }
 }
 
 function enableTouch() {
@@ -63,8 +71,7 @@ function bindJoystick(/** @type {HTMLElement} */ zone, /** @type {HTMLElement} *
     state.moveInput.x = live ? x : 0;
     state.moveInput.z = live ? y : 0;
   };
-  const end = (/** @type {PointerEvent} */ e) => {
-    if (e.pointerId !== pointer) return;
+  const end = () => {
     pointer = null;
     knob.style.transform = '';
     zone.classList.remove('is-active', 'is-sprinting');
@@ -72,9 +79,11 @@ function bindJoystick(/** @type {HTMLElement} */ zone, /** @type {HTMLElement} *
     state.moveInput.z = 0;
   };
   zone.addEventListener('pointerdown', (e) => {
-    if (pointer !== null) return;
-    pointer = e.pointerId;
-    zone.setPointerCapture(pointer);
+    // A new thumb always wins: the old one may have left without a word.
+    const id = e.pointerId;
+    pointer = id;
+    zone.setPointerCapture(id);
+    whenLifted(id, () => { if (pointer === id) end(); });
     const rect = zone.getBoundingClientRect();
     centreX = rect.left + rect.width / 2;
     centreY = rect.top + rect.height / 2;
@@ -82,8 +91,30 @@ function bindJoystick(/** @type {HTMLElement} */ zone, /** @type {HTMLElement} *
     move(e);
   });
   zone.addEventListener('pointermove', move);
-  zone.addEventListener('pointerup', end);
-  zone.addEventListener('pointercancel', end);
+}
+
+/**
+ * Tell `drop` the moment this finger is gone, however it went: lifted over something else, after the control under it
+ * was hidden, taken by a system gesture, or with the page itself. Without this the player runs on by themselves.
+ * @param {number} id @param {() => void} drop
+ */
+export function whenLifted(id, drop) {
+  const stop = new AbortController();
+  const o = { capture: true, signal: stop.signal };
+  const gone = () => {
+    if (stop.signal.aborted) return;
+    stop.abort();
+    drop();
+  };
+  const ours = (/** @type {PointerEvent} */ e) => { if (e.pointerId === id) gone(); };
+  window.addEventListener('pointerup', ours, o);
+  window.addEventListener('pointercancel', ours, o);
+  const none = (/** @type {TouchEvent} */ e) => { if (!e.touches.length) gone(); };
+  window.addEventListener('touchend', none, o);
+  window.addEventListener('touchcancel', none, o);
+  window.addEventListener('blur', gone, o);
+  window.addEventListener('pagehide', gone, o);
+  document.addEventListener('visibilitychange', gone, o);
 }
 
 /** Button that reports press and release, even when the thumb slides off it. */
@@ -97,13 +128,11 @@ function holdButton(/** @type {string} */ className, /** @type {string} */ icon,
     b.classList.add('is-down');
     navigator.vibrate?.(HAPTIC_MS);
     onHold(true);
+    whenLifted(e.pointerId, () => {
+      b.classList.remove('is-down');
+      onHold(false);
+    });
   });
-  const up = () => {
-    b.classList.remove('is-down');
-    onHold(false);
-  };
-  b.addEventListener('pointerup', up);
-  b.addEventListener('pointercancel', up);
   b.addEventListener('contextmenu', (e) => e.preventDefault());
   return b;
 }

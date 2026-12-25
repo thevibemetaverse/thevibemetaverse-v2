@@ -62,6 +62,8 @@ body.is-building #interact-prompt, body.is-building #hold-prompt { display: none
   .build__touch--close { display: grid; position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(66px + var(--safe-t)); }
   .build__touch--open:not([hidden]) { display: grid; position: fixed; z-index: 12; width: 58px; height: 58px; right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(180px + var(--safe-b)); color: var(--text); background: none; border-color: var(--line-strong); opacity: .7; }
   .build__touch--open[hidden] { display: none; }
+  /* The first house needs neither. */
+  .is-learning .build__touch--away, .is-learning .build__touch--free { display: none; }
   .build.is-free .build__touch--free { background: #ece6da; color: #0c0e13; }
   body.is-building #mobile-controls .touch-btn, body.is-building .menu-open { display: none; }
   body.is-building #joystick-zone { bottom: calc(144px + var(--safe-b)); }

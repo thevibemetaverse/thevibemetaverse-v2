@@ -18,6 +18,8 @@ function clearStuckInput() {
   state.keys = {};
   state.isPointerDown = false;
   drags.clear();
+  state.moveInput.x = 0;
+  state.moveInput.z = 0;
 }
 
 function pinchDistance() {
@@ -87,10 +89,13 @@ export function setupPlayerControls() {
   });
   // Tab lost focus (e.g. portal opened in new tab): clear held keys so player stops moving
   window.addEventListener('blur', clearStuckInput);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearStuckInput(); });
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', (e) => {
     state.keys[e.code] = false;
+    // While ⌘ is down a Mac never reports other keys coming up.
+    if (e.key === 'Meta') state.keys = {};
   });
   if (state.renderer) bindDrag(state.renderer.domElement);
 }
