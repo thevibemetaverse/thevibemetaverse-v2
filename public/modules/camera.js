@@ -337,8 +337,9 @@ function placeCamera(camera, /** @type {number} */ delta) {
   const soon = Math.min(left, right);
   const inside = roomClear(focus, cx, cy, cz);
   // Both sides shut and the middle open is a door or a window: stay on this side of it.
-  const goal = Math.min(clear, inside, Math.max(left, right), thisSide(d), soon + (1 - soon) * 0.4);
-  view.clear += (goal - view.clear) * damp(goal < view.clear ? 9 : 2.6, delta);
+  const door = thisSide(d);
+  const goal = Math.min(clear, inside, Math.max(left, right), door, soon + (1 - soon) * 0.4);
+  view.clear += (goal - view.clear) * damp(goal >= view.clear ? 2.6 : goal === door ? 5.5 : 9, delta);
   if (view.clear > clear) view.clear = clear + (view.clear - clear) * Math.exp(-GIVE_WAY * delta);
   d *= view.clear;
   view.stand += (d - view.stand) * damp(6, delta);
