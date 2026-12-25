@@ -1,6 +1,8 @@
 // @ts-check
 import * as THREE from 'three';
 import { state } from './state.js';
+import { emit } from './bus.js';
+import { onNet } from './net.js';
 import { LABEL_FADE_END, LABEL_FADE_START, LABEL_MAX_GROWTH, LABEL_MIN_GROWTH, PLAYER_TARGET_HEIGHT } from './constants.js';
 
 /**
@@ -203,6 +205,19 @@ function startingName() {
 
 /** @type {(name: string) => void} */
 let onRename = () => {};
+/** The server has the last word on names. Bus: `name:ok` · `name:no {name}`, with the one you're left with. */
+function listenForVerdict() {
+  onNet('named', ({ ok, name }) => {
+    if (ok) return emit('name:ok');
+    const kept = name || randomName();
+    state.localPlayerName = kept;
+    if (localNametag) updateNametagText(localNametag, kept);
+    rememberName(kept);
+    if (!name) onRename(kept);
+    emit('name:no', { name: kept });
+  });
+}
+
 /** Change your name, here and for everyone. @param {string} name */
 export function rename(name) {
   const input = /** @type {HTMLInputElement | null} */ (document.getElementById('player-name-input'));
@@ -237,6 +252,7 @@ export function initNametag({ onNameChanged }) {
       onNameChanged();
     }, NAME_BROADCAST_DEBOUNCE_MS);
   };
+  listenForVerdict();
   input.addEventListener('input', () => onRename(input.value));
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') input.blur();

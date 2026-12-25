@@ -82,6 +82,11 @@ export function initLand() {
     else setTiles(tiles);
     emit('land:loaded', { x, z, by });
   });
+  // Whoever had it never came back.
+  onNet('lot_free', ({ i }) => {
+    lots.delete(i);
+    emit('land:lot', { lot: { i, owner: '', name: '', at: 0 } });
+  });
   onNet('lot', ({ lot }) => {
     lots.set(lot.i, lot);
     if (lot.owner === state.wallet.pid) {

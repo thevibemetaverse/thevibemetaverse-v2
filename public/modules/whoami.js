@@ -28,11 +28,19 @@ const PUDDLE_AFTER_MS = 7000;
 const AGAIN_MS = 1500;
 const TRIES = 60;
 const BESIDE = 40;
+/** No answer about a name by now: carry on with it. */
+const ANSWER_MS = 2500;
 
 /** @type {HTMLFormElement} */
 let form;
 /** @type {HTMLInputElement} */
 let input;
+/** @type {HTMLElement} */
+let line;
+/** @type {HTMLElement} */
+let otherwise;
+/** The name has been handed in. @type {ReturnType<typeof setTimeout> | undefined} */
+let waiting;
 let leant = 0;
 const from = new THREE.Vector3();
 const eye = new THREE.Vector3();
@@ -62,19 +70,40 @@ function askName() {
   state.gameState = 'PROMPTING';
   state.cameraOverride = frame;
   if (state.player) state.player.visible = false; // you'd be standing in the way of it
+  document.body.classList.add('is-close');
+  form.hidden = false;
+  blank();
+}
+
+/** Hand the name in, and wait to hear that it's one people can read. */
+function submit() {
+  if (!isOpen() || waiting) return;
+  const name = input.value.trim();
+  if (!name || name === state.localPlayerName) return done();
+  waiting = setTimeout(done, ANSWER_MS);
+  rename(name);
+}
+
+function refused(/** @type {string} */ name) {
+  if (!isOpen()) return whisper(`That name won’t do here. You’re ${name}.`);
+  clearTimeout(waiting);
+  waiting = undefined;
+  line.textContent = 'That won’t go on the plate. What else do people call you?';
+  blank();
+}
+
+function blank() {
   drawPlate('');
   input.value = '';
   input.placeholder = state.localPlayerName;
-  /** @type {HTMLElement} */ (form.querySelector('.plate__else')).textContent = `Leave it empty and you’re ${state.localPlayerName}.`;
-  document.body.classList.add('is-close');
-  form.hidden = false;
+  otherwise.textContent = `Leave it empty and you’re ${state.localPlayerName}.`;
   input.focus({ preventScroll: true });
 }
 
 function done() {
   if (!isOpen()) return;
-  const name = input.value.trim();
-  if (name && name !== state.localPlayerName) rename(name);
+  clearTimeout(waiting);
+  waiting = undefined;
   drawPlate(state.localPlayerName);
   input.blur();
   form.hidden = true;
@@ -114,10 +143,15 @@ export function initWhoami() {
   button.type = 'submit';
   const row = el('div', 'plate__row');
   row.append(input, button);
-  form.append(el('p', 'plate__line', 'The plate on the post is blank. What do people call you?'), row, el('p', 'plate__else'));
+  line = el('p', 'plate__line', 'The plate on the post is blank. What do people call you?');
+  line.setAttribute('aria-live', 'polite');
+  otherwise = el('p', 'plate__else');
+  form.append(line, row, otherwise);
   document.body.append(form);
-  form.addEventListener('submit', (e) => { e.preventDefault(); done(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
   input.addEventListener('input', () => drawPlate(input.value.trim()));
+  on('name:ok', () => { if (waiting) done(); });
+  on('name:no', ({ name }) => refused(name));
   window.addEventListener('keydown', (e) => {
     if (!isOpen() || e.code !== 'Escape') return;
     e.preventDefault();
@@ -129,7 +163,7 @@ export function initWhoami() {
   window.addEventListener('pad:yes', (e) => {
     if (!isOpen()) return;
     e.preventDefault();
-    done();
+    submit();
   });
   on('lamp:seated', () => setTimeout(askName, PLATE_AFTER_MS));
   on('lamp:lit', () => setTimeout(askLook, PUDDLE_AFTER_MS));
