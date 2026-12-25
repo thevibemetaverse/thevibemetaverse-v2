@@ -197,6 +197,10 @@ function sort() {
 
 /** @type {{ i: number, d: number }[]} */
 let near = [];
+/** @type {{ x: number, y: number, z: number } | null} */
+let other = null;
+/** A bulb somewhere that isn't a lot. It's on at night. */
+export function hangBulb(/** @type {{ x: number, y: number, z: number }} */ at) { other = at; }
 
 export function updateLamps(/** @type {number} */ delta) {
   if (!state.player) return;
@@ -223,6 +227,18 @@ export function updateLamps(/** @type {number} */ delta) {
   if (lit) light.position.set(lit.x + ARM, HEIGHT - 1, lit.z);
   const warm = first && first.i === swell.lot ? warmth : 0;
   light.intensity = lit ? 900 * dusk + flare * 5000 + warm * 1400 : 0;
+  // One light is enough for all of them: it goes to whichever you're nearest.
+  const p = state.player.position;
+  if (lit && other && (other.x - p.x) ** 2 + (other.z - p.z) ** 2 < (lit.x - p.x) ** 2 + (lit.z - p.z) ** 2) {
+    light.position.set(other.x, other.y - 1, other.z);
+    light.intensity = 520 * env.night;
+    light.decay = 1.5;
+    light.distance = 95;
+    halo.visible = env.night > 0.02;
+    halo.position.set(other.x, other.y, other.z);
+    /** @type {THREE.ShaderMaterial} */ (halo.material).uniforms.uPower.value = env.night * 0.6;
+    return;
+  }
   if (!lit && core.visible) {
     // Until there's a lamp, the light you carry is the only one there is.
     // Held a little high and fading gently, so it finds the grass around you without bleaching your hands.
