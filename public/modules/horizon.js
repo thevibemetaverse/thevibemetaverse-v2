@@ -71,7 +71,7 @@ let ready = null;
 export function setHeadShare(/** @type {number} */ v) { share = v; }
 export function setHeadWake(/** @type {number} */ v) { wake = v; }
 export function stirHead(strength = 1) { stir = Math.max(stir, strength); }
-export const headState = () => ({ share, wake });
+export const headState = () => ({ share, wake, seen: uniforms.uSeen.value });
 
 /** Resolves once his geometry is here. The mesh fills a cube two units wide, facing +Z. */
 export async function headGeometry() {
@@ -388,7 +388,8 @@ export function updateHorizon(delta = 1 / 60) {
   for (const update of far) update();
   if (!camera || !head) return;
   const away = Math.hypot(camera.position.x - HEAD.x, camera.position.z - HEAD.z);
-  const close = 1 - THREE.MathUtils.smoothstep(away, 650, 1000);
+  // Stays solid for most of the way out, or the moon shows through his cheek.
+  const close = 1 - THREE.MathUtils.smoothstep(away, 650, 1000) ** 4;
   uniforms.uSeen.value = env.staged ? 0 : Math.max(close, home.lit ? Math.max(env.night, env.golden * 0.4) : 0);
   head.visible = uniforms.uSeen.value > 0.002;
   if (!head.visible) return;

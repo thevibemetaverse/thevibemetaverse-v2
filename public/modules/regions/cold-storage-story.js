@@ -75,8 +75,12 @@ function answer(how) {
 export function buildStory() {
   addBroadcastTarget({
     position: GAP, radius: 5.5, label: 'Hold',
-    enabled: () => !inside.complete && !ringRunning() && !talking && !ending(),
-    onDone: () => runRing(onRing),
+    // Walk off halfway and the place is still yours: the ring stays open until he has asked.
+    enabled: () => !flag('head_asked') && !ringRunning() && !talking && !ending(),
+    onDone: () => {
+      lightRing(false);
+      runRing(onRing);
+    },
   });
   addBroadcastTarget({ position: DESK, radius: 24, label: 'Hold', enabled: () => asked() && !talking, onDone: () => answer('open') });
   addInteractable({ position: SWITCH, radius: 6, label: 'Pull', enabled: () => asked() && !talking && !isSitting(), onInteract: () => answer('finish') });

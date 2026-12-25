@@ -11,12 +11,15 @@ import { pace, smoothRoute, valueNoise } from './cold-storage-solid.js';
  */
 
 const HALF = 4.6;
+/** Everything bolted to him. There's nothing to bolt it to while he isn't showing. */
+export const rig = new THREE.Group();
 
 /**
  * @param {ReturnType<import('./cold-storage-solid.js').createSolids>} solids @param {THREE.Group} group
  * @param {{ shoulder: (x: number, z: number) => number, reach: (y: number, x: number, z: number) => number } | undefined} him
  */
 export function buildClimb(solids, group, him) {
+  group.add(rig);
   const stone = new Mesher();
   const steel = new Mesher();
 
@@ -167,7 +170,7 @@ export function buildClimb(solids, group, him) {
     });
     const glow = new THREE.Mesh(lit.geometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.35, 0.6) }));
     glow.name = 'cold-collar-light';
-    group.add(glow);
+    rig.add(glow);
   }
 
   const slabs = new THREE.Mesh(stone.geometry(), cold('rock', { tint: 0x9aa0a8, vertexColors: true, snow: 0.55, rime: 0.4 }));
@@ -176,6 +179,6 @@ export function buildClimb(solids, group, him) {
   metal.name = 'cold-walkway';
   for (const m of [slabs, metal]) {
     m.castShadow = m.receiveShadow = true;
-    group.add(m);
+    rig.add(m);
   }
 }

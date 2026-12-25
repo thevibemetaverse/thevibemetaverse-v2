@@ -248,7 +248,7 @@ export async function buildDiner(solids, group, ground) {
   group.add(small);
   let talking = false;
   addInteractable({
-    position: { x: small.position.x, y: F + 3.1, z: Z - 2.6 }, radius: 4, label: 'Talk', enabled: () => !talking && !carrying(),
+    position: { x: small.position.x, y: F + 3.1, z: Z - 2.6 }, radius: 8, label: 'Talk', enabled: () => !talking && !carrying(),
     onInteract: () => {
       const talk = nextTalk(SOL.diner) ?? SOL.idle[0];
       talking = true;

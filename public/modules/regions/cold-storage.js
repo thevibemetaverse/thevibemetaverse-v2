@@ -1,14 +1,14 @@
 // @ts-check
 import * as THREE from 'three';
 import { state } from '../state.js';
-import { setHeadShade } from '../horizon.js';
+import { headState, setHeadShade } from '../horizon.js';
 import { createSolids } from './cold-storage-solid.js';
 import { updateLook } from './cold-storage-look.js';
 import { CHIN, CX, CZ, EAR, FLOOR, GATE, RADIUS, ROOM, wz } from './cold-storage-plan.js';
 import { buildHeadSolid, buildLand } from './cold-storage-land.js';
 import { buildHalls } from './cold-storage-halls.js';
 import { air, initAir, updateAir } from './cold-storage-air.js';
-import { buildClimb } from './cold-storage-climb.js';
+import { buildClimb, rig } from './cold-storage-climb.js';
 import { DESK, buildInside, updateInside } from './cold-storage-inside.js';
 import { buildHeat, updateHeat } from './cold-storage-heat.js';
 import { buildStory, updateStory } from './cold-storage-story.js';
@@ -94,6 +94,7 @@ export async function init() {
 
 export function update(/** @type {number} */ delta, /** @type {number} */ distance) {
   updateLook();
+  rig.visible = headState().seen > 0.12;
   updateAir(delta, distance);
   updateHeat(delta);
   updateInside(delta, air.indoors);

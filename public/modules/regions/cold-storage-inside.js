@@ -217,11 +217,15 @@ function buildDrawers(/** @type {THREE.Group} */ group, /** @type {number[][]} *
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     Object.assign(shader.uniforms, keep);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOpen, uGone;')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOpen, uGone;\nvarying float vWarm;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float mine = fract(sin(float(gl_InstanceID) * 12.9898) * 43758.5453);
         float open = clamp(uOpen * 2.2 - mine * 1.2, 0.0, 1.0);
-        transformed.z += 1.9 - open * (2.6 + mine * 1.8) + sin(open * 3.1416) * -1.2 + uGone * 3.0;`);
+        transformed.z += 1.9 - open * (2.6 + mine * 1.8) + sin(open * 3.1416) * -1.2 + uGone * 3.0;
+        vWarm = open * smoothstep(0.5, 0.9, normal.y) * (0.35 + 0.65 * mine);`);
+    // Something warm was kept in every one.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWarm;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.5, 0.18) * vWarm * 1.6;');
   };
   material.customProgramCacheKey = () => 'cold:drawers';
   const mesh = new THREE.InstancedMesh(m.geometry(), material, list.length);
