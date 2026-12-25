@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { emit } from './bus.js';
 import { onNet, sendNet } from './net.js';
 import { addBroadcastTarget } from './broadcast.js';
+import { carrying } from './carry.js';
 import { flag } from './story.js';
 import { env } from './env.js';
 import { lotAt, tileKey, tileOf } from '../shared/land.js';
@@ -68,9 +69,9 @@ export function initLand() {
   // one hint: the same prompt that lit the lamp, until the first time it works.
   addBroadcastTarget({
     get position() { return state.player?.position ?? { x: 0, y: 0, z: 0 }; },
-    radius: 1, label: 'Hold',
+    radius: 1, label: 'Hold', last: true,
     enabled: () => home.lit && own.size === 0 && !state.localPlayerMoving && flag('mika_lit') && atEdge(),
-    onDone: () => sendNet({ type: 'signal_done' }),
+    onDone: () => sendNet({ type: 'signal_done', biome: carrying()?.biome }),
   });
   onNet('land', ({ tiles, x, z, by, pid }) => {
     if (pid && pid === state.wallet.pid) for (let i = 0; i < tiles.length; i += 3) own.add(tileKey(tiles[i], tiles[i + 1]));

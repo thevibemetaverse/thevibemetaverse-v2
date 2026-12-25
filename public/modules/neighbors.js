@@ -30,7 +30,8 @@ const MAX_LOTS = 24;
 /** A broadcast this close to a dark house reaches it. */
 const REACH = 112;
 const WARM = new THREE.Color(1.0, 0.7, 0.4);
-const PORCH_LIGHT = 190;
+/** Oz's is dimmer: his door is pale and close to the bulb. */
+const PORCH_LIGHT = { mika: 190, oz: 70 };
 
 /** Where each house stands on its segment of street. @type {Record<string, (l: import('../shared/land.js').LotFrame) => { x: number, z: number }>} */
 const PLACE = {
@@ -496,7 +497,7 @@ function glowUp(/** @type {number} */ delta) {
     });
     room.needsUpdate = true;
     const lit = flag(`${who}_lit`) ? h.glow.reduce((a, b) => a + b, 0) / h.glow.length : 0;
-    h.light.intensity = PORCH_LIGHT * lit ** 2 * dusk;
+    h.light.intensity = PORCH_LIGHT[who] * lit ** 2 * dusk;
     h.ajar += (h.ajarGoal - h.ajar) * (1 - Math.exp(-delta * 3.4));
     const cloth = (who === 'mika') === (ending() === '' );
     if (cloth && !same) {
