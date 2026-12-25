@@ -6,7 +6,8 @@ import { emit, on } from './bus.js';
 import { MOVE_FLAGS } from './net.js';
 import { burst } from './fx.js';
 import { actions } from './input.js';
-import { shakeCamera } from './camera.js';
+import { lookKeys, moveKeys } from './key-scheme.js';
+import { orbitBy, shakeCamera } from './camera.js';
 import { body, moveBody, onLaunched, placeBody, setBoarding } from './locomotion.js';
 import { WINGTIPS } from './gear.js';
 import { groundHeightAt } from './physics.js';
@@ -14,9 +15,8 @@ import {
   airJumpPuff, initMovementFx, jumpPuff, landingPuff, ring, splash, tintTrails, updateMovementFx, updateTrails,
 } from './movement-fx.js';
 import {
-  CAMERA_PITCH_MAX,
-  CAMERA_PITCH_MIN,
   GAMEPAD_ORBIT_SPEED,
+  KEY_ORBIT_SPEED,
   MOVE_FLAG_FLIP,
   PLAYER_KILL_Y,
   PLAYER_SPAWN_Z,
@@ -87,27 +87,23 @@ function wireEffects() {
 
 // -- Input --
 
-const held = (/** @type {string} */ a, /** @type {string} */ b) => (state.keys[a] || state.keys[b] ? 1 : 0);
-
-/** Right stick: orbit on a screen, comfort-turn in first-person VR. */
-function applyLookStick(/** @type {number} */ delta, /** @type {boolean} */ firstPersonVr) {
-  const { x, z } = state.controllerLook;
+/** Right stick and camera keys: orbit on a screen, comfort-turn in first-person VR. */
+function applyLook(/** @type {number} */ delta, /** @type {boolean} */ firstPersonVr) {
+  const keys = lookKeys();
+  const stick = state.controllerLook;
   if (firstPersonVr) {
-    state.vrComfortYaw -= x * VR_FP_COMFORT_YAW_SPEED * delta;
+    state.vrComfortYaw -= (stick.x + keys.right) * VR_FP_COMFORT_YAW_SPEED * delta;
     return;
   }
+  const x = stick.x * GAMEPAD_ORBIT_SPEED + keys.right * KEY_ORBIT_SPEED;
+  const z = stick.z * GAMEPAD_ORBIT_SPEED - keys.up * KEY_ORBIT_SPEED;
   if (x === 0 && z === 0) return;
-  state.orbitAngle -= x * GAMEPAD_ORBIT_SPEED * delta;
-  state.orbitPitch = THREE.MathUtils.clamp(
-    state.orbitPitch + z * GAMEPAD_ORBIT_SPEED * 0.7 * delta, CAMERA_PITCH_MIN, CAMERA_PITCH_MAX
-  );
-  state.lastLookAt = performance.now();
+  orbitBy(-x * delta, z * 0.7 * delta);
 }
 
 /** Combine every device into one world-space direction. */
 function readInput(/** @type {number} */ moveYaw) {
-  let right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft');
-  let ahead = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown');
+  let { right, up: ahead } = moveKeys();
   const onKeys = right !== 0 || ahead !== 0;
   const keyLen = Math.hypot(right, ahead) || 1;
   right = right / keyLen + state.moveInput.x + state.controllerMove.x;
@@ -139,7 +135,7 @@ export function updatePlayer(/** @type {number} */ delta) {
   const firstPersonVr = state.renderer?.xr?.isPresenting === true && state.vrPov === 'first';
   let jumpPressed = false;
   if (state.gameState === 'EXPLORING') {
-    applyLookStick(delta, firstPersonVr);
+    applyLook(delta, firstPersonVr);
     readInput(firstPersonVr ? state.headYaw + state.vrComfortYaw : state.orbitAngle);
     jumpPressed = actions.jumpQueued;
     actions.jumpQueued = false;

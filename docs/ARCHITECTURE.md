@@ -151,7 +151,7 @@ One unit is about 17 cm: the avatar is 10 tall. North is −Z. Loaded ground is 
 
 ## Controls
 
-WASD move · Shift sprint · Space jump, hold while falling to glide · E use · T (hold) broadcast · B build · Enter chat ·
+Arrow keys move · WASD turn the camera (swap them in Menu → Settings) · Shift sprint · Space jump, hold while falling to glide · E use · T (hold) broadcast · B build · Enter chat ·
 1 to 8 and G emotes · C clothes · O people · P photo · M mute · Tab or Esc menu
 
 ## Testing

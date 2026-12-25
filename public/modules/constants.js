@@ -91,6 +91,7 @@ export const GAMEPAD_STICK_DEADZONE = 0.16;
 export const VR_GAMEPAD_STICK_DEADZONE = 0.08;
 /** Right stick orbit / comfort-turn (rad/s at full deflection). */
 export const GAMEPAD_ORBIT_SPEED = 2.2;
+export const KEY_ORBIT_SPEED = 2; // radians per second while a camera key is held
 /** First-person VR: right-stick yaw rate (rad/s) for comfort turning. */
 export const VR_FP_COMFORT_YAW_SPEED = 2.0;
 /** Height of XR rig pivot above ground (feet = player Y). */

@@ -1,5 +1,6 @@
 // @ts-check
 import { state } from '../state.js';
+import { moveKeyHeld } from '../key-scheme.js';
 import { body } from '../locomotion.js';
 import { playEmote } from '../emotes.js';
 import { teleportPlayer } from '../player.js';
@@ -18,6 +19,6 @@ export const isSitting = () => state.avatar?.emote?.id === 'chair';
 /** Any push at all gets you to your feet, even when that way is a table. */
 export function updateSeat() {
   if (!isSitting()) return;
-  const { keys, moveInput } = state;
-  if (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || Math.hypot(moveInput.x, moveInput.z) > 0.2) state.avatar?.stopEmote();
+  const { moveInput } = state;
+  if (moveKeyHeld() || Math.hypot(moveInput.x, moveInput.z) > 0.2) state.avatar?.stopEmote();
 }
