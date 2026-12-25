@@ -212,7 +212,7 @@ function curtain() {
         p.x += sag * sin(uSway * 0.8 + aWire * 0.7) * 0.22;
         vec3 ray = p - cameraPosition;
         float away = length(ray);
-        float wide = max(0.09, away * 0.0011);
+        float wide = max(0.09, away * 0.0014);
         vThin = min(1.0, 0.09 / wide + 0.12);
         p.xy += normalize(vec2(-ray.y, ray.x) + 1e-5) * position.y * wide;
         vWire = vec2(t, aWire / ${WIRES}.0);
@@ -239,7 +239,7 @@ function curtain() {
         float stutter = step(0.5, fract(sin(floor(uSway * 14.0) + vWire.y * 91.0) * 4375.5)) * edge;
         float glow = max(lit * pulse, stutter * 0.6);
         vec3 c = mix(uDark * 0.12, airColor(normalize(vRay)), airAmount(vRay));
-        c += vec3(1.0, 0.62, 0.3) * glow * 5.5;
+        c += vec3(1.0, 0.62, 0.3) * glow * 7.0;
         gl_FragColor = vec4(c, max(vThin * 0.9, min(glow, 1.0)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

@@ -102,7 +102,7 @@ function mood(sky, light, levels) {
  */
 const DAWN = mood('58708a a7aba9 e3c3a0 fbd3a0 fbdab8 858995', 'ffc08a a3b4c8 6a6252', [3.8, 1.3, 0.0013, 0.016, 0.8, 1]);
 const DAY = mood('2f78c4 74b0e2 c0d8e8 e2eaea f6f7f3 a9bccb', 'fff2dc b4d2e6 82906e', [3.7, 1.65, 0.0005, 0.0012, 0.16, 0.95]);
-const GOLDEN = mood('41668c 8a9ea9 cdb8a0 f0c998 f4d8b4 7a8290', 'ffb878 93abc8 64614f', [4.7, 1.35, 0.0009, 0.0045, 0.7, 0.98]);
+const GOLDEN = mood('41668c 8a9ea9 cdb8a0 f0c998 f4d8b4 7a8290', 'ffb878 93abc8 64614f', [4.1, 1.3, 0.0009, 0.004, 0.6, 0.92]);
 const DUSK = mood('1f3150 4a5873 957f82 d59a78 b08a88 3f4a63', 'f0966c 7f93b4 474a50', [1.35, 1.3, 0.001, 0.007, 0.45, 1.06]);
 const BLUE = mood('121f36 2b3d58 6a6474 9c7470 595a6c 202b3e', 'a08aa0 6880a4 383c4a', [0, 1.15, 0.0011, 0.011, 0, 1.12]);
 const NIGHT = mood('060b16 0c1829 1d3044 2f4a63 34475c 0e1826', '9dbadf 587aa4 222c3b', [1.0, 0.8, 0.0009, 0.007, 0.12, 1.12]);
@@ -152,7 +152,7 @@ export const palette = {
   lights: new THREE.Color('#0a0602').convertLinearToSRGB(),
 };
 /** Grass albedo: in hollows, in the open, and where it has gone to straw. */
-export const GRASS_TONES = ['#36401f', '#737a3c', '#b79c5a'].map((hex) => new THREE.Color(hex));
+export const GRASS_TONES = ['#354024', '#666f40', '#a5946a'].map((hex) => new THREE.Color(hex));
 
 /** Direction toward whichever of sun and moon lights the scene. */
 export const keyDir = new THREE.Vector3(0, 1, 0);
@@ -177,7 +177,7 @@ function updatePalette() {
   palette.saturation = 0.96 + env.staged * 0.1;
   palette.vignette = 0.26 - env.staged * 0.14;
   // Where the world hasn't loaded, neither has the sky.
-  blend(VOID, env.unloaded);
+  blend(VOID, 1 - (1 - env.unloaded) ** 2.6);
 }
 
 function blend(/** @type {ReturnType<typeof mood>} */ to, /** @type {number} */ k) {
@@ -197,7 +197,7 @@ function overcast(/** @type {number} */ k) {
   const l = horizon.r * 0.3 + horizon.g * 0.5 + horizon.b * 0.2;
   grey.setRGB(l * 0.5, l * 0.58, l * 0.64);
   for (const name of /** @type {const} */ (['zenith', 'mid', 'horizon', 'glow'])) palette[name].lerp(grey, k * (name === 'zenith' ? 0.6 : 0.8));
-  palette.cloudLit.lerp(grey, k * 0.7);
+  palette.cloudLit.lerp(grey, k * 0.9);
   palette.cloudShade.multiplyScalar(1 - k * 0.55);
   palette.keyPower *= 1 - k * 0.8;
   palette.hemiPower *= 1 - k * 0.12;

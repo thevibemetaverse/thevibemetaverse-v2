@@ -36,6 +36,13 @@ let passes;
 
 /** Written by whoever stages a moment: extra exposure, in stops. Falls back to 0 on its own. */
 export const moment = { stops: 0 };
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+/** Ground loading in: the light catches its breath, then swells as the front leaves. */
+on('lamp:lit', () => {
+  if (calm.matches) return;
+  moment.stops = -1.1;
+  setTimeout(() => { moment.stops = 0.85; }, 380);
+});
 
 const size = new THREE.Vector2();
 const sun = new THREE.Vector3();

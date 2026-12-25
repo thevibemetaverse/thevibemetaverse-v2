@@ -117,7 +117,7 @@ export function initWeather() {
       uniform vec3 uTint;
       varying float vFade;
       void main() {
-        gl_FragColor = vec4(uTint, vFade * 0.34);
+        gl_FragColor = vec4(uTint, vFade * 0.2);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

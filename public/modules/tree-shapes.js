@@ -209,7 +209,7 @@ function growPine(b, rand, far) {
       side.crossVectors(out, UP).normalize();
       const p = new THREE.Vector3(0, -1 + height * t, 0);
       const shade = 0.75 + rand() * 0.4;
-      b.card(p, out, side, l * (far ? 0.85 : 0.66), l, NEEDLES, shade, 0);
+      b.card(p, out, side, l * (far ? 1.15 : 0.66), l, NEEDLES, shade, 0);
       if (!far) b.card(p, out, side.clone().cross(out).lerp(side, 0.35).normalize(), l * 0.42, l * 0.96, NEEDLES, shade * 0.86, 0);
     }
   }

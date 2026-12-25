@@ -252,7 +252,7 @@ const GROUND_GLSL = /* glsl */ `
 
     // Puddles gather in the dips and along the gutter, and never quite dry.
     float dip = near.g * 0.55 + broad.r * 0.55 + (1.0 - walk) * (1.0 - smoothstep(4.6, 9.0, side)) * 0.16 - walk * 0.18;
-    float level = mix(0.66, 0.5, uWet);
+    float level = mix(0.69, 0.5, uWet);
     float pool = smoothstep(level, level + 0.045, dip);
     float damp = smoothstep(level - 0.2, level, dip) * mix(0.35, 0.8, uWet) + uWet * 0.25;
     c *= 1.0 - 0.5 * min(damp + pool * 0.3, 1.0);
@@ -338,6 +338,8 @@ const GROUND_GLSL = /* glsl */ `
     if (dot(xz, xz) < 97000.0) return lawn(p);
     int here = biomeAt(xz);
     if (here == 2) return street(xz);
+    // Crumbs of ground past the last tile.
+    if (here == 0) return Skin(vec3(0.05, 0.046, 0.04) * (0.5 + texture2D(uNoiseMap, xz / 4.0).b), vec2(0.0), 0.0, 1.0);
     // Look a little way off in a wandering direction: near a border that finds the other side, in fingers.
     vec2 wander = (texture2D(uNoiseMap, xz / 43.0).gr - 0.5) * 17.0 + (texture2D(uNoiseMap, xz / 9.0).bg - 0.5) * 5.0;
     int a = biomeAt(xz + wander);

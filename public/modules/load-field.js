@@ -155,7 +155,7 @@ export const LOAD_GLSL = /* glsl */ `
   }
   // What hasn't loaded is drawn, not built: pale survey ink. The front that builds it carries the lamp's warmth.
   const vec3 WIRE = vec3(0.30, 0.50, 0.60);
-  const vec3 FRONT = vec3(1.0, 0.66, 0.36);
+  const vec3 FRONT = vec3(1.0, 0.56, 0.24);
   #endif
 `;
 
@@ -190,7 +190,9 @@ export function patchLoad(material) {
         vLoad = loadWorld.xyz;
         #include <project_vertex>
         float rise = 1.0 - smoothstep(0.0, 1.3, loadedAt(loadWorld.xz));
-        if (rise > 0.0 && waveGlow(loadWorld.xz) > 0.002) {
+        // What already stands on the patch stays put when the wave leaves it.
+        bool rooted = uPatch.z > 0.0 && distance(loadWorld.xz, uPatch.xy) < uPatch.z;
+        if (!rooted && rise > 0.0 && waveGlow(loadWorld.xz) > 0.002) {
           gl_Position = projectionMatrix * viewMatrix * vec4(loadWorld.x, loadWorld.y * (1.0 - rise * rise * 0.85), loadWorld.z, 1.0);
         }`);
     shader.fragmentShader = shader.fragmentShader

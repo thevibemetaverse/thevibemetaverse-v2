@@ -95,14 +95,14 @@ function plant(kind, /** @type {number} */ x, /** @type {number} */ z, /** @type
 
 /** Kept open: the lawn, the portals' field, the walk up from the south, the hilltop and what it looks out on. */
 function open(/** @type {number} */ x, /** @type {number} */ z) {
-  if (lawnAmount(x, z) > 0 || z < -150) return true;
+  if (lawnAmount(x, z) > 0 || z < 6) return true;
   if (z > 148 && z < 262 && x > -165 && x < 74) return true;
   if (Math.abs(x) < 46 && z > 30) return true;
   const up = Math.hypot(x - HILLTOP.x, z - HILLTOP.z);
   if (up < 34) return true;
   // From the top you see the tower, the plaza and the lake.
   const bearing = Math.atan2(z - HILLTOP.z, x - HILLTOP.x);
-  if (up < 92 && bearing < -1.9 && bearing > -3.14) return true;
+  if (up < 104 && bearing < -0.85) return true;
   if (Math.hypot(x - FIRST_MAST.x, z - FIRST_MAST.z) < FIRST_MAST.r + 14) return true;
   return z < 50 && x > 60 && x < 215 && z > -20;
 }
@@ -127,7 +127,7 @@ function plantGreen() {
     const near = rooted.reduce((m, s) => Math.min(m, Math.hypot(s.x - x, s.z - z)), Infinity);
     const byWater = Math.hypot(x - lake.x, z - lake.z) < lake.r + 34;
     /** @type {Kind} */
-    const kind = byWater ? (rand() < 0.75 ? 'birch' : 'shrub') : x < -170 || z < 0 ? (rand() < 0.75 ? 'pine' : 'birch') : roll < 0.45 ? 'oak' : roll < 0.8 ? 'ash' : 'shrub';
+    const kind = byWater ? (rand() < 0.75 ? 'birch' : 'shrub') : x < -190 || (x > 150 && z < 100) ? (rand() < 0.75 ? 'pine' : 'birch') : roll < 0.45 ? 'oak' : roll < 0.8 ? 'ash' : 'shrub';
     if (near < { oak: 13, ash: 10, birch: 6, pine: 8, shrub: 5, ancient: 0, rock: 0 }[kind]) continue;
     rooted.push(plant(kind, x, z, 0.72 + rand() * 0.5, rand));
   }

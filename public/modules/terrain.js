@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { ISLAND_RADIUS, ZONES } from './constants.js';
+import { DOMES } from '../shared/land.js';
 import { FIRST_MAST, HILLTOP } from './green-places.js';
 import { seededRandom } from './utils.js';
 import { GRASS_TONES } from './sky.js';
@@ -283,10 +284,14 @@ export const TERRAIN_GLSL = /* glsl */ `
     return texture2D(uTerrainMap, xz / ${TERRAIN_MAP_SPAN.toFixed(1)} + 0.5);
   }
 
+  const vec3 DOME_AT[${DOMES.length}] = vec3[](${DOMES.map(([x, z, r]) => `vec3(${x.toFixed(1)}, ${z.toFixed(1)}, ${r.toFixed(1)})`).join(', ')});
   // lawnAmount() in JS, plus the ground the great domes stand on.
   float lawnAt(vec2 xz) {
     float near = (1.0 - smoothstep(120.0, 170.0, abs(xz.x + 4.0))) * (1.0 - smoothstep(118.0, 150.0, abs(xz.y + 112.0)));
-    return max(near, step(xz.y, -180.0) * smoothstep(195.0, 235.0, -xz.y + abs(xz.x) * 0.12) * step(abs(xz.x), 460.0) * step(-560.0, xz.y));
+    if (xz.y > -160.0 || dot(xz, xz) > 340000.0) return near;
+    float domes = 1.0;
+    for (int i = 0; i < ${DOMES.length}; i++) domes = min(domes, (distance(xz, DOME_AT[i].xy) - DOME_AT[i].z) / 40.0);
+    return max(near, 1.0 - smoothstep(0.05, 0.5, max(domes, 0.0)));
   }
 
   // Hollows are deep and cool, open ground lighter, and straw drifts across both in long streaks.
