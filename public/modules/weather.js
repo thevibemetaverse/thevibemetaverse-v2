@@ -47,6 +47,9 @@ export const WIND_GLSL = /* glsl */ `
 const SLOT = 600;
 const pinned = new URLSearchParams(location.search).get('weather');
 
+/** How fast rain falls, and how far behind the clock it has got. */
+export const rainfall = { rate: 1, lag: 0 };
+
 /** 0..1, the same for everyone. */
 function chance(/** @type {number} */ n) {
   let h = Math.imul(n | 0, 374761393) ^ 0x5bd1e995;
@@ -81,7 +84,7 @@ let lastBolt = -1;
 /** @type {THREE.Mesh | null} */
 let rainMesh = null;
 const rainUniforms = {
-  uAmount: { value: 0 }, uTime: { value: 0 }, uTint: { value: new THREE.Color() }, uWind: weatherUniforms.uWind,
+  uAmount: { value: 0 }, uTime: { value: 0 }, uTint: { value: new THREE.Color() }, uWind: { value: new THREE.Vector4() }, uRate: { value: 1 },
 };
 
 export function initWeather() {
@@ -96,7 +99,7 @@ export function initWeather() {
     name: 'Rain', uniforms: rainUniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
       attribute vec4 aSeed;
-      uniform float uTime, uAmount;
+      uniform float uTime, uAmount, uRate;
       uniform vec4 uWind;
       varying float vFade;
       const vec3 BOX = vec3(90.0, 60.0, 90.0);
@@ -106,7 +109,7 @@ export function initWeather() {
         vec3 p = aSeed.xyz * BOX + fall * speed * uTime;
         // A box of rain that travels with the camera, each drop wrapping inside it.
         p = cameraPosition + mod(p - cameraPosition, BOX) - BOX * 0.5;
-        vec3 tip = p - fall * (2.2 + aSeed.w * 2.6) * position.y;
+        vec3 tip = p - fall * (2.2 + aSeed.w * 2.6) * max(uRate, 0.04) * position.y;
         vec3 view = normalize(cameraPosition - p);
         vec3 side = normalize(cross(fall, view));
         float away = distance(cameraPosition, p);
@@ -115,9 +118,10 @@ export function initWeather() {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uTint;
+      uniform float uRate;
       varying float vFade;
       void main() {
-        gl_FragColor = vec4(uTint, vFade * 0.2);
+        gl_FragColor = vec4(uTint, vFade * 0.2 * uRate);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -141,7 +145,7 @@ export function updateWeather() {
   const turn = Math.sin(t / 460) * 0.5;
   weatherUniforms.uWind.value.set(Math.cos(-0.56 + turn), Math.sin(-0.56 + turn), weather.wind, env.shaderTime);
   weatherUniforms.uWet.value = weather.wet;
-  weatherUniforms.uRain.value = weather.rain;
+  weatherUniforms.uRain.value = weather.rain * rainfall.rate;
 
   weather.flash = 0;
   if (now.storm) {
@@ -162,6 +166,8 @@ export function updateWeather() {
   if (!rainMesh) return;
   rainMesh.visible = weather.rain > 0.01;
   rainUniforms.uAmount.value = weather.rain;
-  rainUniforms.uTime.value = env.shaderTime;
+  rainUniforms.uTime.value = env.shaderTime - rainfall.lag;
+  rainUniforms.uRate.value = rainfall.rate;
+  if (rainfall.rate === 1) rainUniforms.uWind.value.copy(weatherUniforms.uWind.value);
   rainUniforms.uTint.value.copy(palette.horizon).multiplyScalar(1.3).addScalar(0.03);
 }
