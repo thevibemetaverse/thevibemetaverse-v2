@@ -3,7 +3,7 @@
  * Starts its own server on a spare port with a temp DATA_DIR, plays a few bots, restarts it, checks what survived.
  */
 import { spawn } from 'child_process';
-import { mkdtempSync, rmSync } from 'fs';
+import { mkdtempSync, readdirSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import WebSocket from 'ws';
@@ -11,8 +11,8 @@ import { ZONES } from '../public/modules/constants.js';
 import { WORLD_LIMIT } from '../public/shared/land.js';
 import { plotFrame } from '../public/shared/plots-codec.js';
 
-const PORT = 4970;
-const dir = mkdtempSync(join(tmpdir(), 'vibe-smoke-'));
+const PORT = Number(process.env.SMOKE_PORT) || 5000 + (process.pid % 4000); // several checkouts may test at once
+let dir = mkdtempSync(join(tmpdir(), 'vibe-smoke-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
 
@@ -126,6 +126,22 @@ try {
 } finally {
   await stopServer(server);
   rmSync(dir, { recursive: true, force: true });
+}
+// Every feature keeps its own checks in tools/smoke/<name>.mjs and gets a fresh world to run them in.
+for (const file of readdirSync(new URL('./smoke/', import.meta.url)).filter((f) => f.endsWith('.mjs')).sort()) {
+  console.log(`-- ${file}`);
+  const { run } = await import(`./smoke/${file}`);
+  dir = mkdtempSync(join(tmpdir(), 'vibe-smoke-'));
+  server = await startServer();
+  try {
+    await run(check, {
+      join: join_, sleep, port: PORT, dataDir: dir,
+      restart: async () => { await stopServer(server); server = await startServer(); },
+    });
+  } finally {
+    await stopServer(server);
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 console.log(failures ? `${failures} failed` : 'all good');
 process.exit(failures ? 1 : 0);

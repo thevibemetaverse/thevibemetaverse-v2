@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { emit } from './bus.js';
 import { onNet } from './net.js';
 import { env } from './env.js';
+import { lotAt, tileKey, tileOf } from '../shared/land.js';
 import { isLoaded, loadIn, setTiles, updateLoadField } from './load-field.js';
 
 /**
@@ -16,6 +17,14 @@ import { isLoaded, loadIn, setTiles, updateLoadField } from './load-field.js';
 /** @type {Map<number, Lot>} */
 export const lots = new Map();
 export const home = { lot: -1, lit: false };
+/** Tiles this player loaded, as "tx,tz". @type {Set<string>} */
+const own = new Set();
+
+/** Whether you may build at (x, z): your lot, or ground you loaded. */
+export function mayBuild(/** @type {number} */ x, /** @type {number} */ z) {
+  if (home.lit && lotAt(x, z) === home.lot) return true;
+  return own.has(tileKey(tileOf(x), tileOf(z)));
+}
 
 /** Share of the ground around the player that hasn't loaded, sampled on two rings. */
 function unloadedAround(/** @type {number} */ x, /** @type {number} */ z) {
@@ -33,13 +42,16 @@ export function initLand() {
   onNet('welcome', ({ land }) => {
     if (!land) return;
     setTiles(land.tiles);
+    own.clear();
+    for (const key of land.own) own.add(key);
     lots.clear();
     for (const lot of land.lots) lots.set(lot.i, lot);
     home.lot = land.mine;
     home.lit = land.lit;
     emit('land:ready', home);
   });
-  onNet('land', ({ tiles, x, z, by }) => {
+  onNet('land', ({ tiles, x, z, by, pid }) => {
+    if (pid && pid === state.wallet.pid) for (let i = 0; i < tiles.length; i += 3) own.add(tileKey(tiles[i], tiles[i + 1]));
     const p = state.player?.position;
     // Too far away to see the wave: skip straight to the result.
     if (p && Math.hypot(p.x - x, p.z - z) < 1500) loadIn({ x, z, tiles });

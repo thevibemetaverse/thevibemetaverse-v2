@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { emit, on } from './bus.js';
 import { sendNet } from './net.js';
 import { isTyping } from './ui.js';
+import { carrying } from './carry.js';
 import { ring } from './movement-fx.js';
 import { initHoldPrompt, patchPrompt } from './interact.js';
 import { BROADCAST_SECONDS, FINGERTIP_REACH } from './constants.js';
@@ -94,6 +95,7 @@ function start() {
   state.avatar?.kick(2.2);
   state.avatar?.playEmote('broadcast');
   sendNet({ type: 'emote', id: 'broadcast' });
+  sendNet({ type: 'signal', on: true });
   emit('broadcast:start');
 }
 
@@ -101,6 +103,7 @@ function stop() {
   active = false;
   if (state.avatar?.emote?.id === 'broadcast') state.avatar.stopEmote();
   sendNet({ type: 'emote', id: 'rest' });
+  sendNet({ type: 'signal', on: false });
   emit('broadcast:stop');
 }
 
@@ -138,7 +141,8 @@ export function updateBroadcast(/** @type {number} */ delta) {
       finished = true;
       const { x, z } = state.player.position;
       emit('broadcast:done', { x, z, linked: linkedPlayers().length });
-      aim?.onDone();
+      if (aim) aim.onDone();
+      else sendNet({ type: 'signal_done', biome: carrying()?.biome });
     }
   }
   const goal = active ? 0.35 + Math.min(1, held / BROADCAST_SECONDS) * 0.65 : 0;
