@@ -127,6 +127,49 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - I saw Mika’s go on. I thought, well.
 - Somebody had to go second.
 
+*junoGo*
+- Last lamp. Follow the chalk.
+
+*junoLit*
+- Got it? Off the edge. It’s the dark one.
+
+*junoWon*
+- There you are.
+
+*junoLost*
+- Huh.
+- Again.
+
+*lakePike*
+- That one’s been here longer than the lake.
+
+*lakeEel*
+- Mind him. He’s nearly all opinion.
+
+*lakeHalfling*
+- Somebody got called to supper halfway through. Hold your arms out to it, if you like. It helps some of them.
+
+*lakeOutline*
+- Oh, he’s early.
+
+*lakeRainfish*
+- Put him back before it stops.
+
+*lakeLetter*
+- Don’t read it. It’s not for you. It’s not for anyone, now.
+
+*lakeBirthday*
+- Whose, I wonder. Make a wish for them. Don’t blow it out.
+
+*lakeCollar*
+- He’ll follow you, if you carry that. Walk slowly. He’s only got the one collar.
+
+*lakeWindow*
+- They left the light on. Somebody always means to go back.
+
+*lakePhoto*
+- The other half’s in there. They usually go in together.
+
 ### Mika
 
 *after end_finish; every time*
@@ -344,6 +387,11 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - People say it hasn’t loaded yet, out there. Such a hopeful word, yet.
 - It was all here. It was collected. If something’s free, look for the place it was.
 
+*after odile_met, lake_letter → odile_letter*
+- You put it back. Good.
+- I opened one, my first week. It was only the one word, over and over, in different sizes.
+- I think they were trying to get it to fit.
+
 *after cold_met, odile_truth → odile_drawer*
 - Did you see the drawers? One of them’s me.
 - He keeps it dusted. He never says so. You can tell by how I sleep.
@@ -506,6 +554,10 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - I chalk the curb where the world stops. Every week, same corner.
 - The chalk’s not there this week. The corner’s not there this week.
 - Everyone says it’s loading. It’s going the wrong way for loading.
+
+*after last_lamp → juno_lamp*
+- That lamp was dead when I got here. I used to run at it because it was dark. Seemed rude to leave it.
+- It goes out again after a while. Everything does. You just have to live close enough to keep running back.
 
 *after odile_truth → juno_map*
 - Collected. Huh.

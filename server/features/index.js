@@ -10,10 +10,13 @@ import { register as events } from './events.js';
 import { register as fishing } from './fishing.js';
 import { register as ward } from './ward.js';
 import { register as story } from './story.js';
+import { register as lake } from './lake.js';
+import { register as run } from './run.js';
+import { register as toys } from './toys.js';
 import { register as wonder } from './wonder.js';
 
 /** Order only matters for join hooks: progress stamps streaks before others read them. */
-const FEATURES = [progress, items, social, accounts, clothes, land, plots, race, events, fishing, story, ward, wonder];
+const FEATURES = [progress, items, social, accounts, clothes, land, plots, race, events, fishing, story, ward, lake, run, toys, wonder];
 
 export function registerFeatures(hub) {
   for (const register of FEATURES) register(hub);

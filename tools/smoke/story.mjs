@@ -20,7 +20,7 @@ export async function run(check, { join, sleep, restart }) {
         reachable.add(t);
         for (const id of t.sets ?? []) if (!has.has(id)) { has.add(id); grew = true; }
       }
-      for (const id of ['tam_gift', 'chair_back', 'default_copy', end]) if (mayRaise(id, (f) => has.has(f))) { has.add(id); grew = true; }
+      for (const id of ['tam_gift', 'chair_back', 'default_copy', 'lake_letter', 'last_lamp', end]) if (mayRaise(id, (f) => has.has(f))) { has.add(id); grew = true; }
     }
   }
   const lost = entries.filter((t) => !reachable.has(t)).map((t) => t.sets?.[0] ?? t.lines[0]);

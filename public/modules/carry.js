@@ -19,6 +19,8 @@ let since = 0;
 const at = new THREE.Vector3();
 
 export const carrying = () => load;
+/** Something arrives in your hands: a catch, a gift. */
+export function hold(/** @type {Carryable} */ c) { load = c; since = 0; emit('carry:pick', { id: c.id }); }
 
 /** @param {Carryable} c @returns {() => void} unregister */
 export function addCarryable(c) {

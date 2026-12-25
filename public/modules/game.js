@@ -37,6 +37,7 @@ import { initAudio, updateAudio } from './audio.js';
 import { initEmotes, updateEmotes } from './emotes.js';
 import { initLand, updateLand } from './land.js';
 import { initLamps, updateLamps } from './lamps.js';
+import { initPlay, updatePlay } from './play.js';
 import { initCarry, updateCarry } from './carry.js';
 import { initBroadcast, updateBroadcast } from './broadcast.js';
 import { initRegions, updateRegions } from './regions.js';
@@ -78,6 +79,7 @@ const FEATURES = [
   ['story', initStory, () => {}],
   ['say', initSay, updateSay], // before carry: while someone talks, E belongs to them
   ['carry', initCarry, updateCarry],
+  ['play', initPlay, updatePlay],
   ['broadcast', initBroadcast, updateBroadcast],
   ['lamps', initLamps, updateLamps],
   ['vista', initVista, updateVista],

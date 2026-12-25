@@ -9,6 +9,7 @@ const DEEDS = [
   'lamp_lit', 'mika_lit', 'oz_lit',
   'tam_gift', 'chair_back',
   'default_copy',
+  'lake_letter', 'last_lamp',
   'end_open', 'end_finish', 'end_ask',
 ];
 

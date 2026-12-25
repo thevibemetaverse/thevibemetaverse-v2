@@ -21,3 +21,11 @@ its own `public/modules/wonder-*.js`, loaded once the player is walking.
 
 `node tools/smoke-server.mjs wonder` runs the server's side on a clock of its own. To see the timed ones in a
 browser, start the server with `Date.now` shifted; the whole world follows the server's clock.
+
+## Games
+
+- Two people on the dock at night can bring up the old fish.
+- Returning the lake letter, or lighting the last lamp, gives Odile or Juno something new to say.
+- A different person's touch counts double on the wire ball.
+- The two framed end doors on the east rim lead to each other.
+- The plank in the Ward plaza can throw you level with the Head.
