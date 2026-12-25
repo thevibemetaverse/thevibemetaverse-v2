@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
 import { WebSocketServer } from 'ws';
 import { openStore } from './store.js';
-import { profileForToken, publicWallet, pruneProfiles, saveProfiles, levelForXp } from './profiles.js';
+import { profileForToken, tokenKey, publicWallet, pruneProfiles, saveProfiles, levelForXp } from './profiles.js';
 import { cleanAvatarUrl, cleanPublicText, clampNumber } from './sanitize.js';
 import { registerFeatures } from './features/index.js';
 import { WORLD_LIMIT } from '../public/shared/land.js';
@@ -345,6 +345,9 @@ export function attachMultiplayerWebSocket(server) {
       dirty: false,
       lastSeen: Date.now(),
       profile,
+      /** The browser's secret. Never send or log it. */
+      token: typeof msg.token === 'string' ? msg.token : '',
+      profileKey: tokenKey(msg.token),
       buckets: new Map(),
       dropped: 0,
       movedAt: 0,
