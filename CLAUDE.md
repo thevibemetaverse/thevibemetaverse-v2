@@ -54,6 +54,12 @@ public/
     dev-tools.js             → Debug tools (dev mode only)
     loader.js                → Asset loading utilities
     version.js               → Version display
+    quests.js                → What people asked, what you answered, what you unlocked (rules: shared/quests.js)
+    quest-steps.js           → The things in the world a quest asks you to carry, use or hold
+    pocket.js                → The four things in the grass, and what each one does
+    street.js                → What your answers left on your street, for everyone to see
+    notebook.js              → The notebook in the menu
+    worn.js                  → Hats, glasses and bags, hung on the Explorer's bones
   textures/                  → Texture assets (keep minimal — prefer procedural)
 assets/models/               → GLB models (avatars, environment)
 vendor/portals/              → Vendored portals SDK (served at /vendor/portals)

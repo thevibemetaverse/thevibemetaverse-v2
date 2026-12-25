@@ -5,6 +5,8 @@ import { on } from './bus.js';
 import { onNet, sendNet } from './net.js';
 import { addDockButton, el, onKey, togglePanel } from './ui.js';
 import { rename } from './nametag.js';
+import { gearUp } from './worn.js';
+import { has } from './quests.js';
 import { WARDROBE, defaultLook } from '../shared/clothes.js';
 
 /**
@@ -14,7 +16,7 @@ import { WARDROBE, defaultLook } from '../shared/clothes.js';
 
 /** Mesh material names in the model, and which part of the look colors them. */
 const PART = { 'T-shirt': 2, Jeans: 3, Sneakers: 4, embed_hair_male: 5 };
-const CUT = { NONE: 0, JACKET: 1, OPEN: 2, COAT: 3 };
+const CUT = { NONE: 0, JACKET: 1, OPEN: 2, COAT: 3, CARDIGAN: 4, CAPE: 5 };
 
 /** @type {Map<string, THREE.Material>} shared between everyone wearing the same thing */
 const cache = new Map();
@@ -57,18 +59,27 @@ function layerMaterial(/** @type {number} */ color, /** @type {number} */ cut, /
         ${cut === CUT.COAT && !sleeve ? /* glsl */ `
           float hem = 1.0 - smoothstep(-0.848, -0.66, position.y);
           transformed.y -= hem * 34.0;
-          transformed.xz += outward.xz * hem * 5.5;` : ''}`);
+          transformed.xz += outward.xz * hem * 5.5;` : ''}
+        ${cut === CUT.CARDIGAN && !sleeve ? /* glsl */ `
+          float hem = 1.0 - smoothstep(-0.848, -0.66, position.y);
+          transformed.y -= hem * 9.0;
+          transformed.xz += outward.xz * (hem * 1.6 + 0.5);` : ''}
+        ${cut === CUT.CAPE && !sleeve ? /* glsl */ `
+          float fall = 1.0 - smoothstep(-0.848, 0.55, position.y);
+          transformed.y -= fall * 26.0;
+          transformed.xz += outward.xz * (1.5 + fall * 13.0);` : ''}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBind;')
       .replace('#include <clipping_planes_fragment>', sleeve
         ? '#include <clipping_planes_fragment>\nif (abs(vBind.x) > 0.755) discard;'
-        : `#include <clipping_planes_fragment>\n${cut === CUT.JACKET ? '' : 'if (vBind.z > 0.0 && abs(vBind.x) < 0.1 + max(0.0, vBind.y) * 0.16) discard;'}\nif (vBind.y > 0.77) discard;`)
+        : `#include <clipping_planes_fragment>\n${cut === CUT.JACKET || cut === CUT.CAPE ? '' : 'if (vBind.z > 0.0 && abs(vBind.x) < 0.1 + max(0.0, vBind.y) * 0.16) discard;'}\nif (vBind.y > 0.77) discard;`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         ${sleeve ? 'diffuseColor.rgb *= 1.0 - 0.45 * smoothstep(0.7, 0.735, abs(vBind.x));'
     : /* glsl */ `
           float seam = vBind.z > 0.0 ? abs(vBind.x) : 1.0;
           diffuseColor.rgb *= 1.0 - 0.5 * (1.0 - smoothstep(0.008, 0.02, seam));
           diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.7, 0.8, vBind.y);`}
+        ${cut === CUT.CARDIGAN ? `diffuseColor.rgb *= 0.86 + 0.14 * sin(${sleeve ? 'vBind.y * 260.0' : 'atan(vBind.x, vBind.z) * 60.0'});` : ''}
         if (!gl_FrontFacing) diffuseColor.rgb *= 0.35;`);
   };
   m.customProgramCacheKey = () => `layer:${cut}:${sleeve}`;
@@ -79,6 +90,7 @@ function layerMaterial(/** @type {number} */ color, /** @type {number} */ cut, /
 /** Put a look on an avatar. Anything that isn't the Explorer is left alone. @param {THREE.Object3D | null | undefined} model @param {number[]} look */
 export function dress(model, look) {
   if (!model) return;
+  gearUp(model, look);
   /** @type {THREE.SkinnedMesh[]} */
   const worn = [];
   /** @type {THREE.SkinnedMesh[]} */
@@ -133,6 +145,11 @@ function nameField() {
 }
 
 export const myLook = () => mine;
+/** Whether an option is yours to wear: most are, some have to be given to you. @param {number} part @param {number} option */
+export const mayWear = (part, option) => {
+  const { item } = WARDROBE[part].options[option];
+  return !item || has(item);
+};
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let telling;
 /** Put something on. Others hear about it once you've stopped flicking through. @param {number} part @param {number} option */
@@ -143,10 +160,11 @@ export function wear(part, option) {
   telling = setTimeout(() => sendNet({ type: 'wear', look: mine }), 250);
 }
 
-/** Everything is yours from the start: this is who you are, not a shop. */
+/** What people have given you is only here once they have; nothing shows a lock. */
 function openWardrobe() {
   const root = el('div', 'clothes');
-  const rows = WARDROBE.map(({ name, options }, part) => {
+  const rows = WARDROBE.flatMap(({ name, options }, part) => {
+    if (options.filter((_, i) => mayWear(part, i)).length < 2) return [];
     const row = el('div', 'clothes__row');
     row.setAttribute('role', 'radiogroup');
     row.setAttribute('aria-label', name);
@@ -161,9 +179,10 @@ function openWardrobe() {
       if (option.color !== undefined) b.style.setProperty('--dye', `#${option.color.toString(16).padStart(6, '0')}`);
       b.addEventListener('click', () => {
         wear(part, i);
-        buttons.forEach((other, n) => other.setAttribute('aria-checked', String(n === i)));
+        for (const other of buttons) other.setAttribute('aria-checked', String(other === b));
         say();
       });
+      b.hidden = !mayWear(part, i);
       return b;
     });
     say();

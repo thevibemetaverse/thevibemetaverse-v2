@@ -31,7 +31,8 @@ let padInteractWasDown = false;
 
 /** Turn this frame's raw button states into actions. */
 function applyPadButtons(/** @type {{ jump: boolean, sprint: boolean, emote?: boolean, interact?: boolean }} */ b) {
-  if (b.jump && !actions.padJump) actions.jumpQueued = true;
+  // A jumps, unless it's the answer to something (say.js).
+  if (b.jump && !actions.padJump && window.dispatchEvent(new CustomEvent('pad:yes', { cancelable: true }))) actions.jumpQueued = true;
   if (b.emote && !padEmoteWasDown) pressKey('KeyG');
   if (b.interact && !padInteractWasDown) pressKey('KeyE');
   actions.padJump = b.jump;

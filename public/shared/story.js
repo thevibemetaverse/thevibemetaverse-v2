@@ -1,5 +1,6 @@
 // @ts-check
 import { CAST, HEAD } from '../modules/npc-cast.js';
+import { QUESTS } from './quests.js';
 
 /**
  * The story's flags, agreed on by browser and server. Most are raised by reading a line of dialogue, so the script in
@@ -11,6 +12,7 @@ const DEEDS = [
   'default_copy',
   'lake_letter', 'last_lamp',
   'end_open', 'end_finish', 'end_ask',
+  ...QUESTS.flatMap((q) => q.sets ?? []),
 ];
 
 /** @type {ReadonlySet<string>} */

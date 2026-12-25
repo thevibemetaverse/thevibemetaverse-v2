@@ -45,7 +45,12 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
   halves still run, because old saves and their checks need them
 - First visit: 169 requests and 1.9 MB before the opening picture, 2.2 MB in all. It was 179 and 2.3 MB, all before the picture
 
+- Choices, first part: four things in the grass, eight questions on the Green with 25 answers, 40 things to unlock for your
+  house or yourself, the free way and its gray, a notebook (`tools/smoke/quests.mjs`)
+
 **Still to do**
+- Choices, second part: Neon Ward, Cold Storage and Chip Mesa, gifts between friends, a night market, a vote on the tram.
+  Third part: Default, the twist, what the endings give you. Until gifts exist, an answer you didn't pick is out of reach
 - Run `?bench=1` on real computers and phones. Nothing here was ever measured on a real graphics card
 - `default` is on hold; fewer regions is the agreed cut
 - Nobody has listened to the music or the voices yet

@@ -255,7 +255,8 @@ function freeChair() {
 
 /** Which chair is where: Tam's offer, a gap on the platform, or the one you brought back. */
 function setChairs() {
-  folding.visible = !flag('tam_gift');
+  // Yours squeaks too. It's the wrong note.
+  folding.visible = !flag('tam_gift') || flag('chair_new');
   free.visible = flag('tam_offer');
   if (flag('chair_back')) {
     free.position.set(FERRIS_CHAIR.x, FERRIS_CHAIR.y + HELD, FERRIS_CHAIR.z);
@@ -278,13 +279,13 @@ export function initGreenFolk() {
   setChairs();
   const off = addCarryable({
     id: 'free-chair', object: free, label: 'Take it',
-    socket: () => ({
+    socket: () => (flag('chair_new') ? null : {
       position: { x: FERRIS_CHAIR.x, y: DECK, z: FERRIS_CHAIR.z }, radius: 16, label: 'Give it back',
       onPlace: () => { setFlag('chair_back'); off(); },
     }),
   });
   on('carry:pick', ({ id }) => { if (id === 'free-chair') setFlag('tam_gift'); });
-  on('story:beat', setChairs);
+  for (const e of ['story:beat', 'quests']) on(e, setChairs);
   on('story:ready', () => { setChairs(); if (flag('chair_back')) off(); });
 
   // Wren goes round the outside of it and never quite closes the circle.
@@ -300,7 +301,7 @@ export function initGreenFolk() {
 
   const seat = { ...FERRIS_CHAIR };
   const edge = (/** @type {number} */ x) => ({ x: STOP.x + x, y: DECK, z: STOP.z + 3 });
-  const gone = { needs: ['tam_gift'], not: ['chair_back'] };
+  const gone = { needs: ['tam_gift'], not: ['chair_back', 'chair_new'] };
   createNpc({
     id: 'ferris', position: seat, heading: 0, pace: 6,
     routine: [

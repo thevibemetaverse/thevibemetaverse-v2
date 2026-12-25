@@ -17,9 +17,9 @@ const dir = mkdtempSync(join(tmpdir(), 'vibe-smoke-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
 
-function check(name, ok) {
+function check(name, ok, got) {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`);
-  if (!ok) failures++;
+  if (!ok) { failures++; if (process.env.WHY) console.log(JSON.stringify(got)); }
 }
 
 async function startServer() {

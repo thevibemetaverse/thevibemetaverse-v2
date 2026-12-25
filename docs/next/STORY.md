@@ -68,7 +68,19 @@ ones that happen.
 | `head_legs`, `head_run` | a small part of him by the door, who found some legs; beating him round the lamp and back | he had you second. It's the first thing he's got wrong in eleven years |
 | `head_truth`, `head_asked` | the room behind his eyes | *What do I keep?* |
 
-There are no dialog choices anywhere. You accept the chair by picking it up and refuse it by walking away.
+## Choices
+
+People ask, and you pick what to say. Every answer leads somewhere, leaves something for your house or for you to wear,
+and is final. Nobody says which is right. Some things are still chosen by doing: you accept the chair by picking it up.
+
+- **In the grass, before the lamp:** a key, a cassette, a tram ticket, a free sample. You pocket one. It sets the color your
+  lamp burns and what you can do. It never decides which quests you get.
+- **Eight questions on the Green,** in `public/shared/quests.js`, printed below. Three at most are open at once.
+- **The free way.** Tam finishes nearly anything at once, and so does the sample. The reward is the same, but something on
+  your street goes gray: the neighbors' houses, then your lamp. Doing it by hand afterwards brings the color back.
+- **One world, many answers.** Your story is yours. What it did to your street (the lamp, Mika's door, what you brought
+  back, the photograph, the gray) is there for everyone walking past. What people say to you is only said to you.
+- **How they're kept.** The answers become conditions like `draft_door`, so later lines can remember them (`KNOWN`).
 
 ## The choice
 
@@ -116,7 +128,7 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 
 # Script
 
-<!-- script: printed from public/modules/npc-cast.js by tools/script.mjs, edit it there -->
+<!-- script: printed from public/modules/npc-cast.js and public/shared/quests.js by tools/script.mjs, edit it there -->
 
 ### Scenes
 
@@ -189,6 +201,23 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - It sticks. I’d forgotten it sticks.
 - I’ve been standing here opening it.
 
+*after mika_met, pocket_tape → mika_tape*
+- Is that a tape? Don’t play it yet.
+- No, do. Go on.
+- That’s the middle of something. I used to know the ends.
+
+*after mika_met, elbow_post → mika_elbow*
+- There’s an elbow on your lamp.
+- I said goodnight to it. It seemed rude not to.
+
+*after mika_met, chair_keep → mika_chair*
+- You kept the chair.
+- Ferris hasn’t said anything. I know because he came over to tell me.
+
+*after mika_met, goodnight_off → mika_slept*
+- I slept. It was eight hours. They were all in a row.
+- Then I lay there, wondering who’d told him I was out.
+
 *after default_copy; not after mika_copy_told → mika_copy_told*
 - You saw me there.
 - Third house on the left. Your clothes. Good posture.
@@ -198,10 +227,6 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - Oz told you about the door.
 - I know. I’ve known for eleven years. It has my height marked on the inside.
 - I’m waiting for him to say it. It’s the only thing on this street that’s really mine to wait for.
-
-*first → mika_met*
-- Mika. Next door.
-- You were a field until just now.
 
 *first → mika_door*
 - The blanket. Yes. I had a door.
@@ -246,6 +271,27 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 *after end_open → oz_after*
 - I carried it over myself. I was going to make a speech.
 - Mika said, “It sticks.” I said, “I know.” That was the speech.
+
+*after oz_met, street_gray → oz_gray*
+- My house has gone gray. I’d write it down, but it’s the same gray as the page.
+- It’d come back, I think, if somebody did the thing properly. By hand.
+- I’m not asking. I’m only standing next to it.
+
+*after oz_met, pocket_key → oz_key*
+- What’s that you’ve got? No, don’t show me. Let me guess the lock.
+- I’ve “key, one” in the book, under gone. It’s got a warm feel, that page.
+
+*after oz_met, draft_door → oz_madedoor*
+- You built Mika a door. I watched from the window.
+- I had the right screws. I had them in my hand.
+
+*after oz_met, draft_free → oz_freedoor*
+- That’s two of us with the good door, then.
+- I put it on the page next to mine. They’re the same entry. I only had to write it once.
+
+*after oz_met, draft_blanket → oz_blanket*
+- That’s a good weight of blanket.
+- I’ve put it under “arrived.” There’s not much in that column. There’s a blanket.
 
 *after mika_door; not after oz_door → oz_door*
 - You’re looking at the door.
@@ -292,6 +338,22 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - Everyone’s dust came back. All of it. Look at the state of this.
 - I’ve never been so happy in my life. Mind your feet.
 
+*after wren_met, pocket_sample → wren_sample*
+- You’ve a very clean pocket. I notice that sort of thing.
+- I’d keep an eye on it. Clean spreads.
+
+*after wren_met, column_bakery → wren_bakery*
+- That sign’s back, on your street. I went and swept under it.
+- Crumbs. I’m nearly sure.
+
+*after wren_met, column_elm → wren_elm*
+- There’s leaves on your street. Off that elm.
+- I’m not cross. I’ve waited eleven years for leaves.
+
+*after wren_met, column_corner → wren_corner*
+- Corners are the worst for dust. You’ve brought one back.
+- I did it twice. For the pleasure of it.
+
 *first → wren_met*
 - Mind the edge there. I’ve just done it.
 - Swept it, I mean. Edges collect.
@@ -327,6 +389,16 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 *after end_open → ferris_after*
 - Thirty-nine came back on the 9:40. I counted them off.
 - I said, “Mind the gap.” I’ve waited eleven years to say it.
+
+*after ferris_met, pocket_ticket → ferris_ticket*
+- Ticket, please.
+- ...
+- That’s valid. I haven’t said that in eleven years.
+- Hold it up, over there. It’ll take you anywhere you’ve already walked. It never did like guessing.
+
+*after ferris_met, elbow_owner → ferris_elbow*
+- I’ve put the elbow up in the shelter, where I can see it.
+- I keep catching myself standing the same way.
 
 *after default_met; not after ferris_truth → ferris_truth*
 - You’ve been, then. You saw the gap in the row.
@@ -374,6 +446,14 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - He asked if I minded being up in the day. As if he’d been putting me out.
 - I said I’d manage.
 
+*after odile_met, elbow_sweep → odile_elbow*
+- An elbow went past my line. Flat one. In a good jacket.
+- I didn’t strike. It looked like it was on its way somewhere.
+
+*after odile_met, pocket_key → odile_key*
+- You’ve a key. I can hear it from here.
+- There’s doors down there. I don’t say that to sell you anything.
+
 *first → odile_met*
 - Shh. They come up when it’s quiet.
 - Lost files, mostly. Things run downhill, and this is the bottom.
@@ -418,6 +498,15 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 *after end_ask → tam_after*
 - He asked me my favorite color.
 - I’ve asked nine thousand people that. I had to sit down.
+
+*after tam_met, pocket_sample → tam_sample*
+- You took the sample! Everybody—
+- Nobody takes the sample. I’ve given out nine thousand. They’re all in one drawer.
+- What’s it like?
+
+*after tam_met, color_ask → tam_yellow*
+- I looked it up. It’s called “buttercup.”
+- I said it out loud on the way back here. Twice.
 
 *after default_met; not after tam_known → tam_known*
 - You’ve been home, then.
@@ -592,9 +681,9 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - The big one’s outside. That’s not a mesa.
 
 *after vic_small → head_diner*
-- **sol:** He’s going to tell you I need more chips.
+- **Sol Alder:** He’s going to tell you I need more chips.
 - He needs more chips.
-- **sol:** I need about one evening. I’m nearly done.
+- **Sol Alder:** I need about one evening. I’m nearly done.
 - He’s been nearly done since I had brown hair.
 
 *after head_diner, odile_truth → vic_truth*
@@ -680,6 +769,389 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - Isn’t it easier!
 - Arms up! There you go! Doesn’t that feel like something!
 - We finished the sky! It was taking ages!
+
+### In the grass
+
+- **A door key.** It gets warm when something lost is near. *Oz would know what it opened.* Gives: Key on a cord
+- **A cassette.** Four bars of music. Play it anywhere with V. *Mika has a radio, and opinions about it.* Gives: Headphones
+- **A tram ticket.** From the tram stop, it takes you anywhere you’ve already walked. *Ferris still checks them.* Gives: Satchel
+- **A free sample.** Good for one thing you’d rather not do yourself. *Tam hands them out.* Gives: Spotless gray
+
+### Quests
+
+#### Next door
+
+*Mika, after mika_lit*
+- Mika. Next door.
+- That was a field, last time I had a light to look at it by.
+- So. Who are you?
+
+**“Did I wake you?”** → Mika’s spare mug
+
+- You did. Eleven years. I feel terrible.
+- No, it’s good. Here, I’ve two of these. The other one was for if anybody came.
+
+**“I live here, I think.”** → Small radio
+
+- “I think.” That’s how I’d put it too.
+- Take this one. It only gets hiss, but it’s company while you find out.
+
+**“Whose house was this?”** → Photograph of a street
+
+- ...
+- I’ve a photograph. It’s the street. You can see where the house would be.
+- Keep it. I’ve looked at it enough.
+
+#### The draft
+
+*Mika, after mika_met, mika_door*
+- The blanket’s fine. It’s the four inches under it.
+- I’m not complaining. My tea is complaining.
+- What would you do?
+
+**“Find you a heavier blanket.”** → Patchwork curtain, Cardigan
+
+- Heavier. All right. Nothing polite.
+
+*There’s a blanket on the bench at the tram stop. Nobody’s come back for it.*
+
+*meanwhile*
+- It’s still the four inches.
+
+*after*
+- That’s somebody’s whole winter, that is. Look at the stitches.
+- There was enough over for a curtain. And I’m warm now, so you have the cardigan.
+
+**“Build you a door.”** → Odd door, Tool belt
+
+- A door. Out of what?
+- Never mind. I’d like to see it.
+
+*Someone left boards in the grass, on this side of the lake.*
+
+*meanwhile*
+- I’ve measured it. Then I remembered I hadn’t got a ruler.
+
+*after*
+- It doesn’t fit. It’s four different trees and it doesn’t fit.
+- I’ve opened it nine times.
+- You’ll want the tools. You’ve started now.
+
+**“Ask Oz. He has a good door.”** → Door bell, Mika’s mustard
+
+- You could ask him.
+- Watch his face when you do. Then don’t tell me.
+
+*Oz is on the other side of your lot.*
+- **Oz:** Mika wants a door.
+- **Oz:** ...
+- **Oz:** I haven’t got a spare. I’ve only got the one.
+- **Oz:** There’s a bell. It came off the old, it was in a drawer. Say it was in a drawer.
+
+*meanwhile*
+- Did he say anything? Don’t tell me.
+
+*after*
+- He sent a bell. For a blanket.
+- I know where that bell’s from. It’s lovely to hear it.
+- I found two. Have the other one. And something in a decent yellow.
+
+**“I know someone with free ones.”** → Free door
+
+- Free.
+- Oz had a free one. Well. You’ve got a kind face.
+
+*Tam is on the lawn by the ring of stones.*
+- **Tam:** A door! For a neighbor!
+- **Tam:** Sorry. A door. For a neighbor. It’s already there.
+- **Tam:** It’s the one everybody likes.
+
+*meanwhile*
+- Is it coming? They’re usually very quick.
+
+*after*
+- It’s very smooth.
+- I keep checking whether it’s shut. It’s always exactly shut.
+- They left another one, for you. They always do.
+
+#### Goodnight
+
+*Mika, after mika_met, mika_radio; or already after mika_met, pocket_tape*
+- That man on the radio. He says goodnight to everyone, and nobody says it to him.
+- It’ll send, if I had something tall enough. I’ve the wire. I haven’t the something.
+- Would you leave it, if you were me?
+
+**“Say it back. I’ll be the mast.”** → Radio that says goodnight
+
+- You’d stand there? Arms out? With the wire?
+- People will look.
+
+*Hold your arms out in front of Mika’s house.*
+
+*meanwhile*
+- Arms out, by the step. I’ll do the knobs.
+
+*after*
+- I said it. I said, “Goodnight. Mind the step.”
+- It went quiet. Then he lost his place and had to start the M’s again.
+- I built you one that does it. It’ll say it to whoever comes round.
+
+**“Send him something better. The street.”** → Tape of the street
+
+- What does a street sound like?
+- No, go and find out. I’ll keep the tape running.
+
+*Stand in the middle of the ring of stones, arms out, and listen.*
+
+*meanwhile*
+- It’s been running. So far it’s mostly me asking if it’s running.
+
+*after*
+- Wind. A broom. Somebody saying “twenty to ten” under his breath.
+- And four bars of something in the middle. I don’t know where that got in.
+- I made two. One for him.
+
+**“Switch it off. Get some sleep.”** → Sleep mask
+
+- Off.
+- I’ve never tried off.
+- You’d better have this, then. I only wore it to listen in the dark.
+
+#### The other column
+
+*Oz, after oz_ledger; or already after oz_lit, pocket_key*
+- Here’s the page. Gone, gone, gone, gone.
+- There’s bits of it still about, if you know where the ground’s thin. Hold your arms out and it remembers.
+- There’s room for one of them by my wall. Only one. Which?
+
+**“The bakery.”** → Bakery sign, Oz’s beanie
+
+- The bakery.
+- It was the sandwich that did it, wasn’t it.
+
+*On the far side of the lake, where the bakery was. Arms out.*
+
+*meanwhile*
+- Far side of the lake. You could smell it from here, Saturdays.
+
+*after*
+- It’s only the sign.
+- I stood under it for a bit. I was fourth in the queue.
+- Hat’s for you. It’s cold, being out early for bread.
+
+**“An elm.”** → Young elm, Oz’s beanie
+
+- An elm. There were two. One’s a start.
+
+*East, beyond the first mast, where two elms leaned. Arms out.*
+
+*meanwhile*
+- East, past the tall mast. They leaned a bit. Toward each other, people said.
+
+*after*
+- It’s smaller than I had down.
+- I’ll have to write that it’s growing. I haven’t got a column for growing.
+- Wear the hat. You’ll be out watering it.
+
+**“The corner.”** → Street corner, Oz’s beanie
+
+- The corner. Nobody ever says the corner.
+- It was a good one. You could wait on it.
+
+*Far to the south, past the portals. It feels like somewhere to wait. Arms out.*
+
+*meanwhile*
+- South, a long way past the portals. You’ll feel like you’re about to meet somebody.
+
+*after*
+- There. Now things can be round it.
+- I’ve crossed it out. That’s twice I’ve needed the eraser this year.
+- Have the hat. You wait better in a hat.
+
+#### Somebody’s elbow
+
+*Wren, after wren_pocket*
+- This elbow’s been in my pocket a year. I’ve got fond of it.
+- It ought to be somewhere, though. It’s only half a photograph. Where would you put it?
+
+**“With whoever it belongs to.”** → Half a photograph, Headscarf
+
+- Whose is it, then? Try somebody who used to stand near people.
+
+*Show it to someone who used to stand near a lot of people.*
+- **Ferris:** Let me see.
+- **Ferris:** That’s mine. That’s my good jacket.
+- **Ferris:** Last day of the six stops. Someone took it from the platform. I didn’t know I was in it.
+- **Ferris:** I didn’t know I looked like that.
+
+*meanwhile*
+- Somebody who stood near a lot of people. All day. For money.
+
+*after*
+- Ferris. Well, I never. He’s got a happy elbow.
+- He had it copied, did he? Then that’s yours. And have a scarf, for the dust.
+
+**“Up where people can see it.”** → Half a photograph, Found glasses
+
+- On a post, like a lost cat. I like that.
+
+*Pin it to your own streetlight.*
+
+*meanwhile*
+- Your lamp’s the one with your name on. Seems fair to give it a face. Well. An elbow.
+
+*after*
+- I went and had a look. Two people were already looking.
+- I’ve these glasses, too. Nobody’s elbow. They suit you.
+
+**“Let it go. It’s dust.”** → Broom
+
+- Hm.
+- You do it, then. I’ve tried.
+
+*Let the photograph go, off the end of the dock.*
+
+*meanwhile*
+- It’s all right if you can’t, either.
+
+*after*
+- Gone, is it.
+- I thought I’d mind. I do mind. That’s all right, too.
+- You’ve a sweeper’s nerve. That’s my second-best broom.
+
+#### The chair
+
+*Ferris, after ferris_chair*
+- I’m not cross. I’ll say that first.
+- I sat down out of habit this morning, that’s all. It’s further than you’d think.
+- What are you going to do about it?
+
+**“Bring back the one I took.”** → Folding chair, Conductor’s cap
+
+- It’s not the same one, you know. But bring it.
+
+*Carry the free chair to the tram stop. It’s where you put it down, or where Tam stands.*
+
+*meanwhile*
+- No hurry. I’m standing.
+
+*after*
+- I’d a second folding one, in the shelter. For a passenger who wanted to sit near the front.
+- Nobody ever did. You have it. And the cap. You can’t give a chair to somebody without a cap.
+
+**“I like it. I’m keeping it.”** → Free chair, Free cap
+
+- Right you are.
+- It’s a good chair. Everyone says so. In those words.
+- They left a hat with it.
+
+**“Build you one that squeaks.”** → Rocking chair, Tram whistle
+
+- You can’t build a squeak. A squeak has to happen to you.
+- But go on.
+
+*There are planks in the grass east of the tram stop, down the line.*
+
+*meanwhile*
+- Listen to that. Nothing. That’s what’s wrong with it.
+
+*after*
+- ...
+- It squeaks.
+- It’s the wrong note. I’ll get used to it. I’d like to.
+- There were planks left for another. That one rocks. And take the whistle, you’ve earned a departure.
+
+#### The one that came up
+
+*Odile, after odile_catch*
+- This came up tonight. It’s sealed. It’s got your street on it.
+- It hasn’t got a name. It’s got “whoever’s in”.
+- I throw them back, as a rule.
+
+**“Then throw it back.”** → Jar of lake light, Fishing hat
+
+- You do it. It’s your street.
+
+*Put the letter back in the water, off the dock.*
+
+*meanwhile*
+- Gently. They don’t like being thrown. It’s only an expression.
+
+*after*
+- Did you see? It went straight down, like it knew the way.
+- I caught you some of the light it made. It’ll keep, in a jar.
+- And a hat. You’ve the patience for it.
+
+**“I’m in. I’ll read it.”** → Paper boat
+
+- Go on, then. Quietly.
+- **The letter:** We’ve gone on ahead. They say there’s a house for everybody and you don’t even have to want it.
+- **The letter:** I left the windows open, so you’ll hear the street. Play something.
+- Hm. Fold it up small. It’ll float, if it’s folded right.
+
+**“Deliver it.”** → Letterbox, Rain cape
+
+- To who?
+- No. You’re right. It isn’t up to the post to know.
+
+*Leave the letter at your own lamp. Someone will be in.*
+
+*meanwhile*
+- It says your street. Start with your lamp.
+
+*after*
+- There was somebody in, then. In the end.
+- You’ll want a box, if you’re going to get post. And it’s wet work.
+
+#### Blue or green
+
+*Tam, after tam_met*
+- I’m supposed to have an answer from you.
+- Blue, or green. It’s only for the form.
+- There’s no wrong one. There’s just the one most people say.
+
+**“Blue.”** → Most people’s blue
+
+- Blue! Lovely! That’s—
+- That’s everyone, then. I can stop asking.
+- Here’s the blue. You’ll recognize it.
+
+**“Green.”** → Hardly anyone’s green
+
+- Green.
+- I’ve had to turn the form over. There’s a box on the back.
+- It’s empty. It’s very clean. Here’s your green. You might be the only one.
+
+**“What do you like?”** → Tam’s yellow, Gray, on a break
+
+- What do I—
+- It isn’t on the form.
+- There’s a color on the hill past the tram stop. In the grass. I don’t know its name. I look at it on my break.
+
+*Something small and yellow grows on the hill south of the tram stop.*
+
+*meanwhile*
+- You don’t have to. I just thought, if you were going past.
+
+*after*
+- Yellow.
+- That’s what I like, then. I’ll have to tell someone. I’ve told you.
+- Take the coat. It’s the gray they give you. I don’t think I need all of it.
+
+### Lost things
+
+- A button. Four holes, green thread still in two of them.
+- A teaspoon. Somebody’s initials, worn nearly flat.
+- A marble. There’s a very small storm in it.
+- Half a key. The half you’d want.
+- A bus ticket. There was never a bus.
+- A watch. It says twenty to ten. So does everything.
+- A pawn. It got further than most.
+- One die. It lands on two whatever you do.
+- A left glove. It’s still holding on to something.
+- A pencil, sharpened at both ends. An optimist’s.
+- A postcard. “You’d love it here.” No picture on the other side.
+- A bell off a cat. No cat. You listen for a while anyway.
 
 ### The Head
 
