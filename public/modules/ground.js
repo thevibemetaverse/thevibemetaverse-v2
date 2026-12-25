@@ -127,6 +127,9 @@ const GROUND_GLSL = /* glsl */ `
 
     // Lawn: tufts of darker and lighter green stand in for blades that are too far away to draw.
     vec3 grass = grassTone(xz) * (0.72 + 0.4 * near.b + 0.28 * grain);
+    // The famous lawn is plainer and paler than real grass, on purpose.
+    float lawn = (1.0 - smoothstep(120.0, 170.0, abs(xz.x + 4.0))) * (1.0 - smoothstep(118.0, 150.0, abs(xz.y + 112.0)));
+    grass = mix(grass, vec3(0.115, 0.27, 0.13) * (0.9 + 0.16 * near.b), lawn * 0.88);
     float slope = smoothstep(4.0, 30.0, p.y);
     grass = mix(grass, grass * vec3(1.18, 1.1, 0.8), slope * 0.6);
 

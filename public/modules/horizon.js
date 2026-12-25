@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { state } from './state.js';
 import { env } from './env.js';
 import { gltfLoader } from './loader.js';
+import { home } from './land.js';
 import { palette } from './sky.js';
 import { REGIONS } from '../shared/land.js';
 
@@ -18,6 +19,8 @@ const uniforms = {
   uHaze: { value: palette.horizon },
   uSky: { value: palette.mid },
   uVoid: { value: 1 },
+  /** He keeps out of sight by day, until you're close. */
+  uSeen: { value: 0 },
 };
 
 export function setHeadShare(/** @type {number} */ share) {
@@ -30,6 +33,7 @@ export async function initHorizon() {
   const box = new THREE.Box3().setFromObject(head);
   const size = box.getSize(new THREE.Vector3());
   const material = new THREE.ShaderMaterial({
+    transparent: true,
     uniforms: { ...uniforms, uBase: { value: 0 }, uTop: { value: HEIGHT } },
     vertexShader: /* glsl */ `
       varying vec3 vP;
@@ -42,7 +46,7 @@ export async function initHorizon() {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uHaze, uSky;
-      uniform float uTime, uShare, uTop, uVoid;
+      uniform float uTime, uShare, uTop, uVoid, uSeen;
       varying vec3 vP;
       varying vec3 vN;
       void main() {
@@ -61,7 +65,7 @@ export async function initHorizon() {
         vec3 stone = mix(vec3(0.34) * (0.18 + key * 0.95) + air * 0.18, air, 0.42);
         vec3 color = mix(wire, stone, step(up, uShare));
         color = mix(uHaze, color, smoothstep(0.0, 0.22, up)); // stands in the haze, not on it
-        gl_FragColor = vec4(color, 1.0);
+        gl_FragColor = vec4(color, uSeen);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -84,5 +88,8 @@ export async function initHorizon() {
 
 export function updateHorizon() {
   uniforms.uTime.value = env.shaderTime;
+  const p = state.player?.position;
+  const near = p ? 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - REGIONS.COLD_STORAGE.x, p.z - REGIONS.COLD_STORAGE.z), 1100, 1700) : 0;
+  uniforms.uSeen.value = home.lit && !env.staged ? Math.max(near, env.night, env.golden * 0.4) : 0;
   uniforms.uVoid.value = Math.max(env.unloaded, env.night);
 }
