@@ -147,6 +147,20 @@ function placeXrRig(p, rig, camera) {
   camera.rotation.set(0, 0, 0);
 }
 
+/** How much a friend standing about would be in the picture from there: 0 not at all, up to 3 each. */
+function crowding(/** @type {THREE.Vector3} */ mid, /** @type {number} */ yaw) {
+  let sum = 0;
+  for (const { group } of state.remotePlayers.values()) {
+    const dx = group.position.x - mid.x;
+    const dz = group.position.z - mid.z;
+    const along = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+    if (along < 0.5 || along > TWO_NEAR + 2 || Math.abs(group.position.y - mid.y) > 14) continue;
+    const across = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+    sum += 3 * (1 - smoothstep(across, 2, 6));
+  }
+  return sum;
+}
+
 /**
  * When someone talks to you, step round to the side until you can see them past yourself, then hold still. Looking
  * around yourself ends it at once: it's an offer.
@@ -168,7 +182,8 @@ function frameTalk(p, /** @type {number} */ delta) {
       const room = viewClear(mid, mid.x + Math.sin(yaw) * TWO_NEAR, mid.y + 2, mid.z + Math.cos(yaw) * TWO_NEAR);
       // Their face matters most, then room to stand, then the shortest way round.
       const score = Math.cos(yaw - (talk.face?.() ?? 0)) * (two.apart > 3 ? 0.8 : 0.3) + room * 2 + Math.cos(yaw - state.orbitAngle) * 0.7 + Math.cos(yaw - toward - Math.PI) * 0.5;
-      if (score > best) { best = score; two.yaw = yaw; }
+      const seen = score - crowding(mid, yaw);
+      if (seen > best) { best = seen; two.yaw = yaw; }
     }
   }
   two.who = talk;
