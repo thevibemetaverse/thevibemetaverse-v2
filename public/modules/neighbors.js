@@ -77,6 +77,14 @@ SFX.window = {
     strike(o, { f: 'A3', at: 0.05, gain: 0.3, decay: 0.7, attack: 0.05, partials: [[1, 1, 1], [2, 0.1, 0.5]] });
   },
 };
+SFX.trying = {
+  seconds: 2.7, gain: 0.26, send: 0.3, range: 320, jitter: 0.03,
+  make(o) {
+    for (const at of [0, 0.34, 0.62, 2.35]) hiss(o, { at, f: 3400, q: 2, gain: 0.3, attack: 0.001, decay: 0.005 });
+    strike(o, { f: 'A3', at: 0.62, gain: 0.4, decay: 0.9, attack: 0.05, partials: [[1, 1, 1], [2, 0.18, 0.7], [3, 0.05, 0.5]] });
+    strike(o, { f: 'D4', at: 0.7, gain: 0.16, decay: 0.7, attack: 0.08, partials: [[1, 1, 1]] });
+  },
+};
 SFX.blanket = {
   seconds: 0.8, gain: 0.2, send: 0.15, range: 90, jitter: 0.05,
   make(o) { hiss(o, { f: 500, to: 1500, q: 0.7, attack: 0.16, hold: 0.1, decay: 0.09 }); },
@@ -217,7 +225,7 @@ function settle() {
     const { x, z } = at(who);
     h.door.position.set(x + door.x - door.w / 2 - (who === 'mika' ? 0.1 : 0), door.y, z + door.z + (who === 'mika' ? 0.45 : -0.15));
     h.door.visible = home.lit;
-    h.light.position.set(x + door.x - 1.5, door.y + 9.6, z + door.z + 7.5);
+    hangLight(who);
     if (flag(`${who}_lit`) && !playing) {
       h.goal.fill(1);
       moveIn(who);
@@ -226,6 +234,13 @@ function settle() {
   // He never sleeps, so one of his windows was on all along.
   if (home.lit) homes.oz.goal[5] = Math.max(homes.oz.goal[5], 0.3);
   if (ending()) afterwards();
+}
+
+/** Over the front door, once it works. */
+function hangLight(/** @type {Who} */ who) {
+  const { door } = homes[who].plan;
+  const { x, z } = at(who);
+  homes[who].light.position.set(x + door.x - 1.5, door.y + 9.6, z + door.z + 7.5);
 }
 
 /** Put them in their day. @param {Who} who */
@@ -268,6 +283,8 @@ const wait = (/** @type {number} */ seconds) => new Promise((done) => { waits.pu
 export async function lightNeighbor(who) {
   if (playing || !home.lit || !setFlag(`${who}_lit`)) return;
   playing = true;
+  homes[who].goal[HINT[who]] = 0;
+  hangLight(who);
   try {
     await (who === 'mika' ? wakeMika() : wakeOz());
   } finally {
@@ -508,15 +525,40 @@ function glowUp(/** @type {number} */ delta) {
   }
 }
 
-/** Until someone helps, one bulb next door keeps trying. */
+/** One go at coming on: how bright at `t` seconds in. Catches, fails, catches, sags, goes. */
+const TRIES = [[0, 0.7], [0.12, 0], [0.34, 0.9], [0.44, 0.25], [0.62, 1], [1.5, 0.8], [2.1, 0.45], [2.35, 0.7], [2.5, 0]];
+const TRY_EVERY = 5.4;
+let tried = -1;
+
+/**
+ * Until someone helps, one bulb next door keeps trying. It's the only warm thing in the dark, you can hear it, and it
+ * does better the nearer you are.
+ */
 function hint(/** @type {number} */ delta) {
   const who = BOTH.find(dark);
-  if (!who || playing) return;
-  sinceHint += delta;
+  if (!who || playing) { tried = -1; sinceHint = 0; return; }
   const h = homes[who];
-  const k = who === 'mika' ? 3 : 0;
-  h.goal[k] = sinceHint % 7 < 0.5 && Math.sin(sinceHint * 40) > -0.2 ? 0.16 : 0;
+  const p = /** @type {THREE.Group} */ (state.player).position;
+  const w = h.plan.windows[HINT[who]];
+  const { x, z } = at(who);
+  const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x + w.x - p.x, z + w.z - p.z), 40, 130);
+  sinceHint += delta;
+  // The first go comes soon after the lamp, while you're still looking around.
+  const t = (sinceHint + TRY_EVERY - FIRST_TRY) % TRY_EVERY;
+  const n = sinceHint < FIRST_TRY ? -1 : Math.floor((sinceHint - FIRST_TRY) / TRY_EVERY);
+  let k = 0;
+  if (n >= 0) for (const [from, level] of TRIES) if (t >= from) k = level;
+  h.goal[HINT[who]] = k * (0.6 + 0.3 * near);
+  if (n >= 0 && n !== tried) playSfx('trying', { position: { x: x + w.x, y: w.y, z: z + w.z } });
+  tried = n;
+  // Its light falls out onto the grass.
+  h.light.position.set(x + w.x + Math.sin(w.turn ?? 0) * 6, w.y - 1, z + w.z + Math.cos(w.turn ?? 0) * 6);
+  h.light.intensity = HINT_LIGHT * h.glow[HINT[who]] ** 2;
 }
+/** Which of their windows it is: one that looks at your lamp. */
+const HINT = { mika: 2, oz: 2 };
+const HINT_LIGHT = 200;
+const FIRST_TRY = 2.2;
 
 export function updateNeighbors(/** @type {number} */ delta) {
   if (!state.player) return;
@@ -529,6 +571,6 @@ export function updateNeighbors(/** @type {number} */ delta) {
     sinceSort = 0;
     place();
   }
-  hint(delta);
   glowUp(delta);
+  hint(delta);
 }

@@ -45,6 +45,7 @@ export function buildClub(site) {
   // Years of paper on the stair wall.
   for (let i = 0; i < 60; i++) {
     const x = -88 + rand() * 74;
+    if (x > -87.5 && x < -70.5) continue; // the way into the hall
     const base = x > -30 ? UPPER : x > -70 ? ((x + 70) / 40) * UPPER : 0;
     kit.box('paint', x, base + 3 + rand() * 9, -169.9 + rand() * 0.06, 2 + rand() * 1.6, 2.6 + rand() * 2, 0.08, [0x6f665a, 0x4d2a24, 0x2c3f3e, 0x54504c, 0x7a6248][Math.floor(rand() * 5)], { roll: (rand() - 0.5) * 0.14 });
   }

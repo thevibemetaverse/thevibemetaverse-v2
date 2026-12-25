@@ -11,6 +11,7 @@ import { say } from '../say.js';
 import { isSitting, sitOn, updateSeat } from './cold-storage-seat.js';
 import { addInteractable } from '../interact.js';
 import { addCarryable, carrying } from '../carry.js';
+import { addRoom } from '../physics.js';
 import { material } from '../materials.js';
 import { Mesher } from './cold-storage-mesher.js';
 import { addGlow } from './cold-storage-lights.js';
@@ -123,6 +124,7 @@ export async function buildDiner(solids, group, ground) {
   inner.quad([new THREE.Vector3(-W, H, -D), new THREE.Vector3(W, H, -D), new THREE.Vector3(W, H, D), new THREE.Vector3(-W, H, D)], new THREE.Vector3(0, -1, 0), [0.72, 0.62, 0.48]);
 
   // --- Inside ---
+  addRoom({ minX: X - W + 1.5, maxX: X + W - 1.5, minZ: Z - D + 1.5, maxZ: Z + D - 1.5, minY: F, maxY: F + H - 1 });
   for (let i = 0; i < 18; i++) for (let k = 0; k < 8; k++) inner.box(-W + 2 + i * 4, -0.02, -D + 2 + k * 4, 3.96, 0.06, 3.96, (i + k) % 2 ? [0.8, 0.74, 0.62] : [0.12, 0.07, 0.065]);
   // Counter, back bar, hatch to a kitchen with the light on.
   inner.box(-9, 0, -6, 40, 4.3, 2.8, RED);

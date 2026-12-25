@@ -304,7 +304,7 @@ function foliageMaterial() {
         float isLeaf = step(0.5, vPart.x);
         // Leaves right in front of the camera part to let you see.
         float close = distance(vLoad, cameraPosition);
-        leaf.a *= mix(1.0, smoothstep(9.0, 24.0, close), isLeaf);
+        leaf.a *= mix(smoothstep(4.0, 13.0, close), smoothstep(9.0, 24.0, close), isLeaf);
         diffuseColor.a = leaf.a;`)
       .replace('#include <color_fragment>', /* glsl */ `
         vec3 bark = vec3(0.105, 0.088, 0.072) * vPart.z * (0.72 + 0.4 * sin(vLoad.y * 1.9 + sin(vLoad.x * 5.0) * 1.4) * sin(vLoad.x * 6.1 + vLoad.z * 5.3 + vLoad.y * 0.3));

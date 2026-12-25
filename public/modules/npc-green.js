@@ -9,6 +9,7 @@ import { patchLoad } from './load-field.js';
 import { addBox } from './physics.js';
 import { addCarryable } from './carry.js';
 import { createNpc } from './npc.js';
+import { hangBulb } from './lamps.js';
 import { ending, flag, setFlag } from './story.js';
 import { seededRandom } from './utils.js';
 import { DOCK_POSITION } from './constants.js';
@@ -37,6 +38,8 @@ let folding;
 let free;
 /** @type {THREE.Mesh} */
 let bulb;
+/** @type {THREE.MeshStandardMaterial} */
+let clock;
 
 const box = (x0 = 0, x1 = 1, y0 = 0, y1 = 1, z0 = 0, z1 = 1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 const pole = (r = 0.2, h = 1, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(r, r, h, 10).translate(x, y + h / 2, z);
@@ -174,6 +177,8 @@ function createStop() {
   bulb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), patchLoad(new THREE.MeshStandardMaterial({ color: 0xfff1d8, emissive: 0xffbe72, emissiveIntensity: 0 })));
   bulb.position.set(-9, 15.4, -1.4);
   stop.add(board, bulb);
+  hangBulb({ x: STOP.x + bulb.position.x, y: bulb.position.y, z: STOP.z + bulb.position.z + 2.6 });
+  clock = board.material[4];
   state.scene?.add(stop);
   const wall = (x0 = 0, x1 = 0, z0 = 0, z1 = 0, maxY = 0) => addBox({ minX: STOP.x + x0, maxX: STOP.x + x1, minZ: STOP.z + z0, maxZ: STOP.z + z1, minY: -1, maxY });
   wall(-19, 19, -6, 6, DECK);
@@ -335,4 +340,5 @@ export function initGreenFolk() {
 
 export function updateGreenFolk() {
   /** @type {THREE.MeshStandardMaterial} */ (bulb.material).emissiveIntensity = env.night * 3.2;
+  clock.emissiveIntensity = 0.12 + env.night * 0.5;
 }

@@ -42,3 +42,19 @@
   that lit the lamp, until the first time it works. After that it's theirs to remember.
 - **Neon Ward keeps its weather to itself by day.** From the Green it's a hazy skyline, not a hole in the sky.
 - **Talking is a shot of two people.** The camera steps to one side, and gives itself back the moment you look around.
+
+## Second restraint pass
+
+- **Walls hold the camera, small things open.** Only walls, floors, hills and towers stop it. A post, a
+  lamp, a crate or a trunk between you and it opens around you. With nowhere to stand back it goes over your shoulder,
+  and if you leave it alone it drifts round to where there's room. People never dissolve.
+- **You walk round narrow things.** Running straight at a post or a crate takes you past it. A wall still stops you.
+- **The canal in Neon Ward is a way in.** Its low footbridge was a wall to anyone running straight from the Green, so
+  both bridges are high now.
+- **One window next door keeps trying.** After your lamp it's Mika's, on the side that faces you; after Mika, one of
+  Oz's. No marker, no text. It lights the grass, you can hear it, and it does better the nearer you are.
+- **The tram stop keeps its light on.** At night it's the one warm place on the Green. It uses the streetlights' own
+  light, which goes to whichever lamp you're nearest, so it costs nothing.
+- **Three lots are never given out.** Numbers 3, 6 and 7 ran into the great hills, so the fourth, seventh and eighth
+  people to arrive would have found a house half buried. The numbers stay, so nobody else moves.
+- **The drawn ball is only there when you're near it,** unless it's lit.

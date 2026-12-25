@@ -301,12 +301,15 @@ function canal(/** @type {Site} */ site) {
   dress(new Front(site, -440, -30, 0, 1, 270), { mood: 0.24, hues: cold, blades: 0.22, tall: 58 });
   dress(new Front(site, -150, -30, 0, 1, 90), { mood: 0.34, hues: cold, blades: 0.3, tall: 58 });
   dress(new Front(site, -52, 30, 0, -1, 388), { mood: 0.26, hues: cold, blades: 0.22, tall: 58 });
+  // The street fronts run on past the last houses. Yards behind them, walled, so nobody walks in behind the scenery.
+  solidBox(site, 'brick', -440, -408, 0, 17, 32, 63, 0x7c6a62);
+  solidBox(site, 'brick', -440, -392, 0, 17, -86, -32, 0x7c6a62);
   for (let x = -430; x < -80; x += 58) {
     streetLamp(site, x, -15.8, 0, -1);
     streetLamp(site, x + 29, 15.8, 0, 1);
   }
-  // Two footbridges, one low, one that makes you climb.
-  for (const [x, top] of [[-300, 11], [-120, 7]]) {
+  // Two footbridges, high enough to walk under: the canal bed is the straight way in from the Green.
+  for (const [x, top] of [[-300, 11], [-120, 11]]) {
     const w = 7;
     steps(site, 'concrete', x - w, x + w, -26, -13, 'z', 0, top);
     solidBox(site, 'concrete', x - w, x + w, top - 1.6, top, -13, 13, 0x9b9c9d);
@@ -319,12 +322,12 @@ function canal(/** @type {Site} */ site) {
   // Outfalls under the kerb, breathing.
   for (const x of [-402, -254, -186, -96]) site.vents.push({ x, y: 0.4, z: rand() < 0.5 ? -9 : 9, size: 4.4, tall: 24 });
   // A flat boat nobody has moved since the water left.
-  kit.box('wood', -214, 1.1, 3, 22, 1.8, 6.4, 0x5c4a3c, { turn: 0.12, roll: 0.03 });
-  kit.box('wood', -219, 4.2, 2.6, 8, 4.6, 5, 0x4a5a58, { turn: 0.12, roll: 0.03 });
-  kit.box('paint', -215.2, 4.6, 2.9, 0.2, 1.6, 2.4, 0xffb870, { emit: 1.8, turn: 0.12 });
-  site.lamps.push({ x: -210, y: 4.4, z: 3, nx: 1, color: WARM, reach: 26, power: 0.9 });
-  addSolid({ x0: -225, x1: -203, z0: -0.6, z1: 6.6, y0: 0, y1: 2 });
-  addSolid({ x0: -223, x1: -215, z0: 0, z1: 5.2, y0: 0, y1: 6.6 });
+  kit.box('wood', -214, 1.1, 7, 22, 1.8, 6.4, 0x5c4a3c, { turn: 0.12, roll: 0.03 });
+  kit.box('wood', -219, 4.2, 6.6, 8, 4.6, 5, 0x4a5a58, { turn: 0.12, roll: 0.03 });
+  kit.box('paint', -215.2, 4.6, 6.9, 0.2, 1.6, 2.4, 0xffb870, { emit: 1.8, turn: 0.12 });
+  site.lamps.push({ x: -210, y: 4.4, z: 7, nx: 1, color: WARM, reach: 26, power: 0.9 });
+  addSolid({ x0: -225, x1: -203, z0: 3.4, z1: 10.6, y0: 0, y1: 2 });
+  addSolid({ x0: -223, x1: -215, z0: 4, z1: 9.2, y0: 0, y1: 6.6 });
   for (const x of [-360, -230, -166, -96]) for (const o of [0, 5]) kit.hang([x + o, 44 + o, -30], [x + 14 - o, 47, 30], 7);
 }
 

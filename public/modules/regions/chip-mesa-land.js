@@ -17,6 +17,7 @@ export function buildLand(solids, group) {
   solids.field({
     heightAt: (x, z, y) => { const h = mesaHeight(x - CX, z - CZ); return h <= y ? h : -Infinity; },
     resolve: (pos) => clearOfMesas(pos, 1.2, STEP_UP),
+    above: (x, y, z) => mesaHeight(x - CX, z - CZ) > y,
   });
   const sand = new THREE.Mesh(grid.geometry(THREE, (x, z) => {
     const l = groundLines(x - CX, z - CZ);

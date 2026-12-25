@@ -1,12 +1,12 @@
 // @ts-check
-import { STEP_UP, addSurface } from '../physics.js';
+import { STEP_UP, addSurface, enterBox, isWall } from '../physics.js';
 import { WARD } from './neon-ward-plan.js';
 
 /**
  * Everything solid in the Ward behind one provider with a grid, so a thousand boxes cost what ten do.
  * Local coordinates in, world coordinates at the edge.
  *
- * @typedef {{ x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, rise?: 'x' | 'z', from?: number, to?: number, ghost?: boolean }} Solid
+ * @typedef {{ x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, rise?: 'x' | 'z', from?: number, to?: number, ghost?: boolean, seen?: number }} Solid
  *   rise: a slope along that axis, `from` at the low coordinate, `to` at the high one · ghost: walkable, never pushes
  */
 
@@ -17,6 +17,8 @@ const key = (/** @type {number} */ x, /** @type {number} */ z) => (Math.floor(x 
 const NONE = /** @type {Solid[]} */ ([]);
 /** Bodies reach this far into neighbouring cells. */
 const PAD = 3;
+const SLOPE_LOOKS = 14;
+let looks = 0;
 
 /** @param {Solid} s */
 export function addSolid(s) {
@@ -45,13 +47,14 @@ const near = (/** @type {number} */ x, /** @type {number} */ z) => x * x + z * z
 
 export function initSolids() {
   addSurface({
-    heightAt(wx, wz, y) {
+    heightAt(wx, wz, y, open) {
       const x = wx - WARD.x;
       const z = wz - WARD.z;
       if (!near(x, z)) return -Infinity;
       let best = -Infinity;
       for (const s of grid.get(key(x, z)) ?? NONE) {
         if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
+        if (open && !s.rise && !isWall(s.x1 - s.x0, s.z1 - s.z0, s.y1 - s.y0)) continue;
         const top = topOf(s, x, z);
         if (top <= y && top > best) best = top;
       }
@@ -75,15 +78,45 @@ export function initSolids() {
         else pos.z += f;
       }
     },
-    blocks(wx, wy, wz) {
-      const x = wx - WARD.x;
-      const z = wz - WARD.z;
-      if (!near(x, z)) return false;
-      for (const s of grid.get(key(x, z)) ?? NONE) {
-        if (x < s.x0 - 1.2 || x > s.x1 + 1.2 || z < s.z0 - 1.2 || z > s.z1 + 1.2) continue;
-        if (s.rise ? wy < topOf(s, x, z) + 1 && wy > topOf(s, x, z) - 3 : wy > s.y0 - 1 && wy < s.y1 + 1 && s.y1 - s.y0 > 6) return true;
+    sight(from, to) {
+      const ax = from.x - WARD.x;
+      const az = from.z - WARD.z;
+      if (!near(ax, az)) return 1;
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const dz = to.z - from.z;
+      const steps = Math.ceil(Math.hypot(dx, dz) / (CELL / 4));
+      let best = 1;
+      looks++;
+      for (let i = 0; i <= steps; i++) {
+        const t = steps ? i / steps : 0;
+        if (t > best) break;
+        for (const s of grid.get(key(ax + dx * t, az + dz * t)) ?? NONE) {
+          if (s.seen === looks) continue;
+          s.seen = looks;
+          if (!s.rise && !isWall(s.x1 - s.x0, s.z1 - s.z0, s.y1 - s.y0)) continue;
+          const hit = s.rise ? throughSlope(s, ax, from.y, az, dx, dy, dz)
+            : enterBox(ax, from.y, az, dx, dy, dz, s.x0, s.x1, s.y0, s.y1, s.z0, s.z1);
+          if (hit < best) best = hit;
+        }
       }
-      return false;
+      return best;
     },
   });
+}
+
+/** Where a line that starts above a slope goes under it. @param {Solid} s @param {number} ax @param {number} ay @param {number} az @param {number} dx @param {number} dy @param {number} dz */
+function throughSlope(s, ax, ay, az, dx, dy, dz) {
+  if (Math.abs(/** @type {number} */ (s.to) - /** @type {number} */ (s.from)) < 4) return 1;
+  let over = false;
+  for (let i = 0; i <= SLOPE_LOOKS; i++) {
+    const t = i / SLOPE_LOOKS;
+    const x = ax + dx * t;
+    const z = az + dz * t;
+    if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
+    const under = ay + dy * t < topOf(s, x, z);
+    if (under && over) return (i - 1) / SLOPE_LOOKS;
+    if (!under) over = true;
+  }
+  return 1;
 }

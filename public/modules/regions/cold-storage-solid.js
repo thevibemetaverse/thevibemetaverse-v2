@@ -1,17 +1,19 @@
 // @ts-check
-import { addSurface, STEP_UP } from '../physics.js';
+import { STEP_UP, addSurface, enterBox, isWall } from '../physics.js';
 
 /**
  * One physics provider for a whole region: boxes, posts, walkways and height fields, looked up by cell.
  * Far from the region it costs a single distance test.
  *
- * @typedef {{ x: number, z: number, hx: number, hz: number, minY: number, maxY: number, cos: number, sin: number }} Box
+ * @typedef {{ x: number, z: number, hx: number, hz: number, minY: number, maxY: number, cos: number, sin: number, wall: boolean, seen: number }} Box
  * @typedef {{ ax: number, ay: number, az: number, bx: number, by: number, bz: number, half: number, rail: boolean, group: number, hx?: number, hz?: number, cos?: number, sin?: number }} Walk
- * @typedef {{ heightAt: (x: number, z: number, y: number) => number, resolve?: (pos: import('three').Vector3) => void }} Field
+ * @typedef {{ heightAt: (x: number, z: number, y: number) => number, resolve?: (pos: import('three').Vector3) => void, above?: (x: number, y: number, z: number) => boolean }} Field - above: whether (x, y, z) is under the ground
  */
 
 const CELL = 40;
 const RADIUS_IN = 1.1;
+/** How finely a line of sight is followed over shaped ground. */
+const LOOK_STEP = 2;
 
 /** @param {{ x: number, z: number, r: number }} area */
 export function createSolids(area) {
@@ -23,6 +25,7 @@ export function createSolids(area) {
   const key = (/** @type {number} */ x, /** @type {number} */ z) => Math.floor((x - area.x) / CELL) * 4096 + Math.floor((z - area.z) / CELL);
   const at = (/** @type {number} */ x, /** @type {number} */ z) => cells.get(key(x, z)) ?? empty;
   let groups = 0;
+  let looks = 0;
 
   function spread(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {(c: typeof empty) => void} */ put) {
     const seen = new Set();
@@ -76,7 +79,7 @@ export function createSolids(area) {
   }
 
   const remove = addSurface({
-    heightAt(x, z, y) {
+    heightAt(x, z, y, open) {
       if ((x - area.x) ** 2 + (z - area.z) ** 2 > area.r * area.r) return -Infinity;
       let best = -Infinity;
       for (const f of fields) {
@@ -85,7 +88,7 @@ export function createSolids(area) {
       }
       const c = at(x, z);
       for (const b of c.boxes) {
-        if (b.maxY > y || b.maxY <= best) continue;
+        if (b.maxY > y || b.maxY <= best || (open && !b.wall)) continue;
         const dx = x - b.x;
         const dz = z - b.z;
         if (Math.abs(dx * b.cos - dz * b.sin) <= b.hx && Math.abs(dx * b.sin + dz * b.cos) <= b.hz) best = b.maxY;
@@ -93,6 +96,33 @@ export function createSolids(area) {
       for (const w of c.walks) {
         const o = onWalk(w, x, z);
         if (o.out <= 0 && o.y <= y && o.y > best) best = o.y;
+      }
+      return best;
+    },
+    sight(a, e) {
+      if ((a.x - area.x) ** 2 + (a.z - area.z) ** 2 > (area.r + CELL) ** 2) return 1;
+      const dx = e.x - a.x;
+      const dy = e.y - a.y;
+      const dz = e.z - a.z;
+      const far = Math.hypot(dx, dy, dz);
+      let best = 1;
+      looks++;
+      const steps = Math.ceil(far / LOOK_STEP);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        if (t > best) break;
+        const x = a.x + dx * t;
+        const y = a.y + dy * t;
+        const z = a.z + dz * t;
+        for (const b of at(x, z).boxes) {
+          if (!b.wall || b.seen === looks) continue;
+          b.seen = looks;
+          const ox = a.x - b.x;
+          const oz = a.z - b.z;
+          const hit = enterBox(ox * b.cos - oz * b.sin, a.y, ox * b.sin + oz * b.cos, dx * b.cos - dz * b.sin, dy, dx * b.sin + dz * b.cos, -b.hx, b.hx, b.minY, b.maxY, -b.hz, b.hz);
+          if (hit < best) best = hit;
+        }
+        if (i > 1) for (const f of fields) if (f.above?.(x, y, z)) return Math.min(best, (i - 1) / steps);
       }
       return best;
     },
@@ -140,7 +170,7 @@ export function createSolids(area) {
     box({ x, z, w, d, minY, maxY, yaw = 0 }) {
       const cos = Math.cos(yaw);
       const sin = Math.sin(yaw);
-      const b = { x, z, hx: w / 2, hz: d / 2, minY, maxY, cos, sin };
+      const b = { x, z, hx: w / 2, hz: d / 2, minY, maxY, cos, sin, wall: isWall(w, d, maxY - minY), seen: 0 };
       const rx = Math.abs(cos) * b.hx + Math.abs(sin) * b.hz + 3;
       const rz = Math.abs(sin) * b.hx + Math.abs(cos) * b.hz + 3;
       /** @type {Box[][]} */
@@ -242,6 +272,7 @@ export function heightGrid({ x: cx, z: cz, r, cell, height, skip, inside, limit 
         const s = sample(x, z);
         return s <= y ? s : -Infinity;
       },
+      above: (x, y, z) => covers(x, z) && !inside?.(x, y, z) && sample(x, z) > y,
       resolve(pos) {
         if (!covers(pos.x, pos.z) || inside?.(pos.x, pos.y, pos.z)) return;
         const s = sample(pos.x, pos.z);

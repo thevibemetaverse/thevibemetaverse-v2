@@ -175,7 +175,7 @@ function cloth(/** @type {THREE.Texture} */ map) {
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (0.07 + vWear.z);');
   };
   m.customProgramCacheKey = () => 'npc-cloth';
-  clothMaterial = patchLoad(m);
+  clothMaterial = patchLoad(m, true);
   return clothMaterial;
 }
 
@@ -193,7 +193,7 @@ function hairMaterial(/** @type {THREE.Texture} */ map, /** @type {string} */ co
         diffuseColor = vec4(uDye * clamp(0.45 + dot(strand.rgb, vec3(1.0)) * 9.0, 0.0, 1.7), strand.a);`);
   };
   m.customProgramCacheKey = () => 'npc-hair';
-  hairMaterials.set(color, patchLoad(m));
+  hairMaterials.set(color, patchLoad(m, true));
   return m;
 }
 
