@@ -17,6 +17,9 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Fishing, Juno's run, three toys
 - Friends: invite links, crews, visiting, returning homes rebuilt from the first version, a mirror for clothes
 - Building rule: crew edit everything, strangers only add (24 pieces each), the owner can clear what they added
+- The first lamp in a player's own home brings evening, once
+- Final tour of every region in one sitting, Cold Storage first and again: no page errors, no missing files
+- The video: `docs/media/`
 - Restraint pass 3: a first house in fourteen clicks, thirteen faces, the camera through doors, two players in one talk
 - Restraint pass 2: camera holds in tight places, a neighbor's window leads on from the lamp, traps and buried lots fixed
 - Restraint pass 1: hoverboard, grabbing portals and join lines cut; two-shot conversations; seated pose; Ward faces
