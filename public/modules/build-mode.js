@@ -2,9 +2,10 @@
 /**
  * Building. B opens it on your own ground. Look, click, and it's there.
  *
- *   click place · right click or X take away · the bin: point at things and click them away · R or wheel turn · middle click copy · Shift place freely · Z undo
+ *   click place · right click delete one thing · X delete mode: point at things and click them away · R or wheel turn · middle click copy · Shift place freely · Z undo
  *
  * With fingers: tap a spot and the piece goes there, tap the piece to set it down, slide it to move it. Anywhere else, a drag looks round.
+ * In delete mode a tap deletes; if that would bring other things down, the first tap shows them and a second one means it.
  */
 import * as THREE from 'three';
 import { state } from './state.js';
@@ -17,10 +18,12 @@ import { mayBuild } from './land.js';
 import { carrying } from './carry.js';
 import { whisper } from './say.js';
 import { ghostMaterial } from './build-material.js';
-import { pieceGeometry } from './build-mesh.js';
+import { burst } from './fx.js';
+import { mark, pointed, unmark } from './build-bin.js';
+import { sharedGeometry } from './build-mesh.js';
 import { findPlace } from './build-snap.js';
 import { purse } from './tokens.js';
-import { addPieces, addWire, allowed, paintPiece, removePieces, roleAt, siteHere, yours } from './build-store.js';
+import { addPieces, addWire, allowed, cutWire, mayWire, paintPiece, removePieces, roleAt, siteHere, yours } from './build-store.js';
 import { closeStrip, openStrip, refreshStrip, tooDear } from './build-ui.js';
 import { BY_KEY, PIECES, YAWS, quantize, rotate, tiltOf, yawOf } from '../shared/pieces.js';
 import { priceOf } from '../shared/tokens.js';
@@ -62,8 +65,6 @@ let house = null;
 let ghost = null;
 /** @type {ReturnType<typeof ghostMaterial>} */
 let glass;
-/** @type {Map<string, THREE.BufferGeometry>} */
-const shapes = new Map();
 const goal = new THREE.Vector3();
 const turnGoal = new THREE.Quaternion();
 const tone = new THREE.Color();
@@ -75,7 +76,7 @@ let sinceAim = 1;
 let restoreDistance = 0;
 /** @type {{ piece: Piece, strength: number, ok: boolean } | null} */
 let plan = null;
-/** @type {Array<{ add?: Array<[number, Piece]>, del?: Array<[number, Piece]>, wires?: number[][], paint?: [number, number] }>} */
+/** What each step did; `wires` were cut by it. @type {Array<{ add?: Array<[number, Piece]>, del?: Array<[number, Piece]>, wires?: number[][], paint?: [number, number] }>} */
 const undo = [];
 let undoLot = -1;
 
@@ -126,6 +127,8 @@ function start() {
   house = here;
   if (house.lot !== undoLot) undo.length = 0;
   undoLot = house.lot;
+  byFinger = state.isTouchDevice;
+  onWorld = true;
   state.buildMode = true;
   restoreDistance = state.orbitDistance;
   overlook(house);
@@ -194,9 +197,7 @@ export function take({ t, m, tint }) {
   if (tint !== undefined) hand.tint = tint;
   hand.brush = false;
   setAway(false);
-  const key = `${t}:${hand.m}`;
-  let g = shapes.get(key);
-  if (!g) shapes.set(key, (g = pieceGeometry(t, hand.m)));
+  const g = sharedGeometry(t, hand.m);
   if (ghost) ghost.geometry = g;
   if (hint) hint.geometry = g;
   plan = null;
@@ -376,19 +377,37 @@ export function place() {
   refreshStrip();
 }
 
-/** Take away what you're looking at. */
+/** Delete what you're pointing at. */
 export function takeAway() {
   if (!house) return;
-  const seen = look();
-  if (!seen || seen.slot < 0) return;
-  const p = house.pieces[seen.slot];
-  if (!p) return;
-  if (!yours(house, [seen.slot])) return refuse();
-  const who = roleAt(house) === 'guest' ? undefined : house.guests.get(seen.slot);
-  takeSlots(house, [seen.slot], seen.at);
-  unmark();
-  if (who) tidied = { lot: house.lot, ...who, at: performance.now() };
+  const h = house;
+  const seen = pointed(h, pointer, { cables: hand.away, finger: byFinger });
+  if (!seen) return;
+  if (seen.wire >= 0) {
+    const w = h.wires[seen.wire];
+    if (!w) return;
+    if (!mayTake(h, seen)) return refuse();
+    playSfx('remove', { position: seen.at, volume: 0.4, pitch: 1.4 });
+    remember({ wires: [w] });
+    h.unwire(seen.wire);
+    cutWire(h, seen.wire);
+    forget();
+    return;
+  }
+  if (!mayTake(h, seen)) return refuse();
+  const who = roleAt(h) === 'guest' ? undefined : h.guests.get(seen.slot);
+  burst({ position: seen.at, count: 12, color: [0xff5a48, 0xb9ad9a], speed: 8, size: 0.4, life: 0.5, spread: 1.2, gravity: 8 });
+  takeSlots(h, [seen.slot], seen.at);
+  forget();
+  if (who) tidied = { lot: h.lot, ...who, at: performance.now() };
+  // Nothing left to delete: back to building.
+  if (!h.structure.count) setAway(false);
 }
+const mayTake = (/** @type {House} */ h, /** @type {import('./build-bin.js').Seen} */ seen) => {
+  if (seen.wire < 0) return yours(h, [seen.slot]);
+  const w = h.wires[seen.wire];
+  return !!w && mayWire(h, w[0]) && mayWire(h, w[1]);
+};
 
 /** @param {House} h @param {number[]} slots @param {THREE.Vector3} [at] */
 function takeSlots(h, slots, at) {
@@ -401,76 +420,71 @@ function takeSlots(h, slots, at) {
   refreshStrip();
 }
 
-// ── The bin: see what goes before it goes ─────────────────────
+// ── Delete mode: see what goes before it goes ─────────────────
 
-/** More than this and the rest come down unmarked. */
-const MOST_MARKED = 40;
-/** What a click would take, and after it whatever that brings down. @type {number[]} */
-let doomed = [];
+/** What a click would delete. `falls` is how many more come down with it. @type {{ name: string, falls: number, blocked: boolean } | null} */
+let doomed = null;
 let doomedKey = '';
-/** @type {THREE.Mesh[]} */
-const marks = [];
-/** @type {ReturnType<typeof ghostMaterial> | null} */
-let ember = null;
+/** The last thing to point was a finger, which can't hover. */
+let byFinger = false;
+/** The mouse is on the world and not on a button. */
+let onWorld = true;
 
-/** Pick up the bin, or put it down. */
+/** Into delete mode, or out of it. */
 export function setAway(/** @type {boolean} */ on_) {
-  if (hand.away === on_) return;
+  if (hand.away === on_ || (on_ && !house?.structure.count)) return;
   hand.away = on_;
-  if (on_) hand.brush = false;
-  unmark();
+  if (on_ && hand.brush) {
+    hand.brush = false;
+    hand.tint = 0;
+  }
+  document.body.classList.toggle('is-deleting', on_);
+  playSfx('click', { volume: 0.3, pitch: on_ ? 0.75 : 1.1 });
+  forget();
   plan = null;
   sinceAim = 1;
   refreshStrip();
 }
-function unmark() {
-  doomed = [];
+function forget() {
+  doomed = null;
   doomedKey = '';
-  for (const m of marks) m.visible = false;
-}
-
-function mark() {
-  if (!house) return;
-  const h = house;
-  const seen = look();
-  const slot = seen && h.pieces[seen.slot] ? seen.slot : -1;
-  const key = `${slot}:${h.structure.count}`;
-  if (key === doomedKey) return;
   unmark();
-  doomedKey = key;
-  if (slot < 0) return void refreshStrip();
-  const mine = yours(h, [slot]);
-  doomed = mine ? [slot, ...h.structure.falls([slot])] : [];
-  if (!ember) {
-    ember = ghostMaterial();
-    ember.depthWrite = false;
-    // Drawn on the thing itself, so a touch in front of it.
-    ember.polygonOffset = true;
-    ember.polygonOffsetFactor = -2;
-    ember.polygonOffsetUnits = -2;
-    ember.uniforms.uTone.value.set(1.5, 0.36, 0.2);
-  }
-  doomed.slice(0, MOST_MARKED).forEach((i, n) => {
-    const p = /** @type {Piece} */ (h.pieces[i]);
-    const id = `${p.t}:${p.m}`;
-    let g = shapes.get(id);
-    if (!g) shapes.set(id, (g = pieceGeometry(p.t, p.m)));
-    let m = marks[n];
-    if (!m) {
-      m = marks[n] = new THREE.Mesh(g, /** @type {ReturnType<typeof ghostMaterial>} */ (ember));
-      m.frustumCulled = false;
-      m.renderOrder = 6;
-      state.scene?.add(m);
-    }
-    m.geometry = g;
-    h.toWorld(p.x, p.y, p.z, m.position);
-    m.rotation.set((tiltOf(p.turn) / 8) * Math.PI * 2, (yawOf(p.turn) / YAWS) * Math.PI * 2 + h.at.yaw, 0, 'YXZ');
-    m.visible = true;
-  });
   refreshStrip();
 }
-/** How many things a click would take. */
-export const marked = () => doomed.length;
+
+/** Turn what's pointed at red, and what it holds up amber. */
+function markPointed() {
+  if (!house) return;
+  const h = house;
+  const seen = onWorld || byFinger ? pointed(h, pointer, { cables: true, finger: byFinger }) : null;
+  const key = seen ? `${seen.wire}:${seen.slot}:${h.structure.count}` : '';
+  if (key === doomedKey) return;
+  forget();
+  doomedKey = key;
+  if (!seen) return;
+  const blocked = !mayTake(h, seen);
+  const falls = blocked || seen.wire >= 0 ? [] : h.structure.falls([seen.slot]);
+  const p = h.pieces[seen.slot];
+  doomed = { name: seen.wire >= 0 || !p ? 'cable' : PIECES[p.t].name.toLowerCase(), falls: falls.length, blocked };
+  if (!blocked) mark(h, seen, falls);
+  refreshStrip();
+}
+/** A tap in delete mode. Alone, a thing goes at once; if others would fall, only the second tap takes it. */
+function tapAway() {
+  const was = doomedKey;
+  markPointed();
+  if (!doomed) return;
+  if (doomed.blocked) return refuse();
+  if (doomed.falls && doomedKey !== was) {
+    playSfx('click', { volume: 0.4, pitch: 0.75 });
+    if ('vibrate' in navigator) navigator.vibrate(10);
+    return;
+  }
+  takeAway();
+  if ('vibrate' in navigator) navigator.vibrate(18);
+}
+/** What a click would delete, for the strip to say. */
+export const marked = () => doomed;
 
 /** Whose addition you last took away. @type {{ lot: number, pid: string, name: string, at: number } | null} */
 let tidied = null;
@@ -513,8 +527,8 @@ export function undoLast() {
       addPieces(h, ready.map(([, p]) => ({ ...p })), ready.map(([i]) => i));
       left = left.filter((x) => !ready.includes(x));
     }
-    for (const [a, b, slack] of step.wires ?? []) addWire(h, a, b, slack);
   }
+  for (const [a, b, slack] of step.wires ?? []) if (h.pieces[a] && h.pieces[b]) addWire(h, a, b, slack);
   sinceAim = 1;
   refreshStrip();
 }
@@ -537,6 +551,8 @@ function bindPointer(/** @type {HTMLElement} */ canvas) {
   };
   const point = (/** @type {PointerEvent} */ e) => {
     unpointed = false;
+    byFinger = e.pointerType === 'touch';
+    onWorld = e.target === canvas;
     pointer.set(...spot(e.clientX, e.clientY));
   };
   /** Under your finger, the piece itself? @param {PointerEvent} e @param {number} [reach] */
@@ -585,26 +601,20 @@ function bindPointer(/** @type {HTMLElement} */ canvas) {
     if (touch) {
       // A finger points first. On the piece itself, it sets it down.
       if (onPiece(e)) return place();
-      const marked = doomed[0] ?? -1;
       point(e);
-      // The first tap marks what would go; a second on the same thing takes it.
-      if (hand.away) {
-        mark();
-        if (marked >= 0 && doomed[0] === marked) takeAway();
-        return;
-      }
+      if (hand.away) return tapAway();
       sinceAim = 1;
       return;
     }
     point(e);
     sinceAim = 1;
-    if (e.button === 0) place(); // or takes away, with the bin in hand
+    if (e.button === 0) place(); // or deletes, in delete mode
     else if (e.button === 2) takeAway();
     else if (e.button === 1) copy();
   });
   // Ahead of the camera's own wheel handler: here the wheel turns the piece, and zooms with Ctrl or Alt held.
   canvas.addEventListener('wheel', (e) => {
-    if (!state.buildMode || e.ctrlKey) return;
+    if (!state.buildMode || e.ctrlKey || hand.away) return; // nothing in hand to turn: it zooms
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.altKey) zoomBy(Math.exp(e.deltaY * 0.0011));
@@ -619,11 +629,12 @@ let wheel = 0;
 export function initBuildMode() {
   onKey('KeyB', toggleBuild);
   const when = (/** @type {string} */ code, /** @type {() => void} */ fn) => onKey(code, () => { if (state.buildMode) fn(); });
-  when('KeyR', () => turnHand(1));
-  when('KeyV', tipHand);
-  when('KeyX', takeAway);
+  when('KeyR', () => { if (!hand.away) turnHand(1); });
+  when('KeyV', () => { if (!hand.away) tipHand(); });
+  when('KeyX', () => setAway(!hand.away));
+  when('Delete', () => setAway(!hand.away));
   when('KeyZ', undoLast);
-  when('Escape', stop);
+  when('Escape', () => (hand.away ? setAway(false) : stop()));
   when('Equal', () => zoomBy(0.85));
   when('Minus', () => zoomBy(1.18));
   window.addEventListener('keydown', (e) => { if (state.buildMode && e.key === 'Shift' && !isTyping()) setFree(true); });
@@ -635,6 +646,7 @@ export function initBuildMode() {
     if (house?.lot !== lot) return;
     house = h;
     plan = null;
+    forget();
     if (state.buildMode) openStrip(h);
   });
   on('build:refused', ({ why }) => {
@@ -668,7 +680,9 @@ export function updateBuildMode(delta) {
       ghost.visible = false;
       plan = null;
       if (hint) hint.visible = false;
-      if (hand.away) mark();
+      // A finger can't hover: what it marked stays marked until the house changes.
+      if (hand.away && !byFinger) markPointed();
+      else if (doomedKey && !doomedKey.endsWith(`:${house.structure.count}`)) forget();
     } else aim();
   }
   if (facing !== null) {

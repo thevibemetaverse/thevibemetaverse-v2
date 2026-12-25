@@ -42,8 +42,8 @@ export function cablePart(a, b, slack, floor) {
   return { part: tubePart(path), path };
 }
 
-/** @param {number[][]} path */
-export function tubePart(path) {
+/** @param {number[][]} path @param {number} [radius] */
+export function tubePart(path, radius = RADIUS) {
   const n = path.length * SIDES;
   const pos = new Float32Array(n * 3);
   const nrm = new Float32Array(n * 3);
@@ -66,7 +66,7 @@ export function tubePart(path) {
       const c = Math.cos((k / SIDES) * Math.PI * 2);
       const s = Math.sin((k / SIDES) * Math.PI * 2);
       nrm[o] = sx * c + ux * s; nrm[o + 1] = sy * c + uy * s; nrm[o + 2] = sz * c + uz * s;
-      pos[o] = p[0] + nrm[o] * RADIUS; pos[o + 1] = p[1] + nrm[o + 1] * RADIUS; pos[o + 2] = p[2] + nrm[o + 2] * RADIUS;
+      pos[o] = p[0] + nrm[o] * radius; pos[o + 1] = p[1] + nrm[o + 1] * radius; pos[o + 2] = p[2] + nrm[o + 2] * radius;
       o += 3;
       if (i === path.length - 1) continue;
       const [a, b] = [i * SIDES + k, i * SIDES + ((k + 1) % SIDES)];

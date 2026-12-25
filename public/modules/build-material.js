@@ -220,6 +220,33 @@ export function disposeHouse(house) {
   if (house.uLight.value !== sky) house.uLight.value.dispose();
 }
 
+/** Laid over things about to be deleted. The surface underneath barely shows, so it reads as red on brick as well as on plaster. @param {number} tone @param {number} alpha */
+export function dangerMaterial(tone, alpha) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTone: { value: new THREE.Color(tone) }, uTime: time, uAlpha: { value: alpha } },
+    // Drawn on the thing itself, so a touch in front of it.
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: /* glsl */ `
+      varying vec3 vN; varying vec3 vV;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vN = normalMatrix * normal; vV = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uTone; uniform float uAlpha, uTime;
+      varying vec3 vN; varying vec3 vV;
+      void main() {
+        float facing = abs(dot(normalize(vN), normalize(vV)));
+        float rim = pow(1.0 - facing, 2.0);
+        float beat = 0.5 + 0.5 * sin(uTime * 5.0);
+        gl_FragColor = vec4(uTone * (0.55 + 0.45 * facing + rim * 0.9 + beat * 0.15), min(1.0, uAlpha + rim * 0.25 + beat * 0.06));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 /** Glass of the piece you are about to place. */
 export function ghostMaterial() {
   const uniforms = { uTone: { value: new THREE.Color(0.75, 0.9, 1) }, uTime: time, uAlpha: { value: 1 } };
