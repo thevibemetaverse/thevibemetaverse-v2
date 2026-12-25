@@ -45,12 +45,10 @@ let figures;
 const show = /** @type {number[]} */ (uniforms.uShow.value);
 let sounded = new Set();
 let phase = '';
-/** How far the world has let go, and how far it has come back: 0..1. */
 let away = 0;
 const patch = loadUniforms().uPatch.value;
 const patchBefore = patch.clone();
 
-/** Somebody ten units tall with their arms out. */
 function body() {
   const parts = [
     new THREE.SphereGeometry(0.62, 12, 9).scale(0.92, 1.2, 1).translate(0, 9.25, 0),
@@ -92,7 +90,6 @@ export function init() {
         vP = position;
         vec3 p = position;
         p.y += sin(uTime * 1.3 + aSlot * 2.1) * 0.05 * smoothstep(4.0, 8.0, p.y);
-        // Facing out, like the prints.
         vec2 f = vec2(cos(a), sin(a));
         mat3 turn = mat3(f.y, 0.0, -f.x, 0.0, 1.0, 0.0, f.x, 0.0, f.y);
         vec3 w = vec3(${RING.x.toFixed(1)}, 0.25, ${RING.z.toFixed(1)}) + vec3(f.x, 0.0, f.y) * ${RING.r.toFixed(1)} + turn * p;
@@ -105,7 +102,6 @@ export function init() {
       varying vec3 vP;
       float line(float v) { float d = abs(fract(v) - 0.5); float w = fwidth(v) * 0.8; return smoothstep(0.5 - w - 0.06, 0.5 - 0.02, d) * (1.0 - smoothstep(0.35, 0.9, w)); }
       void main() {
-        // Drawn from the fingertips in.
         float drawn = smoothstep(0.0, 0.18, vShow * 1.3 - (1.0 - abs(vP.x) / 5.0) * 0.75 - (1.0 - vP.y / 10.0) * 0.3);
         if (drawn <= 0.0) discard;
         float arm = step(1.25, abs(vP.x));
@@ -119,7 +115,7 @@ export function init() {
       }`,
   }));
   figures.name = 'ring';
-  figures.frustumCulled = false; // ten instances around one spot
+  figures.frustumCulled = false; // no useful bounds
   figures.visible = false;
   state.scene?.add(figures);
   return figures;
@@ -143,7 +139,6 @@ export function update(/** @type {number} */ delta) {
   const live = ring && close ? ring : null;
   const t = serverNow();
 
-  // Who's there: next to anyone who asks; then, if there are two, everyone.
   const closing = live?.closeAt ? THREE.MathUtils.clamp((t - live.closeAt) / RING_MS.close, 0, 1) : 0;
   const leaving = Boolean(!live || live.back);
   let any = false;
@@ -166,7 +161,6 @@ export function update(/** @type {number} */ delta) {
   uniforms.uTime.value = (t / 1000) % 1000;
   uniforms.uBright.value = 0.95 - 0.6 * Math.max(env.night, env.unloaded);
 
-  // And then it doesn't need the rest of the world.
   const falling = Boolean(live?.fall && !live.back);
   const now = falling ? 'fall' : away ? 'back' : '';
   if (now !== phase) {
@@ -178,7 +172,6 @@ export function update(/** @type {number} */ delta) {
   away = THREE.MathUtils.clamp(away + (falling ? delta / 5.5 : -delta / (close ? 7 : 1.2)), 0, 1);
   if (away > 0) {
     if (!before) patchBefore.copy(patch);
-    // The front stays legible close by, then outruns you.
     setPatch(RING.x, RING.z, ISLAND);
     setUnload(RING.x, RING.z, ISLAND - 4 + away ** 2.6 * WORLD);
     env.unloaded = Math.max(env.unloaded, ease(Math.min(1, away * 1.35)));

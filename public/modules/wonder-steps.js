@@ -28,7 +28,6 @@ const prints = [];
 let mesh;
 let heard = -1;
 
-/** Up the bank, along the stones, and in. */
 function route() {
   const bend = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => (/** @type {number} */ k) => [0, 1].map((i) => a[i] * (1 - k) ** 2 + 2 * b[i] * k * (1 - k) + c[i] * k * k);
   const path = bend([-113, 94], [-66, 58], [-22, 54]);
@@ -56,7 +55,6 @@ export function init() {
     at.push([x, z, Math.atan2(dx, dz) + side * -0.1, side]);
     prints.push({ x, z });
   }
-  // Then both feet together.
   const [, , ry] = at[at.length - 1];
   for (const side of at.length % 2 ? [1, -1] : [-1, 1]) {
     const x = RING.x + Math.cos(ry) * side * -0.55;
@@ -83,7 +81,6 @@ export function init() {
       void main() {
         float age = uNow - aStep.x;
         vWet = step(0.0, age) * (1.0 - smoothstep(${(WALK.dryMs / 1000 * 0.45).toFixed(1)}, ${(WALK.dryMs / 1000).toFixed(1)}, age));
-        // Inside edge of the foot is always -x.
         vP = vec2(position.x * -aFoot.w, position.z);
         float c = cos(aFoot.z), s = sin(aFoot.z);
         vec3 at = position * 0.8;
@@ -98,11 +95,9 @@ export function init() {
       varying vec3 vWorld;
       float blob(vec2 c, vec2 r) { return length((vP - c) / r) - 1.0; }
       void main() {
-        // Heel, outside edge and ball run together; five toes don't.
         float d = -log(exp(-6.0 * blob(vec2(0.03, -0.82), vec2(0.3, 0.38))) + exp(-6.0 * blob(vec2(0.15, -0.12), vec2(0.2, 0.7))) + exp(-6.0 * blob(vec2(0.0, 0.42), vec2(0.43, 0.36)))) / 6.0;
         d = min(d, blob(vec2(-0.27, 0.98), vec2(0.13, 0.18)));
         for (int i = 0; i < 4; i++) { float n = float(i); d = min(d, blob(vec2(-0.05 + n * 0.14, 1.03 - n * (0.03 + n * 0.03)), vec2(0.075 - n * 0.006, 0.105))); }
-        // Dries from the edges in.
         float dry = 1.0 - vWet;
         float a = smoothstep(0.1, -0.12, d + dry * 0.9);
         if (a < 0.01) discard;
@@ -115,7 +110,7 @@ export function init() {
       }`,
   }));
   mesh.name = 'wet';
-  mesh.frustumCulled = false; // spread along the path
+  mesh.frustumCulled = false; // no useful bounds
   mesh.visible = false;
   state.scene?.add(mesh);
   return mesh;
@@ -133,7 +128,6 @@ export function update() {
   uniforms.uNow.value = t;
   const n = Math.min(prints.length - 1, Math.floor((t * 1000) / WALK.stepMs));
   if (n === heard) return;
-  // Not the ones that came before you did.
   if (heard >= 0 && t * 1000 < prints.length * WALK.stepMs) playSfx('barefoot', { position: { x: prints[n].x, y: 0, z: prints[n].z } });
   heard = n;
 }

@@ -58,6 +58,8 @@ export function initWonder() {
 
 async function fetchParts() {
   for (const get of PARTS) {
+    // One at a time, when there's a moment.
+    await new Promise((go) => { if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 120); });
     try {
       const part = await get();
       const made = part.init();

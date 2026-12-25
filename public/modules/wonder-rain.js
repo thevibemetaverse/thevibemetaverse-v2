@@ -31,7 +31,6 @@ let holding = false;
 /** @type {THREE.Mesh} */
 let drops;
 const uniforms = {
-  /** 0 falling, 1 not. */
   uHeld: { value: 0 },
   uFallen: { value: 0 },
   uPixel: { value: new THREE.Vector2() },
@@ -58,10 +57,8 @@ export function init() {
         vec3 p = aSeed.xyz * BOX - vec3(0.0, uFallen * (0.85 + aSeed.w * 0.3), 0.0);
         p = cameraPosition + mod(p - cameraPosition, BOX) - BOX * 0.5;
         float away = distance(cameraPosition, p);
-        // Mostly small; a few are worth walking up to.
         float r = 0.05 + 0.075 * aSeed.w * aSeed.w * aSeed.w + away * 0.0008;
         vec4 mv = viewMatrix * vec4(p, 1.0);
-        // Falling, they blur upward.
         mv.xyz += vec3(position.x * r, 0.0, 0.0) + mat3(viewMatrix) * vec3(0.0, position.y * r * (1.12 + (1.0 - uHeld) * 14.0), 0.0);
         vAt = position.xy;
         vFade = uHeld * smoothstep(1.0, 2.2, away) * (1.0 - smoothstep(26.0, 38.0, away)) * step(0.1, p.y);
@@ -77,7 +74,6 @@ export function init() {
       void main() {
         float d = length(vAt);
         if (d > 1.0) discard;
-        // Everything behind it, small and upside down.
         vec2 uv = gl_FragCoord.xy * uPixel - vAt * (0.05 + 0.13 * d * d) * vec2(0.7, 1.2);
         vec3 c = uMirrorOn > 0.5 ? min(textureLod(uMirror, clamp(uv, 0.01, 0.99), 0.0).rgb, vec3(4.0)) : mix(uHigh, uLow, 0.5 - vAt.y * 0.5);
         c = mix(c, uLow, 0.12) * (1.25 - 0.4 * smoothstep(0.6, 1.0, d) * (0.5 + 0.5 * vAt.y));
@@ -89,7 +85,7 @@ export function init() {
       }`,
   }));
   drops.name = 'drops';
-  drops.frustumCulled = false; // it lives around the camera
+  drops.frustumCulled = false; // no useful bounds
   drops.renderOrder = 6;
   drops.visible = false;
   state.scene?.add(drops);
@@ -106,7 +102,6 @@ export function update(/** @type {number} */ delta) {
     holding = Boolean(goal);
     playSfx(holding ? 'hush' : 'unhush');
   }
-  // It takes a moment to stop, and drops like anything let go of.
   rainfall.rate = holding ? Math.max(0, rainfall.rate - delta / 1.8) : Math.min(1, rainfall.rate + delta * (0.25 + rainfall.rate * 6));
   rainfall.lag = (rainfall.lag + delta * (1 - rainfall.rate)) % 1000;
   uniforms.uHeld.value = (1 - rainfall.rate) ** 2 * Math.min(1, weather.rain * 1.6);

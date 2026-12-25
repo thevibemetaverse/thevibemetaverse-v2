@@ -35,16 +35,15 @@ export function aboutPole([x, y, z], a) {
 }
 
 const DAY_MS = 86_400_000;
-/** Seconds past the nearest 9:40, morning or evening. @param {number} ms */
+/** Seconds either side of a fixed time of day. @param {number} ms */
 export function lateBy(ms) {
   const half = DAY_MS / 2;
   const t = (((ms - (9 * 60 + 40) * 60_000) % half) + half) % half;
   return (t > half / 2 ? t - half : t) / 1000;
 }
 
-/** From the water to the middle of the stones, in strides. */
 export const WALK = Object.freeze({ every: 3, start: 0.68 * DAY_LENGTH_MS + 90_000, stepMs: 1_900, stride: 4.3, dryMs: 75_000 });
-/** Seconds into tonight's walk, or -1 on most nights. @param {number} ms */
+/** @param {number} ms @returns {number} seconds, or -1 */
 export function walkAt(ms) {
   const day = Math.floor(ms / DAY_LENGTH_MS);
   let h = Math.imul(day, 374761393) ^ 0x2f6e2b1;

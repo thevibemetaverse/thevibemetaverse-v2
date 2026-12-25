@@ -12,9 +12,7 @@ import { seen } from './wonder.js';
 
 export const name = 'birds';
 const MAX = 20;
-/** Seconds between one and the next. */
 const EVERY = 14;
-/** Where they like to sit, arms out: across, up. */
 const SPOTS = [[4.15, 8.36], [-4.05, 8.36], [2.95, 8.42], [0.05, 10.12], [-2.9, 8.42]];
 const ARRIVE = 3.4;
 const LEAVE = 4.5;
@@ -38,7 +36,6 @@ let mesh;
 /** @type {THREE.InstancedBufferAttribute} */
 let flap;
 
-/** Nose along +z, feet at the origin, about as long as a hand. */
 function birdGeometry() {
   const paint = (/** @type {THREE.BufferGeometry} */ g, /** @type {(p: THREE.Vector3) => string} */ pick, wing = 0) => {
     const c = new THREE.Color();
@@ -74,17 +71,15 @@ function birdGeometry() {
 
 export function init() {
   const g = birdGeometry();
-  // How open the wings are, and where they are in the beat.
   g.setAttribute('aFlap', flap = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 2));
   flap.setUsage(THREE.DynamicDrawUsage);
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = (/** @type {{ vertexShader: string }} */ shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aWing;\nattribute vec2 aFlap;')
       .replace('#include <begin_vertex>', /* glsl */ `
         vec3 transformed = position;
         if (aWing != 0.0) {
-          // Folded along the back, or spread and beating.
           float x = abs(position.x);
           float a = sin(aFlap.y) * 1.05 + 0.2;
           vec3 spread = vec3(aWing * (0.16 + x * cos(a)), 0.58 + x * sin(a), position.z + 0.08);
@@ -94,7 +89,7 @@ export function init() {
   };
   mesh = new THREE.InstancedMesh(g, material, MAX);
   mesh.name = 'birds';
-  mesh.frustumCulled = false; // a handful, wherever people are
+  mesh.frustumCulled = false; // no useful bounds
   mesh.castShadow = true;
   mesh.count = 0;
   mesh.visible = false;
@@ -121,7 +116,6 @@ function spotOf(/** @type {Bird} */ b, /** @type {THREE.Vector3} */ out) {
   return out.copy(b.at);
 }
 
-/** Along the way in, 0 far off to 1 sitting. */
 function wayIn(/** @type {Bird} */ b, /** @type {number} */ k, /** @type {THREE.Vector3} */ out) {
   const e = 1 - (1 - k) ** 2;
   spotOf(b, out);
@@ -165,7 +159,6 @@ export function update() {
     if (!b.gone && (seen.perch[b.who] !== b.since || !dry)) {
       b.gone = t;
       if (b.landed) playSfx('wings', { position: b.at });
-      // Never got here: it has other plans.
       else wayIn(b, THREE.MathUtils.clamp((t - b.since) / 1000 - b.spot * EVERY, 0, ARRIVE) / ARRIVE, b.at);
     }
     const age = (t - b.since) / 1000 - b.spot * EVERY;
@@ -174,7 +167,6 @@ export function update() {
     if (b.gone) {
       const s = (t - b.gone) / 1000;
       if (s > LEAVE) return false;
-      // One startles, then the rest.
       const w = Math.max(0, s - b.spot * 0.07);
       wayOut(b, w, here);
       wayOut(b, w + 0.08, ahead);
@@ -190,7 +182,6 @@ export function update() {
       }
       spotOf(b, here);
       open = Math.max(0, 1 - (age - ARRIVE) * 4);
-      // Looks one way, then another, all at once, the way they do. Now and then a hop.
       const slot = Math.floor(age * 0.9 + (b.seed % 10) / 10);
       const look = seededRandom(b.seed + slot * 131);
       const g = groupOf(b.who);

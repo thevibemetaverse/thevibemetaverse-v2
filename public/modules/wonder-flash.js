@@ -15,7 +15,6 @@ import { seededRandom } from './utils.js';
 
 export const name = 'flash';
 
-/** Radius of the first street, how far to the next, and how many. */
 const FIRST = 338;
 const STEP = 128;
 const RINGS = 9;
@@ -39,7 +38,6 @@ const COMMON = /* glsl */ `
 const LIGHT = /* glsl */ `
   varying vec3 vWorld;
   float pick(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-  /** Cold light from low in the north, and air that catches it. */
   vec3 lit(vec3 albedo, vec3 n) {
     float side = max(dot(n, normalize(vec3(0.25, 0.62, -0.74))), 0.0);
     return albedo * (vec3(0.62, 0.74, 1.0) * (side * 0.62 + 0.075 + 0.05 * n.y)) * uFlash;
@@ -70,7 +68,6 @@ let wheel;
 const shader = (/** @type {string} */ id, /** @type {string} */ vertexShader, /** @type {string} */ fragmentShader, more = {}) => new THREE.ShaderMaterial({ name: id, uniforms, vertexShader, fragmentShader, ...more });
 const TAIL = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
 
-/** Walls one unit each way; the roof is kept apart (aRoof) so each can be as steep as it likes. */
 function houseGeometry() {
   const p = [];
   const n = [];
@@ -83,7 +80,6 @@ function houseGeometry() {
     const b = [x * 0.5 + z * 0.5, z * 0.5 - x * 0.5];
     quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 1, b[1]], [a[0], 1, a[1]]], [x, 0, z], [0, 0, 0, 0]);
   }
-  // Slopes face front and back, eaves a little proud of the wall; gables close the sides.
   for (const s of [1, -1]) {
     quad([[-0.5 * s, 1, 0.54 * s], [0.5 * s, 1, 0.54 * s], [0.5 * s, 1, 0], [-0.5 * s, 1, 0]], [0, 0.7, 0.7 * s], [0, 0, 1, 1]);
     p.push(0.5 * s, 1, 0.5, 0.5 * s, 1, -0.5, 0.5 * s, 1, 0);
@@ -99,7 +95,9 @@ function houseGeometry() {
 
 function houses() {
   const rand = seededRandom(1140);
+  /** @type {number[]} */
   const place = [];
+  /** @type {number[]} */
   const size = [];
   const add = (/** @type {number} */ r, /** @type {number} */ a, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ top, /** @type {number} */ d, out = 1, hip = 0) => {
     place.push(Math.cos(a) * r, Math.sin(a) * r, Math.atan2(Math.cos(a) * out, Math.sin(a) * out), rand() * 0.999 + hip);
@@ -112,7 +110,6 @@ function houses() {
       const n = Math.floor((r * Math.PI * 2) / wide);
       for (let i = 0; i < n; i++) {
         const a = ((i + 0.5) / n) * Math.PI * 2;
-        // Avenues run straight out, and here and there a house is missing its neighbor.
         if (Math.abs(((a / (Math.PI * 2)) * 14) % 1 - 0.5) > 0.5 - (17 * 14) / (r * Math.PI * 2) || rand() < 0.05) continue;
         const floors = 2 + Math.floor(rand() * 2.4 + (rand() < 0.16 ? 1.4 : 0));
         add(r, a, wide * (0.94 + rand() * 0.05), floors * 17 + 4 + rand() * 5, 13 + rand() * 17, 36 + rand() * 8, out);
@@ -120,7 +117,6 @@ function houses() {
       }
     }
   }
-  // Steeples, water towers, one chimney that never stopped.
   for (const [r, a, w, h, top] of [[610, 0.62, 25, 118, 105], [690, 1.42, 22, 120, 84], [560, 2.02, 30, 104, 128], [830, 2.75, 26, 150, 90], [650, 3.7, 20, 108, 92], [900, 0.2, 28, 160, 120], [760, 5.75, 24, 140, 96], [1000, 1.8, 30, 170, 130], [720, 2.36, 13, 214, 1], [742, 2.4, 11, 188, 1], [940, 3.2, 30, 150, 140]]) add(r, a, w, h, top, w, 1, 1);
   const g = houseGeometry();
   g.setAttribute('aPlace', new THREE.InstancedBufferAttribute(new Float32Array(place), 4));
@@ -142,7 +138,6 @@ function houses() {
       vN = vec3(normal.x * c + normal.z * s, normal.y, normal.z * c - normal.x * s);
       vec3 w = vec3(aPlace.x + p.x * c + p.z * s, p.y + riseAt(aPlace.xy) - (position.y < 0.5 ? 40.0 : 0.0), aPlace.y + p.z * c - p.x * s);
       vWorld = w;
-      // Along the wall, up it, and how high the eaves are.
       vAt = vec3(abs(normal.x) > 0.5 ? p.z : p.x, w.y - riseAt(aPlace.xy), aSize.y);
       vKind = vec3(fract(aPlace.w), abs(normal.x) > 0.5 ? aSize.w : aSize.x, normal.y > 0.1 ? 1.0 : 0.0);
       gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
@@ -162,7 +157,6 @@ function houses() {
         float soft = fwidth(g.x) + 0.02;
         float pane = 1.0 - smoothstep(-soft, soft, max(f.x, f.y));
         float who = pick(floor(g) + floor(vKind.x * 971.0));
-        // Shops at the bottom, somebody still up at the top.
         float on = step(floor(g.y) < 0.5 ? 0.35 : 0.52, who);
         float bars = step(0.03, abs(fract(g.x) - 0.5)) * step(0.035, abs(fract(g.y) - 0.6));
         vec3 warm = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.78, 0.46), fract(who * 9.0));
@@ -173,7 +167,6 @@ function houses() {
         tone = mix(tone, vec3(0.5, 0.48, 0.44), max(sill, lintel) * 0.7);
       }
       if (vKind.z < 0.5) {
-        // Courses of brick close to, soot under the eaves, a band between the shops and the rest.
         float course = smoothstep(0.1, 0.25, abs(fract(vAt.y / 0.9) - 0.5)) * (1.0 - smoothstep(0.2, 0.7, fwidth(vAt.y)));
         tone *= 1.0 - 0.16 * course;
         tone *= 0.62 + 0.38 * smoothstep(0.0, 14.0, vAt.z - vAt.y);
@@ -185,7 +178,6 @@ function houses() {
     }`, { side: THREE.DoubleSide }));
 }
 
-/** What they stand on. */
 function streets() {
   const g = new THREE.RingGeometry(300, FAR + 40, 140, 18).rotateX(-Math.PI / 2);
   return new THREE.Mesh(g, shader('Streets', /* glsl */ `
@@ -208,7 +200,7 @@ function streets() {
       float setts = 0.82 + 0.18 * pick(floor(vec2(along / 2.2, r / 1.5))) * (1.0 - smoothstep(0.4, 1.6, fwidth(r)));
       float kerb = smoothstep(11.5, 12.2, off);
       vec3 tone = mix(vec3(0.075, 0.077, 0.085) * setts, vec3(0.12, 0.115, 0.108), kerb);
-      tone *= 1.0 - 0.6 * smoothstep(0.7, 0.3, abs(off - 3.4)) * step(r, ${(FIRST + 20).toFixed(1)}); // rails
+      tone *= 1.0 - 0.6 * smoothstep(0.7, 0.3, abs(off - 3.4)) * step(r, ${(FIRST + 20).toFixed(1)});
       float n = floor(r / ${STEP.toFixed(1)} + 0.36);
       float ring = ${FIRST.toFixed(1)} + n * ${STEP.toFixed(1)} - ${STEP.toFixed(1)} * 2.0;
       float gap = abs(fract(along / 44.0) - 0.5) * 44.0;
@@ -219,7 +211,6 @@ function streets() {
     }`, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
 }
 
-/** Out for the evening. Wherever they've got to since the last time. */
 function people() {
   const leg = (/** @type {number} */ x) => new THREE.CapsuleGeometry(0.42, 4, 2, 6).translate(x, 2.4, 0);
   const parts = [leg(-0.55), leg(0.55), new THREE.CylinderGeometry(1.0, 1.35, 4.6, 9, 1).scale(1, 1, 0.7).translate(0, 5.9, 0), new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 0.7).translate(0, 8.2, 0), new THREE.SphereGeometry(0.66, 8, 6).scale(1, 1.2, 1).translate(0, 9.4, 0)];
@@ -236,7 +227,6 @@ function people() {
     const r = FIRST + row * STEP + (rand() < 0.5 ? -1 : 1) * (12 + rand() * 4);
     const speed = (rand() < 0.5 ? -1 : 1) * (rand() < 0.2 ? 0 : 5.5 + rand() * 3);
     walk.push(r, a, speed, rand());
-    // Some of them are with someone.
     if (rand() < 0.45) { walk.push(r + 2.9, a + 0.001, speed, rand()); i++; }
   }
   g.setAttribute('aWalk', new THREE.InstancedBufferAttribute(new Float32Array(walk), 4));
@@ -254,7 +244,6 @@ function people() {
       vec3 p = position * (0.9 + aWalk.w * 0.16);
       float low = clamp(1.0 - p.y / 4.8, 0.0, 1.0);
       p.z += sign(position.x) * low * sin(uNow * 5.0 + aWalk.w * 40.0) * 2.0 * step(0.1, abs(aWalk.z)) * step(position.y, 4.9);
-      // Which way they're going, or, if nowhere, in at a window.
       float turn = abs(aWalk.z) > 0.1 ? -a + (aWalk.z > 0.0 ? 0.0 : 3.14159) : -a + 1.5708;
       float c = cos(turn), s = sin(turn);
       vN = vec3(normal.x * c + normal.z * s, normal.y, normal.z * c - normal.x * s);
@@ -274,7 +263,6 @@ function people() {
     }`));
 }
 
-/** Elms down both sides of the first streets. */
 function elms() {
   const trunk = new THREE.CylinderGeometry(0.5, 0.9, 15, 5, 1, true).translate(0, 7.5, 0);
   const crown = [[0, 21, 0, 7], [4, 18, 2, 5], [-4, 19, -2, 5.4], [1, 26, -1, 5]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).scale(1, 0.8, 1).translate(x, y, z));
@@ -321,7 +309,6 @@ function elms() {
     }`, { side: THREE.DoubleSide }));
 }
 
-/** Street lamps, as far as you can see. */
 function lights() {
   const at = [];
   for (let k = 0; k < RINGS; k++) {
@@ -402,7 +389,6 @@ function bigWheel() {
   const mesh = new THREE.Mesh(/** @type {THREE.BufferGeometry} */ (mergeGeometries(parts)), shader('Wheel', BASIC_VERTEX, BASIC_FRAGMENT));
   const y = (Math.hypot(WHEEL.x, WHEEL.z) - 400) * 0.105 + r + 26;
   mesh.position.set(WHEEL.x, y, WHEEL.z);
-  // Side on to whoever stands in the middle of the lawn.
   mesh.rotation.y = Math.atan2(-WHEEL.x, -WHEEL.z);
   mesh.rotation.order = 'YXZ';
   return mesh;
@@ -413,7 +399,7 @@ export function init() {
   town.name = 'far';
   wheel = bigWheel();
   town.add(houses(), streets(), people(), elms(), lights(), wheel);
-  for (const o of town.children) o.frustumCulled = false; // all the way round
+  for (const o of town.children) o.frustumCulled = false; // no useful bounds
   town.visible = false;
   state.scene?.add(town);
   on('weather:thunder', ({ delay, power }) => setTimeout(() => playSfx('thunder', { volume: 0.4 + power }), delay * 1000));
@@ -421,7 +407,6 @@ export function init() {
 }
 
 export function update() {
-  // Dry lightning only, and only after dark.
   const open = env.night > 0.6 && env.gloom < 0.3 && weather.rain < 0.05;
   uniforms.uFlash.value = open ? weather.flash : 0;
   town.visible = uniforms.uFlash.value > 0.012;

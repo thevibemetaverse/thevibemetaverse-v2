@@ -13,7 +13,6 @@ import { seen } from './wonder.js';
 
 export const name = 'stars';
 const FAR = 3800;
-/** Seconds between one and the next, the first time. */
 const EACH = 0.7;
 
 SFX.kindle = {
@@ -39,7 +38,6 @@ const POWER = /* glsl */ `
   uniform float uTime, uPower;
   attribute float aBorn;
   varying float vPower;
-  /** Up out of the murk near the ground. */
   float rise(vec4 world) { return smoothstep(0.03, 0.16, normalize(world.xyz - cameraPosition).y); }
 `;
 
@@ -86,13 +84,12 @@ export function init() {
       varying float vPower, vAlong, vDrawn;
       void main() {
         if (vAlong > vDrawn) discard;
-        // Stops short of the stars.
         gl_FragColor = vec4(vec3(0.5, 0.68, 0.85) * 0.42 * smoothstep(0.06, 0.2, min(vAlong, 1.0 - vAlong)) * vPower, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   }));
-  points.frustumCulled = lines.frustumCulled = false; // all over the sky
+  points.frustumCulled = lines.frustumCulled = false; // no useful bounds
   group.add(points, lines);
   group.visible = false;
   group.name = 'named stars';
@@ -104,10 +101,15 @@ export function init() {
 
 function rebuild() {
   stale = false;
+  /** @type {number[]} */
   const at = [];
+  /** @type {number[]} */
   const born = [];
+  /** @type {number[]} */
   const path = [];
+  /** @type {number[]} */
   const pathBorn = [];
+  /** @type {number[]} */
   const along = [];
   const now = uniforms.uTime.value;
   for (const star of seen.stars) {

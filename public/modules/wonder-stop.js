@@ -11,7 +11,6 @@ import { lateBy } from '../shared/wonder.js';
 export const name = 'stop';
 const STOP = { x: 104, y: 1.5, z: 96, rails: 106.5 };
 const NEAR = 170;
-/** Seconds: first sound, standing here, gone. */
 const FIRST = -15;
 const STAYS = 11;
 const LAST = STAYS + 15;
@@ -40,17 +39,14 @@ SFX.doors = {
 };
 
 const uniforms = {
-  /** Its middle, along the rails. */
   uAt: { value: 0 },
   uPower: { value: 0 },
   uDoor: { value: 0 },
-  /** People on the platform: x, z, and how solid. */
   uPeople: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) },
 };
 /** @type {THREE.Mesh} */
 let light;
 
-/** The surfaces it shines on: deck, step, the road beyond, the shelter's back wall, and the rails themselves. */
 function surfaces() {
   const g = new THREE.BufferGeometry();
   /** @type {number[]} */
@@ -93,24 +89,20 @@ export function init() {
         float x = vP.x - uAt;
         float c = 0.0;
         if (vKind > 1.5) {
-          // Steel sees it first, a long way down the line.
           float d = abs(x) - 24.0;
           c = d < 0.0 ? 0.25 : exp(-d * 0.03) * 1.5 * (0.7 + 0.3 * sin(vP.x * 0.8 + uAt * 0.7));
         } else {
-          // Straight on from the ceiling lamps through the glass at 4.2 out, to here.
           float t = 4.2 / max(z, 0.01);
           float y = LAMP + (vP.y - LAMP) * t;
           float soft = 0.12 + z * 0.012;
           float up = box(y, 7.9, 2.3, soft);
           float bay = x / 7.6;
           float along = box(fract(bay) * 7.6, 3.8, 3.15, soft + 0.1) * box(x, 0.0, 22.8, soft);
-          // Doors, front and back of the middle, all the way down.
           float door = max(box(x, -3.8, 1.7, soft), box(x, 11.4, 1.7, soft)) * box(y, 5.2, 4.6, soft) * uDoor * step(side, 0.0);
           c = max(up * along, door) * step(4.2, z) * 1.5 / (1.0 + z * 0.075);
           c += 0.09 * box(x, 0.0, 24.0, 7.0) * exp(-z * 0.07);
           float dark = 0.0;
           for (int i = 0; i < 6; i++) {
-            // Between the glass and here. They get wider and softer as they go back.
             float from = ${STOP.rails.toFixed(1)} - uPeople[i].y;
             float back = z - from;
             float s = 1.05 + max(back, 0.0) * 0.07;
@@ -161,7 +153,6 @@ export function update() {
   const people = uniforms.uPeople.value;
   let n = 0;
   const stands = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ solid) => { if (n < people.length) people[n++].set(x, z, solid); };
-  // One gets off. They know the way.
   const out = t - 3;
   if (out > 0 && out < 9) {
     const x = STOP.x + 11.4 + Math.max(0, out - 1.3) * 3.4;

@@ -12,7 +12,6 @@ export const name = 'lamp';
 const MAX = 32;
 const ARM = 5;
 const HEIGHT = 23;
-/** From the bulb: people this close throw a shadow, and shadows this far off are worth drawing. */
 const REACH = 26;
 const VIEW = 190;
 const CUPS = 7;
@@ -33,7 +32,6 @@ let since = 1;
 /** @type {number[]} lamps near enough, nearest first */
 let near = [];
 
-/** Two people cut out of soft paper: arms down, arms out. Red is how much light they stop. */
 function silhouettes() {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -83,7 +81,6 @@ export function init() {
   shadows = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     name: 'Cast', uniforms, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     vertexShader: /* glsl */ `
-      // xyz: the bulb. w: how strong. / xz: feet. z: heading. w: arms.
       attribute vec4 aFrom, aWho;
       varying vec2 vUv;
       varying float vPower;
@@ -92,14 +89,11 @@ export function init() {
         float d = max(length(out_), 0.01);
         vec2 f = out_ / d;
         vec2 side = vec2(-f.y, f.x);
-        // Square on they're broad, edge on they're not.
         float face = dot(vec2(sin(aWho.z), cos(aWho.z)), f);
         float wide = mix(0.45, 1.0, abs(face)) * (face < 0.0 ? -1.0 : 1.0);
         float up = position.y * 11.0;
-        // Straight on from the bulb, through them, to the ground.
         float k = aFrom.y / (aFrom.y - up);
         vec2 at = aFrom.xz + (aWho.xy + side * position.x * 11.8 * wide - aFrom.xz) * k;
-        // A little overlap at the shoes.
         at -= f * 0.35;
         vUv = vec2((position.x * 11.8 * 21.0 + 128.0 + aWho.w * 256.0) / 512.0, (10.0 + up * 21.8) / 256.0);
         vPower = aFrom.w * (1.0 - 0.45 * position.y) * smoothstep(${REACH.toFixed(1)}, ${(REACH * 0.6).toFixed(1)}, d);
@@ -110,14 +104,13 @@ export function init() {
       varying vec2 vUv;
       varying float vPower;
       void main() {
-        // Softer the further it is from the feet.
         float s = textureLod(uMap, vUv, vUv.y * 2.4).r;
         gl_FragColor = vec4(vec3(0.006, 0.009, 0.02), smoothstep(0.08, 0.85, s) * vPower);
         #include <colorspace_fragment>
       }`,
   }));
   shadows.name = 'cast';
-  shadows.frustumCulled = false; // instances by the lamps
+  shadows.frustumCulled = false; // no useful bounds
   shadows.renderOrder = 1;
   shadows.visible = false;
 
@@ -186,7 +179,6 @@ function lookRound(/** @type {THREE.Vector3} */ p) {
   layCups(p);
 }
 
-/** Someone has been by. */
 function layCups(/** @type {THREE.Vector3} */ p) {
   const n = home.lit && home.lot >= 0 && flag('mika_lit') ? Math.min(CUPS, seen.away) : 0;
   const { x, z } = n ? lampOf(home.lot) : { x: 0, z: 0 };
@@ -196,7 +188,6 @@ function layCups(/** @type {THREE.Vector3} */ p) {
   cups.count = n;
   const m = new THREE.Matrix4();
   for (let i = 0; i < n; i++) {
-    // Set down one evening at a time, round the foot of the post; the newest nearest the street.
     const a = 1.35 - (n - 1 - i) * 0.5;
     const r = 1.75 + ((i * 7) % 3) * 0.12;
     const at = [x + Math.cos(a) * r, 0.05, z + Math.sin(a) * r];
@@ -233,7 +224,6 @@ export function update(/** @type {number} */ delta) {
       };
       const far = 1 - THREE.MathUtils.smoothstep(Math.hypot(x - p.x, lamp.z - p.z), VIEW * 0.6, VIEW);
       for (const [dx, dz, ry, arms] of seen.shades.get(i) ?? []) cast(lamp.x + dx, lamp.z + dz, ry, arms === 1, 0.85 * far);
-      // Everyone here now has one too.
       if (state.player && p.y < 1.5 && Math.hypot(x - p.x, lamp.z - p.z) < REACH) cast(p.x, p.z, state.player.rotation.y, state.avatar?.emote?.id === 'broadcast', 0.85);
       for (const r of state.remotePlayers.values()) {
         const q = r.group.position;
