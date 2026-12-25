@@ -211,11 +211,11 @@ const FACE_GLSL = /* glsl */ `
 
 /** A soft light from beside the lens on whoever is talking, only as much as the place itself is short of. */
 const FILL_GLSL = /* glsl */ `
-  float held = uFacing.w * (1.0 - smoothstep(2.5, 6.5, distance(vLoad, uFacing.xyz)));
+  float held = uFacing.w * (1.0 - smoothstep(0.9, 2.6, distance(vLoad, uFacing.xyz)));
   if (held > 0.0) {
     float toward = 0.35 + 0.65 * max(0.0, dot(normal, normalize(normalize(vViewPosition) + vec3(-0.5, 0.35, 0.0))));
     float has = dot(outgoingLight, vec3(0.3, 0.59, 0.11)) / (dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) + 0.02);
-    outgoingLight += diffuseColor.rgb * vec3(1.0, 0.86, 0.72) * toward * held * 0.55 * (1.0 - smoothstep(0.1, 0.7, has));
+    outgoingLight += diffuseColor.rgb * vec3(1.0, 0.86, 0.72) * toward * held * (0.5 + 0.7 * (1.0 - smoothstep(0.0, 0.12, dot(diffuseColor.rgb, vec3(0.33))))) * (1.0 - smoothstep(0.15, 1.0, has));
   }
   #include <opaque_fragment>`;
 
