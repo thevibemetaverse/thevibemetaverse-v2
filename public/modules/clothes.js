@@ -127,11 +127,19 @@ let mine = defaultLook('');
 
 const dressRemote = (/** @type {any} */ r) => dress(r.modelRoot, r.info.look ?? defaultLook(r.pid));
 
+/** What a row is about, and beside it what's chosen. @param {string} name @param {HTMLElement[]} chosen */
+function head(name, ...chosen) {
+  const h = el('div', 'clothes__head');
+  h.append(el('span', 'clothes__what', name), ...chosen);
+  return h;
+}
+
 /** Your name: engraved on your lamp, above your head and in the menu of everyone who knows you. */
 function nameField() {
   const wrap = el('label', 'clothes__row');
   const input = /** @type {HTMLInputElement} */ (el('input', 'field clothes__field'));
   Object.assign(input, { value: state.localPlayerName, maxLength: 20, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' });
+  input.setAttribute('aria-label', 'Name');
   const keep = () => {
     const name = input.value.trim();
     // Everyone has a name here; an empty one goes back to what it was.
@@ -140,7 +148,7 @@ function nameField() {
   };
   input.addEventListener('change', keep);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
-  wrap.append(el('div', 'clothes__head', 'Name'), input);
+  wrap.append(head('Name'), input);
   return wrap;
 }
 
@@ -160,14 +168,58 @@ export function wear(part, option) {
   telling = setTimeout(() => sendNet({ type: 'wear', look: mine }), 250);
 }
 
+/** The row a phone shows, kept for next time. */
+let shown = 'cut';
+
+/**
+ * A phone has room for you or for all of the rows, so there it's one row at a time, picked by name. Anywhere wider these
+ * tabs are hidden and every row is there (styles/calm.css).
+ * @param {HTMLElement[]} rows
+ */
+function tabsFor(rows) {
+  const tabs = el('div', 'clothes__tabs');
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'What to change');
+  const all = rows.map((row) => {
+    const tab = /** @type {HTMLButtonElement} */ (el('button', 'clothes__tab', row.querySelector('.clothes__what')?.textContent ?? ''));
+    tab.type = 'button';
+    tab.addEventListener('click', () => { shown = row.dataset.part ?? ''; settle(); });
+    tabs.append(tab);
+    return { row, tab };
+  });
+  const settle = () => {
+    // Nothing to choose about the color of a jacket you aren't wearing.
+    const bare = mine[0] === CUT.NONE;
+    if ((bare && shown === 'layer') || !rows.some((row) => row.dataset.part === shown)) shown = 'cut';
+    for (const { row, tab } of all) {
+      const on = row.dataset.part === shown;
+      row.classList.toggle('is-shown', on);
+      tab.setAttribute('aria-pressed', String(on));
+      tab.hidden = bare && row.dataset.part === 'layer';
+      if (!on) continue;
+      tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      row.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  };
+  return { tabs, settle };
+}
+
+/** Tell the camera how much of the screen the panel takes, when it's you it would cover. */
+function measure() {
+  // Offsets, not the box on screen: that one is still sliding in.
+  const panel = /** @type {HTMLElement | null} */ (document.querySelector('.panel--clothes'));
+  state.dressing = panel && panel.offsetLeft < innerWidth / 2 ? Math.min(0.6, 1 - panel.offsetTop / innerHeight) : 0;
+}
+
 /** What people have given you is only here once they have; nothing shows a lock. */
 function openWardrobe() {
   const root = el('div', 'clothes');
-  const rows = WARDROBE.flatMap(({ name, options }, part) => {
+  const rows = WARDROBE.flatMap(({ id, name, options }, part) => {
     if (options.filter((_, i) => mayWear(part, i)).length < 2) return [];
     const row = el('div', 'clothes__row');
     row.setAttribute('role', 'radiogroup');
     row.setAttribute('aria-label', name);
+    row.dataset.part = id;
     const label = el('span', 'clothes__name');
     const say = () => { label.textContent = options[mine[part]].name; };
     const buttons = options.map((option, i) => {
@@ -181,25 +233,29 @@ function openWardrobe() {
         wear(part, i);
         for (const other of buttons) other.setAttribute('aria-checked', String(other === b));
         say();
+        settle();
       });
       b.hidden = !mayWear(part, i);
       return b;
     });
     say();
-    const head = el('div', 'clothes__head', name);
-    head.append(label);
     const list = el('div', 'clothes__options');
     list.append(...buttons);
-    row.append(head, list);
+    row.append(head(name, label), list);
     return row;
   });
-  root.append(nameField(), ...rows);
+  const name = nameField();
+  name.dataset.part = 'name';
+  const { tabs, settle } = tabsFor([name, ...rows]);
+  root.append(tabs, name, ...rows);
   if (togglePanel({ id: 'clothes', title: 'Name and clothes', content: root })) {
     // Turn the camera round to face you.
     state.orbitAngle = (state.player?.rotation.y ?? 0) + 0.45;
     state.orbitPitch = 0.08;
     state.lastLookAt = performance.now() + 60_000;
     root.closest('.panel')?.classList.add('panel--clothes');
+    settle();
+    measure();
   }
 }
 
@@ -213,11 +269,14 @@ export function initClothes() {
     const field = /** @type {HTMLInputElement | null} */ (document.querySelector('.clothes__field'));
     if (field) field.value = name;
   });
+  window.addEventListener('resize', measure);
   on('local:model', () => dress(state.playerModel, mine));
   // Done looking at yourself: the view is free to go back behind you.
   on('panel', (id) => {
     if (id !== 'clothes' && facingYou) state.lastLookAt = performance.now();
     facingYou = id === 'clothes';
+    document.body.classList.toggle('is-dressing', facingYou);
+    if (!facingYou) state.dressing = 0;
   });
   onNet('welcome', ({ look }) => {
     if (!look) return;

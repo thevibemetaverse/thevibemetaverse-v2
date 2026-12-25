@@ -100,6 +100,7 @@ import {
  * @property {number} pingMs
  * @property {Record<string, string | null>} cosmetics - equipped item id per slot (shared/catalog.js)
  * @property {boolean} buildMode - block editor active; digit keys pick blocks
+ * @property {number} dressing - share of the screen, from the bottom, that the clothes panel covers; 0 when it isn't in the way of you
  * @property {((camera: THREE.PerspectiveCamera, delta: number) => void) | null} cameraOverride - photo mode / cutscenes
  *
  * @property {boolean} localPlayerMoving - Updated each frame from movement input (for network).
@@ -165,6 +166,7 @@ export const state = {
   pingMs: 0,
   cosmetics: {},
   buildMode: false,
+  dressing: 0,
   cameraOverride: null,
 
   localPlayerId: null,
