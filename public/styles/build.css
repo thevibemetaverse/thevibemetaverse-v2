@@ -36,12 +36,18 @@
 
 .build__purse { margin: 0; color: var(--text-dim); font: 400 14px/1 var(--font); font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px #000c; }
 .build__purse.is-short { color: var(--accent); }
-/* Outside building the number only shows when it changes. */
+/* Outside building: beside the menu button, quiet until it changes. */
 .tokens {
-  position: fixed; z-index: 14; left: 50%; bottom: calc(24vh + var(--safe-b)); transform: translateX(-50%); margin: 0; opacity: 0; transition: opacity .6s;
-  color: var(--text); font: 400 15px/1.2 var(--font); font-variant-numeric: tabular-nums; text-shadow: 0 1px 10px #000c, 0 0 2px #0008; pointer-events: none;
+  position: fixed; z-index: 14; top: calc(14px + var(--safe-t)); right: 66px; height: 48px; margin: 0; display: flex; align-items: center; gap: 7px;
+  color: var(--text); font: 500 15px/1 var(--font); font-variant-numeric: tabular-nums; text-shadow: 0 1px 10px #000c, 0 0 2px #0008;
+  opacity: .8; transition: opacity .6s, color .6s; pointer-events: none; user-select: none;
 }
-.tokens.is-on { opacity: 1; transition-duration: .2s; }
+.tokens svg { width: 20px; height: 20px; fill: #0c0e1366; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 1px 4px #000a); }
+.tokens .tokens__seam { fill: none; stroke: var(--cool); stroke-width: 2; }
+.tokens__unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tokens.is-lit { opacity: 1; color: var(--accent); transition-duration: .2s; }
+.is-picture .tokens, .photo-mode .tokens, body.is-building .tokens { display: none; }
+@media (hover: hover) { .tokens { pointer-events: auto; } }
 
 body.is-building #interact-prompt, body.is-building #hold-prompt { display: none; }
 
