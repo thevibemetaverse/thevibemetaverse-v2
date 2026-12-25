@@ -376,9 +376,6 @@ export function updateHorizon(delta = 1 / 60) {
   head.visible = uniforms.uSeen.value > 0.002;
   if (!head.visible) return;
   uniforms.uTime.value = env.shaderTime;
-  const p = state.player?.position;
-  const near = p ? 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - REGIONS.COLD_STORAGE.x, p.z - REGIONS.COLD_STORAGE.z), 1100, 1700) : 0;
-  uniforms.uSeen.value = home.lit && !env.staged ? Math.max(near, env.night, env.golden * 0.4) : 0;
   uniforms.uVoid.value = Math.max(env.unloaded, env.night);
   const near = 1 - THREE.MathUtils.smoothstep(camera.position.distanceTo(CENTRE), NEAR, FAR);
   uniforms.uNear.value = near;
