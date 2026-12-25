@@ -84,6 +84,7 @@ Prefer the bus, the network and the services below to importing another feature.
 | Hold back the dark | `night` `night-log`; rules in `shared/night.js`, decided in `server/features/night.js` |
 | Server away | `updating`, `/sw.js`, `/updating.html` |
 | Sound | `audio*` `beat` |
+| Messages on the ground | `notes/*`, fetched by `play`; rules in `shared/notes.js`, kept by `server/features/notes.js`, words refused by `server/word-filter.js` |
 | Portals | `portals` |
 
 ## Server
@@ -122,6 +123,7 @@ Everything is JSON in `DATA_DIR`:
 | `lots/<n>.json` | What stands on lot `n`, its cables and its crew |
 | `lot-shapes.json` | Those houses as seen from far away |
 | `night.json` | The streak, the latest 1,000 nights with who held them, and who has held the most |
+| `notes.json` | Messages left on the ground with their writers' last steps, and under `removed` the latest 200 that reports took down |
 | `things.json`, `runs.json`, `wonder.json` | Smaller things left in the world |
 | `reports.json` | Players reported by other players. Nobody is told; read it yourself |
 | `v1/` | The first version's saves, copied once and never touched again |
@@ -160,7 +162,7 @@ One unit is about 17 cm: the avatar is 10 tall. North is −Z. Loaded ground is 
 
 ## Controls
 
-Arrow keys move · WASD turn the camera (swap them in Menu → Settings) · Shift sprint · Space jump, hold while falling to glide · E use · T (hold) broadcast · B build · Enter chat ·
+Arrow keys move · WASD turn the camera (swap them in Menu → Settings) · Shift sprint · Space jump, hold while falling to glide · E use · T (hold) broadcast · B build · Enter chat · N leave a message ·
 1 to 8 and G emotes · C clothes · O people · P photo · M mute · Tab or Esc menu
 
 ## Testing

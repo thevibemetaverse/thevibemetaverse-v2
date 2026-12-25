@@ -74,6 +74,7 @@ export function register(hub) {
 
   hub.on('emote', (client, msg) => {
     if (!EMOTES.has(msg.id)) return;
+    client.emote = { id: msg.id, at: Date.now() }; // notes.js shows it again to whoever finds their message
     hub.broadcast({ type: 'emote', id: client.id, emote: msg.id }, client);
   }, { perSecond: 2, burst: 5 });
 

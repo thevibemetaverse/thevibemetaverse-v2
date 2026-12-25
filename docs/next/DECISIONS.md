@@ -149,3 +149,18 @@
   server refuses the ones you haven't been given; the owner's crew may use the owner's.
 - **Free has a price you can see.** Same reward, no work, and your street goes gray where visitors can see it. It can be undone.
 - **People who already have a home** find the four things by their lamp on their next visit, and keep all they had.
+
+## Messages on the ground
+
+- **Anyone can leave a few words anywhere, and whoever finds them sees the writer walk up.** The owner asked for it, after the
+  messages in Elden Ring, with who wrote it and what they were doing. The mark lies on the ground and nothing floats; the
+  figure and its footprints only come for the one nearest you.
+- **Free words, and a strict filter.** The owner chose typing over set phrases. A message with a bad word, a link, an email or a
+  phone number is refused, not starred out. When the filter in `server/word-filter.js` grows, old messages go through it too
+  the next time the server starts. Who people are is never a bad word.
+- **Thirty days, a week more for every thank-you, ninety at most.** Ten each; the oldest makes room.
+- **Three reports take one down,** and it's gone for whoever reported it at once. Whose lot it lies on can clear it, and so can
+  their crew.
+- **The steps come from the server,** which has seen everyone's position anyway: the last twelve seconds of doing something,
+  within 100 units. The box says so before you write.
+- **It teaches itself.** A message near the lamp, signed by the game, says you can leave one, and so does every message you read.
