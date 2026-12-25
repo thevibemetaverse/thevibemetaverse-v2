@@ -251,6 +251,11 @@ export function launchPlayer(/** @type {number} */ vx, /** @type {number} */ vy,
 /** Stand somewhere new, already facing `heading`, with the camera behind. */
 export function arrive(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ heading) {
   placeBody(x, groundHeightAt(x, z, 20), z);
+  turnTo(heading);
+}
+
+/** Face `heading`, with the camera behind. */
+export function turnTo(/** @type {number} */ heading) {
   body.heading = heading;
   if (state.player) state.player.rotation.y = heading;
   state.orbitAngle = heading + Math.PI;

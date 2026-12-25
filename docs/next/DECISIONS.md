@@ -18,6 +18,12 @@
 - **The game opens on the famous picture** (asked for by the owner): tower, cathedral, mint hills, blue sky, you up
   close. It holds until you touch something, so it can always be screenshotted. New players then watch it unload;
   returning players go home. The Head is hidden by day and in the opening.
+- **Homes from the first version come back as real houses,** rebuilt from the new pieces on a lot of their own, once, the
+  first time their owner returns. The old saves are copied to `DATA_DIR/v1` before anything is written and never touched.
+- **An invite link leads to the lamp of whoever sent it,** in or not. The visitor is lent the nearest free lot.
+- **Letting someone build is one-way until it's mutual.** One way, they add, and change only what they added. When both have let
+  the other in, either can change anything in both houses. Strangers can open doors and nothing else.
+- **Clothes are changed at a mirror,** a piece like any other. The menu has the same choices, and your name.
 
 ## Restraint pass
 
