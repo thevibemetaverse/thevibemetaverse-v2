@@ -332,6 +332,7 @@ export function initGreenFolk() {
     id: 'tam', position: TAM, heading: 0.3,
     // From across the lawn he's a T. Nobody's watching, as far as he knows. Come closer and his arms come down. Nearly.
     onUpdate(npc) {
+      if (npc.busy) return; // out at the lamp (night.js)
       const how = ending();
       npc.pose(how === 'finish' ? 'tpose' : how ? 'pockets' : npc.talking || npc.distance < 38 ? 'almost' : 'tpose');
     },

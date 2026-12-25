@@ -29,6 +29,9 @@ let ws = null;
 const handlers = new Map();
 let clockOffset = 0;
 let reconnectDelay = RECONNECT_MIN_MS;
+let reconnectMax = RECONNECT_MAX_MS;
+/** While we know the server is coming back soon, never wait longer than this between tries. @param {number} ms */
+export const retryWithin = (ms) => { reconnectMax = ms; };
 /** @type {ReturnType<typeof setTimeout> | null} */
 let reconnectTimer = null;
 /** @type {() => Record<string, any>} */
@@ -157,7 +160,7 @@ function open() {
     emit('net:close');
     if (reconnectTimer) return;
     reconnectTimer = setTimeout(open, reconnectDelay * (0.7 + Math.random() * 0.6));
-    reconnectDelay = Math.min(RECONNECT_MAX_MS, reconnectDelay * 1.8);
+    reconnectDelay = Math.min(reconnectMax, reconnectDelay * 1.8);
   };
 }
 

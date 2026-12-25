@@ -11,6 +11,7 @@ import { setNametagsHidden } from './nametag.js';
 import { setUnload } from './load-field.js';
 import { onVista } from './vista.js';
 import { isInvite } from './invite.js';
+import { cameBack } from './updating.js';
 import { terrainHeight } from './terrain.js';
 import { LOTS, arrivalOf } from '../shared/land.js';
 
@@ -107,7 +108,13 @@ export function initOpening() {
   veil = document.getElementById('veil');
   const query = new URLSearchParams(location.search);
   // Someone sent you to a place, or you came through a portal: go straight there.
-  let elsewhere = ['pos', 'invite', 'portal', 'ref', 'bench'].some((k) => query.has(k));
+  let elsewhere = ['pos', 'invite', 'portal', 'ref', 'bench', 'night'].some((k) => query.has(k));
+  // The page loaded itself again after an update: stand where you stood.
+  const back = elsewhere ? null : cameBack();
+  if (back) {
+    elsewhere = true;
+    arrive(back.x, back.z, back.heading);
+  }
   // Following a friend: wait in the dark until we know where they live. A link to nobody opens like any other day.
   let following = !elsewhere && isInvite(query.get('with'));
   let known = false;
