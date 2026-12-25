@@ -288,6 +288,14 @@ export function register(hub) {
   // Nothing built in the last two seconds is lost to a deploy.
   for (const signal of ['SIGTERM', 'SIGINT']) process.prependListener(signal, settleSaves);
 
+  /** Put a finished house on an empty lot. */
+  function furnish(n, { pieces, wires, crew }) {
+    const s = site(n);
+    s.structure = new Structure(pieces);
+    Object.assign(s, { wires: [...wires], crew, components: pieces.filter((p) => p && isComponent(p.t)).length });
+    touch(s);
+  }
+
   /** For other features: what stands on a lot. */
-  hub.builds = { site, take, touch, tell, role };
+  hub.builds = { site, furnish, take, touch, tell, role };
 }

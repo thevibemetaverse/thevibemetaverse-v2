@@ -22,6 +22,22 @@ const store = openStore('profiles', {
   links: /** @type {Record<string, string>} */ ({}),
 });
 
+// One damaged entry shouldn't cost anyone else theirs.
+for (const [key, p] of Object.entries(store.data.profiles)) {
+  if (!p || typeof p !== 'object' || !/^[0-9a-f]{64}$/.test(key)) {
+    delete store.data.profiles[key];
+    continue;
+  }
+  const now = Date.now();
+  const number = (v, other) => (Number.isFinite(v) ? v : other);
+  Object.assign(p, {
+    pid: key.slice(0, 10), name: typeof p.name === 'string' ? p.name : '', dust: number(p.dust, 0), xp: number(p.xp, 0),
+    createdAt: number(p.createdAt, now), lastSeen: number(p.lastSeen, now), ext: p.ext && typeof p.ext === 'object' && !Array.isArray(p.ext) ? p.ext : {},
+  });
+  // Whoever has a home from before is kept for good, however long they stay away.
+  if (p.ext.plots?.stash) p.ext.keep = true;
+}
+
 const TOKEN_RE = /^[a-zA-Z0-9_-]{16,64}$/;
 
 /** XP needed to *reach* level n is 60·(n-1)·n. Keep in sync with levelForXp in public/modules/net.js. */

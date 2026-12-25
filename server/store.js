@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { rename, writeFile } from 'fs/promises';
 import { join } from 'path';
 
@@ -20,6 +20,18 @@ const SAVE_DEBOUNCE_MS = 2_000;
 const stores = new Map();
 let diskOk = true;
 
+/** Saves from before homes had lots are copied to v1/ once, before anything can write to them. */
+function keepOriginals() {
+  const from = readdirSync(DATA_DIR).filter((f) => f.endsWith('.json'));
+  if (!from.includes('plots.json') || from.includes('land.json') || existsSync(join(DATA_DIR, 'v1'))) return;
+  // Under another name until it's complete, so a copy cut short is made again.
+  const tmp = join(DATA_DIR, 'v1.tmp');
+  rmSync(tmp, { recursive: true, force: true });
+  mkdirSync(tmp);
+  for (const f of from) copyFileSync(join(DATA_DIR, f), join(tmp, f));
+  renameSync(tmp, join(DATA_DIR, 'v1'));
+}
+
 function diskFailed(err) {
   if (diskOk) console.warn('[store] persistence disabled (memory only):', err.message);
   diskOk = false;
@@ -27,9 +39,14 @@ function diskFailed(err) {
 
 try {
   if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
+  keepOriginals();
 } catch (err) {
   diskFailed(err);
 }
+
+const isPlain = (/** @type {unknown} */ v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** Lists stay lists and maps stay maps; plain values may change type between versions. @param {any} a @param {any} b */
+const sameShape = (a, b) => (Array.isArray(b) ? Array.isArray(a) : isPlain(b) ? isPlain(a) : true);
 
 /**
  * @template T
@@ -44,7 +61,18 @@ export function openStore(name, defaults) {
   const file = join(DATA_DIR, `${name}.json`);
   let data = structuredClone(defaults);
   try {
-    if (existsSync(file)) data = { ...data, ...JSON.parse(readFileSync(file, 'utf8')) };
+    if (existsSync(file)) {
+      const saved = JSON.parse(readFileSync(file, 'utf8'));
+      if (!isPlain(saved)) throw new Error('not a save');
+      const wrong = Object.keys(defaults).filter((key) => Object.hasOwn(saved, key) && !sameShape(saved[key], defaults[key]));
+      if (wrong.length) {
+        // Readable but damaged: keep the parts that make sense, and a copy of how it was.
+        console.error(`[store] ${name}.json has unusable ${wrong.join(', ')}; keeping a copy`);
+        copyFileSync(file, `${file}.corrupt-${Date.now()}`);
+        for (const key of wrong) delete saved[key];
+      }
+      data = { ...data, ...saved };
+    }
   } catch (err) {
     // Keep the unreadable file for inspection instead of overwriting it.
     console.error(`[store] ${name}.json is unreadable, starting fresh:`, err.message);
