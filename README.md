@@ -1,6 +1,6 @@
 # The Vibe Metaverse v2
 
-A shared world that opens in a browser tab. No login, no download, no loading screen: open the link and you're standing in it with everyone else.
+A shared world that opens in a browser tab. No download, no loading screen, and no login to look round: open the link and you're standing in it with everyone else. A name and password (no email) are asked for once, when you start your first house.
 
 - **A world that has let go.** It opens on a famous picture. Touch something and it unloads around you. What comes back is up to the people in it.
 - **Live there.** Everyone gets a lot on a real street. Build a house from pieces that snap and hold each other up, wire up lights, doors and machines, and let friends build with you.

@@ -20,5 +20,6 @@ export function register(hub) {
     if (!mayRaise(msg.id, (id) => flags.includes(id))) return;
     flags.push(msg.id);
     hub.saveProfiles();
+    if (msg.id === 'head_run') hub.tokens.pay(client, 'SOL');
   }, { perSecond: 4, burst: 40 });
 }

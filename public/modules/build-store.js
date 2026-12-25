@@ -12,6 +12,7 @@ import { House, houses } from './build-house.js';
 import { home, mayBuild } from './land.js';
 import { material } from './materials.js';
 import { LOT, LOTS, lampOf } from '../shared/land.js';
+import { priceOf } from '../shared/tokens.js';
 import { SHAPE_CELL, SHAPE_SIDE, decodeBuild, fromBase64, inTheWay, onLot } from '../shared/pieces.js';
 
 /** @typedef {import('../shared/pieces.js').Piece} Piece */
@@ -27,6 +28,12 @@ const unwire = (/** @type {number[]} */ a) => ({ t: a[0], m: a[1], x: a[2] / 16,
 /** Sent, not answered yet: number → what was drawn. @type {Map<number, { lot: number, slots: number[], ps: Piece[] }>} */
 const waiting = new Map();
 let serial = 0;
+/** What those will cost, if they are let stand. */
+export const owing = () => {
+  let sum = 0;
+  for (const w of waiting.values()) for (const p of w.ps) sum += priceOf(p.t, p.m);
+  return sum;
+};
 
 const HALF = LOT / 2;
 /** How far off the lot its crew can still work on it. */

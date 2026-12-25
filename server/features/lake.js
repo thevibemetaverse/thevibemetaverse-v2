@@ -157,6 +157,11 @@ export function register(hub) {
 
   function land(client, line) {
     lines.delete(client.id);
+    const worth = line.kind === ELDER ? 'ELDER' : (KINDS[line.kind]?.pull ?? 0) > 0.55 ? 'FIGHTER' : 'CATCH';
+    for (const id of new Set([client.id, ...line.helpers])) {
+      const c = hub.clients.get(id);
+      if (c) hub.tokens.pay(c, worth);
+    }
     if (line.kind === ELDER) return near(line.x, line.z, { type: 'elder', id: client.id, x: line.x, z: line.z });
     const id = store.data.next++;
     const thing = { id, k: line.kind, s: line.size, v: line.seed, by: client.name || '', x: at1(client.x), y: at1(client.y), z: at1(client.z), r: 0, own: '', at: hub.now() };

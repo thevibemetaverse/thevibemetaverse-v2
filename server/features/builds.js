@@ -6,6 +6,7 @@ import {
 } from '../../public/shared/pieces.js';
 import { scorePower } from '../../public/shared/power.js';
 import { LOTS, lampOf } from '../../public/shared/land.js';
+import { priceOf, rateOf, roomIn } from '../../public/shared/tokens.js';
 
 /**
  * What people have built. One save per lot: DATA_DIR/lots/<n>.json.
@@ -17,6 +18,9 @@ import { LOTS, lampOf } from '../../public/shared/land.js';
  *   shapes {list: [[lot, shape, lit]]}   far away: heights and how many windows are lit
  *   build {lot, build, wires, crew, doors, guests: [[pid, name, [slot]]]} · build_far {lot}   coming near, going away
  *   piece_add {lot, k, by, ids, ps, guest?: [pid, name]} · piece_del {lot, by, ids, fell} · piece_no {k, why} · … the others echo as sent
+ *
+ * Pieces cost tokens and give them all back when they go, to whoever paid. The first piece of your own house needs an
+ * account. Racks with power make tokens for the lot's owner: rack_take {lot} → racks {lot, n, rate, room}
  *
  * The owner of a lot builds there, on it and on ground they loaded. Crew they let in may change anything on the lot.
  * Anyone else may open the doors and add: a few pieces each, clear of the doors and the lamp, and take back only their
@@ -51,7 +55,7 @@ export function register(hub) {
 
   /**
    * @typedef {{ store: any, structure: Structure, wires: Array<number[] | null>, crew: Record<string, string>,
-   *   doors: Set<number>, guests: Map<string, { name: string, used: number }>, by: Map<number, string>, stale: boolean, components: number }} Site
+   *   doors: Set<number>, guests: Map<string, { name: string, used: number }>, by: Map<number, string>, paid: Map<number, string>, stale: boolean, components: number }} Site
    */
   /** @type {Map<number, Site>} */
   const sites = new Map();
@@ -72,8 +76,11 @@ export function register(hub) {
       for (const i of ids) by.set(i, pid);
       guests.set(pid, { name: String(g?.name ?? ''), used: Math.max(ids.length, Number.isInteger(g?.used) ? g.used : 0) });
     }
+    /** Slot → who paid for it, when that isn't the owner. */
+    const paid = new Map();
+    for (const [pid, ids] of Object.entries(store.data.paid ?? {})) if (Array.isArray(ids)) for (const i of ids) if (structure.pieces[i]) paid.set(i, pid);
     s = {
-      store, structure, wires, crew: store.data.crew ?? {}, doors: new Set(), guests, by, stale: false,
+      store, structure, wires, crew: store.data.crew ?? {}, doors: new Set(), guests, by, paid, stale: false,
       components: structure.pieces.filter((p) => p && isComponent(p.t)).length,
     };
     sites.set(n, s);
@@ -87,6 +94,17 @@ export function register(hub) {
     return [...slots].map(([pid, ids]) => [pid, s.guests.get(pid).name, ids]);
   }
 
+  /** What the racks have made up to now. */
+  function racks(s) {
+    const r = s.store.data.racks ?? { n: 0, rate: 0, room: 0, at: hub.now() };
+    const t = hub.now();
+    return { n: Math.max(r.n, Math.min(r.room, r.n + (r.rate * Math.max(0, t - r.at)) / 60_000)), rate: r.rate, room: r.room, at: t };
+  }
+  function tellRacks(n) {
+    const { n: made, rate, room } = racks(site(n));
+    for (const c of hub.clients.values()) if (c.profile.pid === ownerOf(n)) hub.send(c, { type: 'racks', lot: n, n: made, rate, room });
+  }
+
   /** Written out a few seconds later; encoding the whole build on every click would be a waste. */
   const touch = (s) => { s.stale = true; };
   function settleSaves() {
@@ -95,9 +113,21 @@ export function register(hub) {
       s.stale = false;
       while (s.wires.length && !s.wires.at(-1)) s.wires.pop();
       Object.assign(s.store.data, { v: 1, build: encodeBuild(s.structure.pieces), wires: s.wires, crew: s.crew, guests: Object.fromEntries(guestList(s).map(([pid, name, ids]) => [pid, { name, used: s.guests.get(pid).used, ids }])) });
+      const paid = {};
+      for (const [i, pid] of s.paid) (paid[pid] ??= []).push(i);
+      s.store.data.paid = paid;
+      const at = { wires: s.wires.filter(Boolean) };
+      const night = s.structure.count ? scorePower(s.structure, [], { night: true, ...at }) : null;
+      const count = s.structure.pieces.filter((p) => p && PIECES[p.t].key === 'server').length;
+      // Half the time it's night, and panels sleep.
+      const rate = count && night ? (rateOf(night) + rateOf(scorePower(s.structure, [], at))) / 2 : 0;
+      if (count || s.store.data.racks) {
+        s.store.data.racks = { ...racks(s), rate, room: roomIn(count) };
+        tellRacks(n);
+      }
       s.store.save();
-      if (s.structure.count) {
-        const { lights } = scorePower(s.structure, [], { night: true, wires: s.wires.filter(Boolean) });
+      if (night) {
+        const { lights } = night;
         const next = { shape: shapeOf(s.structure.pieces), lit: Math.min(1, Math.round(lights * 12.5) / 100) };
         const was = index.data.shapes[n];
         // The same object means nothing anyone could see from there has changed.
@@ -139,6 +169,9 @@ export function register(hub) {
     const s = site(n);
     const owner = ownerOf(n);
     const { pid } = client.profile;
+    if (who === 'owner' && !s.structure.count && !hub.hasAccount(client)) return no('account');
+    let purse = hub.tokens.of(client.profile);
+    const had = purse;
     const guest = who === 'guest' ? s.guests.get(pid) ?? { name: client.name, used: 0 } : null;
     if (guest && !s.guests.has(pid) && s.guests.size >= MAX_GUESTS) {
       // Make room by forgetting someone who has nothing standing here.
@@ -165,10 +198,14 @@ export function register(hub) {
       }
       if (s.structure.taken(p)) { why = 'taken'; return; }
       if (!s.structure.test(p)) return;
+      const price = priceOf(p.t, p.m);
+      if (price > purse) { why = 'tokens'; return; }
       // The browser has already drawn it in a slot of its own choosing; keep that when it's free.
       const want = Array.isArray(msg.s) ? msg.s[i] : undefined;
       const slot = Number.isInteger(want) && want >= 0 && want < Math.min(MAX_PIECES, s.structure.pieces.length + 64) && !s.structure.pieces[want] ? want : undefined;
       const id = s.structure.add(p, slot);
+      purse -= price;
+      if (who !== 'owner') s.paid.set(id, pid);
       if (isComponent(p.t)) s.components++;
       if (guest) {
         guest.used++;
@@ -181,23 +218,30 @@ export function register(hub) {
     });
     if (!ids.length) return no(why);
     touch(s);
+    hub.tokens.add(client.profile, purse - had); // ahead of the pieces, so the number never jumps back
     tell(n, { type: 'piece_add', k, by: client.id, ids, ps, ...(guest && { guest: [pid, guest.name] }) });
   }, { perSecond: 14, burst: 40 });
 
   /** Pieces out, whatever stood on them down, and their cables gone. */
-  function take(s, ids, pid = '') {
+  function take(s, ids, pid = '', owner = '') {
     const count = (list) => { for (const i of list) if (s.structure.pieces[i] && isComponent(s.structure.pieces[i].t)) s.components--; };
     count(ids);
     const before = s.structure.pieces.slice();
     const fell = s.structure.remove(ids);
     for (const i of fell) if (isComponent(before[i].t)) s.components--;
+    /** Everything goes back to whoever paid. @type {Map<string, number>} */
+    const back = new Map();
     for (const i of [...ids, ...fell]) {
+      const payer = s.paid.get(i) ?? owner;
+      if (payer && before[i]) back.set(payer, (back.get(payer) ?? 0) + priceOf(before[i].t, before[i].m));
+      s.paid.delete(i);
       const guest = s.by.get(i) === pid && s.guests.get(pid);
       if (guest) guest.used--;
       s.by.delete(i);
       s.doors.delete(i);
     }
     s.wires.forEach((w, i) => { if (w && !(s.structure.pieces[w[0]] && s.structure.pieces[w[1]])) s.wires[i] = null; });
+    for (const [who, n] of back) hub.tokens.addTo(who, n);
     return fell;
   }
 
@@ -215,7 +259,7 @@ export function register(hub) {
       again(client, n);
       return;
     }
-    const fell = take(s, ids, client.profile.pid);
+    const fell = take(s, ids, client.profile.pid, ownerOf(n));
     touch(s);
     tell(n, { type: 'piece_del', by: client.id, ids, fell });
   }, { perSecond: 10, burst: 30 });
@@ -278,6 +322,21 @@ export function register(hub) {
     tell(n, { type: 'door', id: msg.id, open });
   }, { perSecond: 4, burst: 10 });
 
+  /** Empty the racks. Only whoever lives there, and only from close by. */
+  hub.on('rack_take', (client, msg) => {
+    const n = lotNumber(msg);
+    if (n < 0 || role(client, n) !== 'owner') return;
+    const s = site(n);
+    if (!s.structure.pieces.some((p) => p && PIECES[p.t].key === 'server' && within(client, n, p, DOOR_REACH))) return;
+    const r = racks(s);
+    const whole = Math.floor(r.n);
+    if (whole < 1) return;
+    s.store.data.racks = { ...r, n: r.n - whole };
+    s.store.save();
+    hub.tokens.add(client.profile, whole);
+    tellRacks(n);
+  }, { perSecond: 1, burst: 3 });
+
   hub.on('crew_add', (client, msg) => {
     const own = hub.land.lotOf(client.profile.pid);
     const other = [...hub.clients.values()].find((c) => c.id === msg.id);
@@ -339,6 +398,7 @@ export function register(hub) {
       const [, n] = near.sort((a, b) => a[0] - b[0])[0];
       const s = site(n);
       client.builds.add(n);
+      if (s.store.data.racks && ownerOf(n) === client.profile.pid) tellRacks(n);
       hub.send(client, {
         type: 'build', lot: n, build: encodeBuild(s.structure.pieces), wires: s.wires, doors: [...s.doors],
         guests: guestList(s).filter(([pid, , ids]) => ids.length && (role(client, n) !== 'guest' || pid === client.profile.pid)),
@@ -378,6 +438,7 @@ export function register(hub) {
     Object.assign(s, { wires: [...wires], crew, components: pieces.filter((p) => p && isComponent(p.t)).length });
     s.by.clear();
     s.guests.clear();
+    s.paid.clear();
     touch(s);
   }
 

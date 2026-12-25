@@ -5,15 +5,18 @@ import { state } from './state.js';
 import { on } from './bus.js';
 import { el, onKey } from './ui.js';
 import { pieceGeometry } from './build-mesh.js';
-import { clearLeftBehind, hand, leftBehind, place, setFree, stop, take, takeAway, turnHand, undoLast, toggleBuild, within } from './build-mode.js';
+import { clearLeftBehind, hand, leftBehind, marked, place, setAway, setFree, stop, take, turnHand, undoLast, toggleBuild, within } from './build-mode.js';
 import { crews, letIn } from './build-store.js';
 import { home } from './land.js';
+import { purse } from './tokens.js';
 import { MATERIALS, PIECES, TINTS } from '../shared/pieces.js';
+import { priceOf } from '../shared/tokens.js';
 
 const GROUPS = [['floor', 'Ground'], ['wall', 'Walls'], ['frame', 'Frame'], ['roof', 'Roof'], ['stairs', 'Stairs'], ['inside', 'Living'], ['power', 'Power']];
 /** More of the kit turns up as you build. Pieces standing on the lot → tier. */
 const TIERS = [0, 9, 36];
 const ICON = 96;
+const BIN = '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13"/>';
 const NEAR_FRIEND = 50;
 /** Leave the choice alone this long and the strip steps back. */
 const QUIET_AFTER = 4;
@@ -54,14 +57,14 @@ function build() {
   root = el('section', 'build');
   root.setAttribute('aria-label', 'Building');
   root.hidden = true;
-  part = { kinds: el('div', 'build__kinds'), pieces: el('div', 'build__pieces'), made: el('div', 'build__made'), friend: el('button', 'build__friend') };
+  part = { kinds: el('div', 'build__kinds'), pieces: el('div', 'build__pieces'), made: el('div', 'build__made'), friend: el('button', 'build__friend'), purse: el('p', 'build__purse') };
   part.kinds.setAttribute('role', 'tablist');
   const row = el('div', 'build__row');
   row.append(part.pieces, part.made);
   const touch = el('div', 'build__hands');
   touch.append(
     touchButton('undo', 'Undo', '<path d="M9 7 4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-3"/>', undoLast),
-    touchButton('away', 'Take away', '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13"/>', takeAway),
+    touchButton('away', 'Take away', BIN, () => setAway(!hand.away)),
     touchButton('free', 'Place freely', '<path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/>', () => setFree(!hand.free)),
     touchButton('turn', 'Turn', '<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 2.5v4.3h-4.3"/>', () => turnHand(1)),
     touchButton('put', 'Place', '<path d="m5 12.5 4.5 4.5L19 7.5"/>', place),
@@ -69,7 +72,7 @@ function build() {
   const close = touchButton('close', 'Stop building', '<path d="m6 6 12 12M18 6 6 18"/>', stop);
   /** @type {HTMLButtonElement} */ (part.friend).type = 'button';
   part.friend.hidden = true;
-  root.append(part.friend, touch, close, part.kinds, row);
+  root.append(part.friend, touch, close, part.purse, part.kinds, row);
   document.body.append(root);
   for (let i = 0; i < 9; i++) {
     onKey(`Digit${i + 1}`, () => {
@@ -98,6 +101,7 @@ function show(g) {
     hand.brush = false;
     hand.tint = 0;
   }
+  setAway(false);
   const first = list()[0];
   if (first && PIECES[hand.t].group !== g) take({ t: first.id });
   else refreshStrip();
@@ -121,7 +125,8 @@ export function refreshStrip() {
   group = PIECES[hand.t].group;
   const pieces = list();
   const d = PIECES[hand.t];
-  const key = `${group}|${pieces.length}|${hand.t}|${hand.m}|${hand.tint}|${hand.free}|${hand.brush}`;
+  tally();
+  const key = `${group}|${pieces.length}|${hand.t}|${hand.m}|${hand.tint}|${hand.free}|${hand.away}|${house.structure.count > 0}|${hand.brush}`;
   if (key === drawn) return;
   const samePieces = drawn.split('|').slice(0, 2).join('|') === `${group}|${pieces.length}` && !drawn.endsWith('true');
   drawn = key;
@@ -156,7 +161,7 @@ export function refreshStrip() {
   if (!hand.brush) {
     for (const b of /** @type {Iterable<HTMLElement>} */ (part.pieces.children)) {
       const mine = b.dataset.id === String(hand.t);
-      b.setAttribute('aria-pressed', String(mine));
+      b.setAttribute('aria-pressed', String(mine && !hand.away));
       if (mine) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
   }
@@ -164,8 +169,41 @@ export function refreshStrip() {
   part.made.replaceChildren(
     ...(mats.length > 1 ? mats.map((m) => swatch(MATERIALS[m].name, MATERIALS[m].color, m === hand.m, () => take({ t: hand.t, m }))) : []),
     ...(tier ? [brush()] : []),
+    ...(house.structure.count ? [bin()] : []),
   );
+  root.classList.toggle('is-away', hand.away);
   root.classList.toggle('is-free', hand.free);
+}
+
+/** Seconds left of saying where to find more. */
+let dear = 0;
+/** They tried to put down something they can't pay for. */
+export function tooDear() {
+  dear = 5;
+  tally();
+}
+
+/** What it costs, or what comes back, and what you have. */
+function tally() {
+  if (!house) return;
+  const have = purse();
+  const cost = priceOf(hand.t, hand.m);
+  const n = marked();
+  const text = hand.away ? (n > 1 ? `Takes away ${n} pieces` : n ? 'Takes it away' : 'Point at something to take away')
+    : dear > 0 ? 'Not enough. Find loose ground' : hand.brush ? `${have} tokens` : `${cost} of ${have} tokens`;
+  if (part.purse.textContent !== text) part.purse.textContent = text;
+  part.purse.classList.toggle('is-short', !hand.away && !hand.brush && cost > have);
+}
+
+function bin() {
+  const b = /** @type {HTMLButtonElement} */ (el('button', 'build__brush build__bin'));
+  b.type = 'button';
+  b.title = 'Take away';
+  b.setAttribute('aria-label', 'Take away');
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${BIN}</svg>`;
+  b.setAttribute('aria-pressed', String(hand.away));
+  b.addEventListener('click', () => { b.blur(); setAway(!hand.away); });
+  return b;
 }
 
 function brush() {
@@ -177,6 +215,7 @@ function brush() {
   b.setAttribute('aria-pressed', String(hand.brush));
   b.addEventListener('click', () => {
     b.blur();
+    setAway(false);
     hand.brush = !hand.brush;
     if (!hand.brush) hand.tint = 0;
     refreshStrip();
@@ -242,6 +281,7 @@ export function updateStrip(/** @type {number} */ delta) {
   seeOff(delta);
   if (!house) return;
   still += delta;
+  if (dear > 0 && (dear -= delta) <= 0) tally();
   if (quiet !== still > QUIET_AFTER) {
     quiet = !quiet;
     root?.classList.toggle('is-quiet', quiet);
@@ -378,6 +418,7 @@ function friend(/** @type {number} */ delta) {
     part.friend.hidden = true;
   };
 }
+on('tokens', tally);
 on('net:close', () => {
   offered = '';
   visits.clear();

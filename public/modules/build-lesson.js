@@ -148,9 +148,9 @@ export function updateLesson(delta, eye) {
   const near = state.player.position.distanceTo(new THREE.Vector3(h.at.x, 0, h.at.z)) < 90;
   waited = near && !state.buildMode && !h.structure.count ? waited + passed : 0;
   guideTo(step.key ?? '');
-  if (step.key && offered !== step.id && state.buildMode) {
+  if (step.key && offered !== step.id && state.buildMode && !hand.away) {
     offered = step.id;
     if (PIECES[hand.t].key !== step.key) take({ t: BY_KEY[step.key].id, m: step.m });
   }
-  say(near && !speaking() ? (state.isTouchDevice && step.touch) || step.line : '');
+  say(near && !speaking() && !hand.away ? (state.isTouchDevice && step.touch) || step.line : '');
 }

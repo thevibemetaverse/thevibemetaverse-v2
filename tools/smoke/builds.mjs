@@ -31,6 +31,10 @@ export async function run(check, { join, sleep, restart }) {
   check('your own lot arrives empty', ada.last('build')?.lot === lot && !ada.last('build').build);
   check('and whoever stands near gets it too', bo.last('build')?.lot === lot);
 
+  add(ada, [ground], 6);
+  await sleep(150);
+  check('a first house needs an account', ada.last('piece_no')?.k === 6 && ada.last('piece_no').why === 'account' && !ada.last('piece_add'));
+  await ada.keep();
   add(ada, [ground], 7, [0]);
   await sleep(150);
   const put = bo.last('piece_add');

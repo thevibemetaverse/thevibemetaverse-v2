@@ -2,7 +2,7 @@
 /**
  * Building. B opens it on your own ground. Look, click, and it's there.
  *
- *   click place · right click or X take away · R or wheel turn · middle click copy · Shift place freely · Z undo
+ *   click place · right click or X take away · the bin: point at things and click them away · R or wheel turn · middle click copy · Shift place freely · Z undo
  *
  * With fingers: tap a spot and the piece goes there, tap the piece to set it down, slide it to move it. Anywhere else, a drag looks round.
  */
@@ -19,9 +19,11 @@ import { whisper } from './say.js';
 import { ghostMaterial } from './build-material.js';
 import { pieceGeometry } from './build-mesh.js';
 import { findPlace } from './build-snap.js';
+import { purse } from './tokens.js';
 import { addPieces, addWire, allowed, paintPiece, removePieces, roleAt, siteHere, yours } from './build-store.js';
-import { closeStrip, openStrip, refreshStrip } from './build-ui.js';
+import { closeStrip, openStrip, refreshStrip, tooDear } from './build-ui.js';
 import { BY_KEY, PIECES, YAWS, quantize, rotate, tiltOf, yawOf } from '../shared/pieces.js';
+import { priceOf } from '../shared/tokens.js';
 import { nextSpot } from '../shared/first-house.js';
 
 /** @typedef {import('../shared/pieces.js').Piece} Piece */
@@ -50,7 +52,7 @@ const MAX_UNDO = 80;
 const LEAVE_AT = 150;
 
 /** What's in your hand. */
-export const hand = { t: BY_KEY.foundation.id, m: BY_KEY.foundation.mats[0], tint: 0, yaw: 0, tilt: 0, turned: false, free: false, brush: false };
+export const hand = { t: BY_KEY.foundation.id, m: BY_KEY.foundation.mats[0], tint: 0, yaw: 0, tilt: 0, turned: false, free: false, brush: false, away: false };
 /** Where the piece in your hand would go now, in the lot's axes. */
 export const aimed = () => plan;
 
@@ -114,8 +116,14 @@ export function within() {
 }
 
 function start() {
-  house = within();
-  if (!house) return;
+  const here = within();
+  if (!here) return;
+  // Your first house needs somebody it belongs to.
+  if (roleAt(here) === 'owner' && !here.structure.count && !state.account) {
+    emit('account:needed', { next: start });
+    return;
+  }
+  house = here;
   if (house.lot !== undoLot) undo.length = 0;
   undoLot = house.lot;
   state.buildMode = true;
@@ -166,6 +174,7 @@ export function stop() {
   plan = null;
   if (ghost) ghost.visible = false;
   if (hint) hint.visible = false;
+  setAway(false);
   slide.id = -1;
   document.body.classList.remove('is-building');
   closeStrip();
@@ -184,6 +193,7 @@ export function take({ t, m, tint }) {
   hand.m = m !== undefined && d.mats.includes(m) ? m : d.mats.includes(hand.m) ? hand.m : d.mats[0];
   if (tint !== undefined) hand.tint = tint;
   hand.brush = false;
+  setAway(false);
   const key = `${t}:${hand.m}`;
   let g = shapes.get(key);
   if (!g) shapes.set(key, (g = pieceGeometry(t, hand.m)));
@@ -311,7 +321,7 @@ function aim() {
   const ready = suggested(h);
   showHint(h, ready && !ready.pulls ? ready.piece : null);
   const { piece, strength } = ready?.pulls ? ready : findPlace(h, { from: h.toLocal(from), to: h.toLocal(to), hit, at: h.toLocal(seen.at), deep: seen.deep, room: indoors && state.camera && state.player ? Math.max(4, state.camera.position.distanceTo(state.player.position) - 4) : undefined }, hand);
-  const ok = strength > 0 && allowed(h, piece);
+  const ok = strength > 0 && allowed(h, piece) && priceOf(piece.t, piece.m) <= purse();
   const moved = !plan || plan.piece.x !== piece.x || plan.piece.y !== piece.y || plan.piece.z !== piece.z || plan.piece.turn !== piece.turn;
   plan = { piece, strength, ok };
   if (!moved || !ghost) return;
@@ -339,6 +349,7 @@ function refuse() {
 /** Put it down. */
 export function place() {
   if (!house) return;
+  if (hand.away) return takeAway();
   if (hand.brush) {
     const seen = look();
     const p = seen && house.pieces[seen.slot];
@@ -350,7 +361,11 @@ export function place() {
   }
   aim();
   if (!plan) return;
-  if (!plan.ok) return refuse();
+  if (!plan.ok) {
+    refuse();
+    if (plan.strength > 0 && priceOf(plan.piece.t, plan.piece.m) > purse()) tooDear();
+    return;
+  }
   const { piece } = plan;
   remember({ add: addPieces(house, [piece]).map((i) => /** @type {[number, Piece]} */ ([i, piece])) });
   emit('build:placed', { house, piece: plan.piece });
@@ -371,6 +386,7 @@ export function takeAway() {
   if (!yours(house, [seen.slot])) return refuse();
   const who = roleAt(house) === 'guest' ? undefined : house.guests.get(seen.slot);
   takeSlots(house, [seen.slot], seen.at);
+  unmark();
   if (who) tidied = { lot: house.lot, ...who, at: performance.now() };
 }
 
@@ -384,6 +400,77 @@ function takeSlots(h, slots, at) {
   sinceAim = 1;
   refreshStrip();
 }
+
+// ── The bin: see what goes before it goes ─────────────────────
+
+/** More than this and the rest come down unmarked. */
+const MOST_MARKED = 40;
+/** What a click would take, and after it whatever that brings down. @type {number[]} */
+let doomed = [];
+let doomedKey = '';
+/** @type {THREE.Mesh[]} */
+const marks = [];
+/** @type {ReturnType<typeof ghostMaterial> | null} */
+let ember = null;
+
+/** Pick up the bin, or put it down. */
+export function setAway(/** @type {boolean} */ on_) {
+  if (hand.away === on_) return;
+  hand.away = on_;
+  if (on_) hand.brush = false;
+  unmark();
+  plan = null;
+  sinceAim = 1;
+  refreshStrip();
+}
+function unmark() {
+  doomed = [];
+  doomedKey = '';
+  for (const m of marks) m.visible = false;
+}
+
+function mark() {
+  if (!house) return;
+  const h = house;
+  const seen = look();
+  const slot = seen && h.pieces[seen.slot] ? seen.slot : -1;
+  const key = `${slot}:${h.structure.count}`;
+  if (key === doomedKey) return;
+  unmark();
+  doomedKey = key;
+  if (slot < 0) return void refreshStrip();
+  const mine = yours(h, [slot]);
+  doomed = mine ? [slot, ...h.structure.falls([slot])] : [];
+  if (!ember) {
+    ember = ghostMaterial();
+    ember.depthWrite = false;
+    // Drawn on the thing itself, so a touch in front of it.
+    ember.polygonOffset = true;
+    ember.polygonOffsetFactor = -2;
+    ember.polygonOffsetUnits = -2;
+    ember.uniforms.uTone.value.set(1.5, 0.36, 0.2);
+  }
+  doomed.slice(0, MOST_MARKED).forEach((i, n) => {
+    const p = /** @type {Piece} */ (h.pieces[i]);
+    const id = `${p.t}:${p.m}`;
+    let g = shapes.get(id);
+    if (!g) shapes.set(id, (g = pieceGeometry(p.t, p.m)));
+    let m = marks[n];
+    if (!m) {
+      m = marks[n] = new THREE.Mesh(g, /** @type {ReturnType<typeof ghostMaterial>} */ (ember));
+      m.frustumCulled = false;
+      m.renderOrder = 6;
+      state.scene?.add(m);
+    }
+    m.geometry = g;
+    h.toWorld(p.x, p.y, p.z, m.position);
+    m.rotation.set((tiltOf(p.turn) / 8) * Math.PI * 2, (yawOf(p.turn) / YAWS) * Math.PI * 2 + h.at.yaw, 0, 'YXZ');
+    m.visible = true;
+  });
+  refreshStrip();
+}
+/** How many things a click would take. */
+export const marked = () => doomed.length;
 
 /** Whose addition you last took away. @type {{ lot: number, pid: string, name: string, at: number } | null} */
 let tidied = null;
@@ -454,7 +541,7 @@ function bindPointer(/** @type {HTMLElement} */ canvas) {
   };
   /** Under your finger, the piece itself? @param {PointerEvent} e @param {number} [reach] */
   const onPiece = (e, reach = THUMB) => {
-    if (!house || !plan || !ghost?.visible || !state.camera || hand.brush) return false;
+    if (!house || !plan || !ghost?.visible || !state.camera || hand.brush || hand.away) return false;
     const [x, y] = spot(e.clientX, e.clientY);
     const at = onScreen(house, plan.piece, hand.t);
     if (at.z > 1) return false;
@@ -498,13 +585,20 @@ function bindPointer(/** @type {HTMLElement} */ canvas) {
     if (touch) {
       // A finger points first. On the piece itself, it sets it down.
       if (onPiece(e)) return place();
+      const marked = doomed[0] ?? -1;
       point(e);
+      // The first tap marks what would go; a second on the same thing takes it.
+      if (hand.away) {
+        mark();
+        if (marked >= 0 && doomed[0] === marked) takeAway();
+        return;
+      }
       sinceAim = 1;
       return;
     }
     point(e);
     sinceAim = 1;
-    if (e.button === 0) place();
+    if (e.button === 0) place(); // or takes away, with the bin in hand
     else if (e.button === 2) takeAway();
     else if (e.button === 1) copy();
   });
@@ -545,6 +639,8 @@ export function initBuildMode() {
   });
   on('build:refused', ({ why }) => {
     refuse();
+    if (why === 'tokens') tooDear();
+    if (why === 'account') { stop(); emit('account:needed', { next: start }); }
     if (why === 'guest') whisper('That’s all you can add here for now.');
   });
 }
@@ -568,9 +664,11 @@ export function updateBuildMode(delta) {
   sinceAim += delta;
   if (sinceAim > AIM_EVERY) {
     sinceAim = 0;
-    if (hand.brush) {
+    if (hand.brush || hand.away) {
       ghost.visible = false;
       plan = null;
+      if (hint) hint.visible = false;
+      if (hand.away) mark();
     } else aim();
   }
   if (facing !== null) {

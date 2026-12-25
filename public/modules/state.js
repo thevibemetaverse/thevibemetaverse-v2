@@ -92,6 +92,8 @@ import {
  * @property {boolean} grounded - local player is standing on something
  * @property {number} moveFlags - local MOVE_FLAGS bitmask, sent with every state update
  * @property {{ pid: string, dust: number, xp: number, level: number }} wallet - server-owned
+ * @property {number} tokens - what you build with, as the server last said (tokens.js)
+ * @property {string} account - the name your home is kept under, or ''
  * @property {number} pingMs
  * @property {Record<string, string | null>} cosmetics - equipped item id per slot (shared/catalog.js)
  * @property {boolean} buildMode - block editor active; digit keys pick blocks
@@ -152,6 +154,8 @@ export const state = {
   grounded: true,
   moveFlags: 0,
   wallet: { pid: '', dust: 0, xp: 0, level: 1 },
+  tokens: 0,
+  account: '',
   pingMs: 0,
   cosmetics: {},
   buildMode: false,

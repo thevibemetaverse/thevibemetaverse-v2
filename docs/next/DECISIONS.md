@@ -102,3 +102,14 @@
 
 - **One server, one disk.** Deploys stop the old server before starting the new one. A minute away is better than two
   servers writing over each other's saves.
+
+## Tokens
+
+- **One resource, one number.** On screen while you build, and for a moment when it changes. Never otherwise.
+- **Taking down gives back everything,** to whoever paid. A price should make you choose, not make you afraid to try.
+- **A first house is 90 of the 400 you start with.** Scarcity is for the big house, not the first evening.
+- **Racks make tokens, generators only make power.** So a good income is a wiring and cooling puzzle, which building already
+  was. They hold a limited amount and somebody has to come home and empty them. Standing about earns nothing.
+- **Everyone has their own go at loose ground,** and two people at the same one each get more. Nobody races for it.
+- **An account before the first piece of your own house.** The owner asked for it. Looking round, the lamp, the jobs and helping
+  in somebody else's house stay open to everyone. A house started before this rule carries on without one.
