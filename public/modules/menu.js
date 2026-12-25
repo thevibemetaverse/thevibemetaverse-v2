@@ -11,7 +11,7 @@ let list;
 export const menuOpen = () => root?.classList.contains('is-open') ?? false;
 
 /** Reading order; anything not named here goes at the end. */
-const ORDER = ['home', 'wardrobe', 'journal', 'people', 'photo', 'emotes', 'chat', 'mute'];
+const ORDER = ['home', 'wardrobe', 'journal', 'people', 'photo', 'emotes', 'chat', 'mute', 'account'];
 
 function show(/** @type {boolean} */ open) {
   if (open) {

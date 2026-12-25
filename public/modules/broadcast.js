@@ -28,10 +28,11 @@ let finished = false;
 let sinceRing = 0;
 export const touchBroadcast = { down: false };
 
-/** @type {THREE.Points} */
+/** @typedef {{ points: THREE.Points, uniforms: Record<string, THREE.IUniform> }} Tips */
+/** @type {Tips} */
 let tips;
-/** @type {THREE.ShaderMaterial} */
-let tipMaterial;
+/** Everyone else's hands. @type {Map<string, Tips>} */
+const otherTips = new Map();
 
 /** @param {Target} t @returns {() => void} unregister */
 export function addBroadcastTarget(t) {
@@ -51,11 +52,11 @@ export function linkedPlayers() {
   return out;
 }
 
-/** Light at both hands: two points, one draw call. */
-function createTips() {
+/** Light at both hands: two points, one draw call. @param {THREE.Object3D} body @returns {Tips} */
+function createTips(body) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([4.75, 8.15, 0, -4.75, 8.15, 0], 3));
-  tipMaterial = new THREE.ShaderMaterial({
+  const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uPower: { value: 0 }, uScale: { value: 1 } },
     vertexShader: /* glsl */ `
@@ -73,14 +74,28 @@ function createTips() {
         gl_FragColor = vec4(vec3(0.55, 0.9, 1.0) * core * uPower * (1.0 - smoothstep(0.7, 1.0, d)), 1.0);
       }`,
   });
-  tips = new THREE.Points(geo, tipMaterial);
-  tips.visible = false;
-  tips.frustumCulled = false;
-  state.player?.add(tips);
+  const points = new THREE.Points(geo, material);
+  points.visible = false;
+  points.frustumCulled = false;
+  body.add(points);
+  return { points, uniforms: material.uniforms };
+}
+
+function glow(/** @type {Tips} */ t, /** @type {number} */ goal, /** @type {number} */ delta) {
+  t.uniforms.uPower.value += (goal - t.uniforms.uPower.value) * (1 - Math.exp(-delta * 7));
+  t.uniforms.uScale.value = window.innerHeight * (state.renderer?.getPixelRatio() ?? 1);
+  t.points.visible = t.uniforms.uPower.value > 0.01;
 }
 
 export function initBroadcast() {
-  createTips();
+  if (state.player) tips = createTips(state.player);
+  on('remote:remove', ({ id }) => {
+    const t = otherTips.get(id);
+    if (!t) return;
+    t.points.geometry.dispose();
+    /** @type {THREE.Material} */ (t.points.material).dispose();
+    otherTips.delete(id);
+  });
   initHoldPrompt((down) => { touchBroadcast.down = down; });
   on('emote', ({ target, id }) => {
     if (target !== 'local' && id === 'broadcast') ring(target.group.position, { radius: 9, strength: 0.6, color: 0x7fdcff });
@@ -146,8 +161,13 @@ export function updateBroadcast(/** @type {number} */ delta) {
     }
   }
   const goal = active ? 0.35 + Math.min(1, held / BROADCAST_SECONDS) * 0.65 : 0;
-  const u = tipMaterial.uniforms;
-  u.uPower.value += (goal - u.uPower.value) * (1 - Math.exp(-delta * 7));
-  u.uScale.value = window.innerHeight * (state.renderer?.getPixelRatio() ?? 1);
-  tips.visible = u.uPower.value > 0.01;
+  const linked = active ? linkedPlayers().length : 0;
+  glow(tips, goal * (1 + linked * 0.6), delta);
+  for (const [id, r] of state.remotePlayers) {
+    const out = r.avatar?.emote?.id === 'broadcast';
+    let t = otherTips.get(id);
+    if (!t && !out) continue;
+    if (!t) otherTips.set(id, t = createTips(r.group));
+    glow(t, out ? 1 : 0, delta);
+  }
 }

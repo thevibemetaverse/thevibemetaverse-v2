@@ -36,3 +36,14 @@
 
 /* Chat is a voice in the dark: nothing until someone speaks or you press Enter. */
 .chat:not(.is-open) .chat__form, .chat:not(.is-open) form { opacity: 0; pointer-events: none; }
+
+.panel { border: 0; border-radius: 6px; background: #0c0e13f2; box-shadow: 0 30px 80px #000a; }
+.panel__title { font-weight: 400; font-size: 22px; }
+.btn { border-radius: 4px; font-weight: 500; }
+.account { display: grid; gap: 16px; }
+.account p { margin: 0; line-height: 1.5; color: var(--text-dim); }
+.account .account__line { color: var(--accent); }
+.account .account__line:empty { display: none; }
+.account__field { display: grid; gap: 6px; color: var(--text-dim); font-size: 14px; }
+.account__other { min-height: 44px; border: 0; background: none; color: var(--text-dim); font: 400 15px var(--font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.field { border-radius: 4px; background: #ffffff0a; }

@@ -27,7 +27,9 @@ export const env = {
 
 /** Fraction of the cycle that is daytime. */
 const DAY_SHARE = 0.64;
-const debugPhase = Number.parseFloat(new URLSearchParams(location.search).get('time') ?? '');
+let debugPhase = Number.parseFloat(new URLSearchParams(location.search).get('time') ?? '');
+/** Pin the time of day, or let it run again with NaN. For screenshots and film. @param {number} phase */
+export const setPhase = (phase) => { debugPhase = phase; };
 
 /** Call once per frame before anything that reads `env`. */
 export function updateEnv() {
