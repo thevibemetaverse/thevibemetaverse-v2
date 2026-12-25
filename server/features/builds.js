@@ -1,4 +1,5 @@
 import { mkdirSync } from 'fs';
+import { beforeFlush } from '../store.js';
 import { join } from 'path';
 import {
   GUEST, MAX_COMPONENTS, MAX_PIECES, MAX_WIRES, PIECES, Structure, TINTS, WIRE_REACH, decodeBuild, encodeBuild, inTheWay, isComponent, onLot, quantize, shapeOf, validPiece,
@@ -281,6 +282,8 @@ export function register(hub) {
     const s = site(own.i);
     if (Object.keys(s.crew).length >= MAX_CREW) return;
     s.crew[other.profile.pid] = other.name;
+    other.profile.ext.keep = true; // a key to somebody's house is never handed on
+    hub.saveProfiles();
     touch(s);
     tell(own.i, { type: 'crew', crew: Object.entries(s.crew) });
   }, { perSecond: 1, burst: 4 });
@@ -353,7 +356,7 @@ export function register(hub) {
     }
   });
   // Nothing built in the last two seconds is lost to a deploy.
-  for (const signal of ['SIGTERM', 'SIGINT']) process.prependListener(signal, settleSaves);
+  beforeFlush(settleSaves);
 
   /** Put a finished house on an empty lot. */
   function furnish(n, { pieces, wires, crew }) {

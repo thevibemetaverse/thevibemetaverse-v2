@@ -1,7 +1,8 @@
 import { randomBytes } from 'crypto';
 import { WebSocketServer } from 'ws';
+import { deliver } from './deliver.js';
 import { openStore } from './store.js';
-import { profileForToken, tokenKey, publicWallet, pruneProfiles, saveProfiles, levelForXp } from './profiles.js';
+import { knowWhoIsHere, profileForToken, tokenKey, publicWallet, pruneProfiles, saveProfiles, levelForXp } from './profiles.js';
 import { cleanAvatarUrl, cleanPublicText, clampNumber } from './sanitize.js';
 import { registerFeatures } from './features/index.js';
 import { WORLD_LIMIT } from '../public/shared/land.js';
@@ -36,10 +37,16 @@ const CLIENT_IP_HEADER = (process.env.CLIENT_IP_HEADER ?? '').toLowerCase();
 const MAX_SOCKETS_PER_IP = 40;
 const MAX_CONNECTS_PER_IP_PER_MINUTE = 90;
 const HELLO_TIMEOUT_MS = 10_000;
+/** The first message is the greeting; a few that aren't are forgiven. */
+const MAX_BEFORE_HELLO = 10;
+/** One notice at a time, this far apart. */
+const DISCORD_EVERY_MS = 5_000;
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL || '';
 
+let discordAt = 0;
 function notifyDiscord(playerName, playerCount) {
-  if (!DISCORD_WEBHOOK_URL) return;
+  if (!DISCORD_WEBHOOK_URL || Date.now() - discordAt < DISCORD_EVERY_MS) return;
+  discordAt = Date.now();
   fetch(DISCORD_WEBHOOK_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -141,7 +148,7 @@ export function attachMultiplayerWebSocket(server) {
   const presenceHooks = [];
 
   function send(client, obj) {
-    if (client.ws.readyState === 1) client.ws.send(JSON.stringify(obj));
+    deliver(client.ws, JSON.stringify(obj));
   }
 
   /**
@@ -151,7 +158,7 @@ export function attachMultiplayerWebSocket(server) {
   function broadcast(obj, except = null) {
     const raw = JSON.stringify(obj);
     for (const c of clients.values()) {
-      if (c !== except && c.ws.readyState === 1) c.ws.send(raw);
+      if (c !== except) deliver(c.ws, raw);
     }
   }
 
@@ -258,6 +265,7 @@ export function attachMultiplayerWebSocket(server) {
     }
   });
   hub.every(6 * 3_600_000, () => pruneProfiles());
+  knowWhoIsHere(() => new Set([...clients.values()].map((c) => c.profile)));
 
   /** Short, because every snapshot repeats it for everyone. */
   function newClientId() {
@@ -384,7 +392,16 @@ export function attachMultiplayerWebSocket(server) {
     }
     const helloTimer = setTimeout(() => ws.close(4002, 'no hello'), HELLO_TIMEOUT_MS);
 
+    let strays = 0;
     ws.on('message', (data) => {
+      const client = sockets.get(ws);
+      // Counted before it is read, so rubbish costs whoever sends it the same as sense.
+      if (!client && ++strays > MAX_BEFORE_HELLO) return void ws.terminate();
+      if (client && !takeToken(client, '*', GLOBAL_RATE)) {
+        client.lastSeen = Date.now();
+        if (++client.dropped > MAX_DROPPED_MESSAGES) ws.close(4003, 'flooding');
+        return;
+      }
       let msg;
       try {
         msg = JSON.parse(data.toString());
@@ -393,7 +410,6 @@ export function attachMultiplayerWebSocket(server) {
       }
       if (!msg || typeof msg.type !== 'string') return;
 
-      const client = sockets.get(ws);
       try {
         if (!client) {
           if (msg.type !== 'hello') return;
@@ -402,10 +418,6 @@ export function attachMultiplayerWebSocket(server) {
           return;
         }
         client.lastSeen = Date.now();
-        if (!takeToken(client, '*', GLOBAL_RATE)) {
-          if (++client.dropped > MAX_DROPPED_MESSAGES) ws.close(4003, 'flooding');
-          return;
-        }
         const entry = handlers.get(msg.type);
         if (!entry || !takeToken(client, msg.type, entry.rate)) return;
         entry.handler(client, msg);

@@ -1,4 +1,4 @@
-import { allProfiles, findProfileByPid, levelForXp } from '../profiles.js';
+import { findProfileByPid, levelForXp } from '../profiles.js';
 import { cleanMessage } from './clean-message.js';
 import { register as registerLanterns } from './lanterns.js';
 
@@ -32,8 +32,6 @@ function dailyCounter(owner, key, fresh) {
 }
 
 export function register(hub) {
-  /** Profiles by public id, so friend lists don't scan the whole store. */
-  const byPid = new Map(allProfiles().map((p) => [p.pid, p]));
   /** Connections whose profile was created by this very visit. */
   const newcomers = new WeakSet();
   /**
@@ -52,6 +50,9 @@ export function register(hub) {
     for (const c of hub.clients.values()) if (c.profile.pid === pid) return c;
     return null;
   }
+
+  /** Anyone with a profile, or a guest who is here now. */
+  const person = (pid) => findProfileByPid(pid) ?? onlineClient(pid)?.profile;
 
   const follows = (profile, pid) => Boolean(profile?.ext.social?.friends.some((f) => f.pid === pid));
 
@@ -83,7 +84,7 @@ export function register(hub) {
     const mine = social(client);
     return {
       friends: mine.friends.map((f) => {
-        const profile = byPid.get(f.pid);
+        const profile = person(f.pid);
         const mutual = follows(profile, client.profile.pid);
         return {
           pid: f.pid,
@@ -93,7 +94,7 @@ export function register(hub) {
           lastSeen: mutual ? profile.lastSeen : 0,
         };
       }),
-      asks: mine.asks.map((a) => ({ pid: a.pid, name: byPid.get(a.pid)?.name || a.name })),
+      asks: mine.asks.map((a) => ({ pid: a.pid, name: person(a.pid)?.name || a.name })),
     };
   }
 
@@ -128,7 +129,7 @@ export function register(hub) {
 
   hub.on('friend', (client, msg) => {
     if (typeof msg.pid !== 'string' || !PID_RE.test(msg.pid) || msg.pid === client.profile.pid) return;
-    const target = byPid.get(msg.pid);
+    const target = person(msg.pid);
     if (!target) return;
     if (msg.on === true) follow(client, target);
     else if (msg.on === false) unfollow(client, target);
@@ -183,7 +184,7 @@ export function register(hub) {
   }
 
   hub.on('invited_by', (client, msg) => {
-    const inviter = typeof msg.pid === 'string' && PID_RE.test(msg.pid) ? byPid.get(msg.pid) : null;
+    const inviter = typeof msg.pid === 'string' && PID_RE.test(msg.pid) ? person(msg.pid) : null;
     if (!inviter) {
       hub.send(client, { type: 'invite_host', lot: -1 }); // so they aren't left waiting for nobody
       return;
@@ -216,7 +217,7 @@ export function register(hub) {
 
   hub.on('report', (client, msg) => {
     if (typeof msg.pid !== 'string' || !PID_RE.test(msg.pid) || msg.pid === client.profile.pid) return;
-    const target = byPid.get(msg.pid);
+    const target = person(msg.pid);
     if (!target) return;
     const by = client.profile.pid;
     const now = Date.now();
@@ -235,15 +236,10 @@ export function register(hub) {
   hub.onJoin((client, welcome) => {
     const { profile } = client;
     if (profile.lastSeen === profile.createdAt) newcomers.add(client);
-    byPid.set(profile.pid, profile);
     Object.assign(welcome, friendsPayload(client));
     setTimeout(() => {
       if (hub.clients.has(client.id)) settleInvites(client);
     }, OWED_DELAY_MS).unref();
-  });
-
-  hub.onLeave((client) => {
-    if (isGuest(client)) byPid.delete(client.profile.pid);
   });
 
   registerLanterns(hub);
