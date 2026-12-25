@@ -12,6 +12,9 @@
  * @property {(pos: import('three').Vector3, delta: number) => void} [carry]
  *   Called each frame while this provider's surface is what the player stands on
  *   (moving platforms: apply this frame's platform motion to `pos`).
+ * @property {(from: import('three').Vector3, to: import('three').Vector3) => number} [sight]
+ *   Share of the way from → to before a wall, 0..1. Keeps the camera on your side of it.
+ * @property {boolean} [house] Has rooms: the camera may sit under its floors.
  */
 
 /** Ledges up to this tall are walked onto without jumping. */
@@ -30,14 +33,14 @@ const hit = { y: -Infinity, provider: /** @type {SurfaceProvider | null} */ (nul
 
 /**
  * Highest walkable surface at or below `y + STEP_UP`. Returns a shared object — read it immediately.
- * @param {number} x @param {number} z @param {number} y
+ * @param {number} x @param {number} z @param {number} y @param {boolean} [open] leave houses out
  */
-export function surfaceBelow(x, z, y) {
+export function surfaceBelow(x, z, y, open = false) {
   hit.y = -Infinity;
   hit.provider = null;
   const probe = y + STEP_UP;
   for (const p of providers) {
-    if (!p.heightAt) continue;
+    if (!p.heightAt || (open && p.house)) continue;
     const h = p.heightAt(x, z, probe);
     if (h > hit.y && h <= probe) {
       hit.y = h;
@@ -45,6 +48,13 @@ export function surfaceBelow(x, z, y) {
     }
   }
   return hit;
+}
+
+/** How much of the way from → to is in plain view, 0..1. @param {import('three').Vector3} from @param {import('three').Vector3} to */
+export function clearView(from, to) {
+  let t = 1;
+  for (const p of providers) if (p.sight) t = Math.min(t, p.sight(from, to));
+  return t;
 }
 
 /** Terrain / platform height for placing things. Defaults to looking down from the sky. */

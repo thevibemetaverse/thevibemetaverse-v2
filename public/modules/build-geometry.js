@@ -19,7 +19,7 @@ export const SURFACE_OF = {
 };
 /** What a material multiplies its surface by, linear. */
 const NATURAL = /** @type {Record<number, number[]>} */ ({
-  [MAT.TIMBER]: [1.1, 1.02, 0.95], [MAT.PLASTER]: [1.12, 1.1, 1.05], [MAT.CONCRETE]: [1, 1, 1], [MAT.BRICK]: [1, 1, 1], [MAT.STEEL]: [1, 1, 1],
+  [MAT.TIMBER]: [1.6, 1.6, 1.52], [MAT.PLASTER]: [1.12, 1.1, 1.05], [MAT.CONCRETE]: [1, 1, 1], [MAT.BRICK]: [1, 1, 1], [MAT.STEEL]: [1, 1, 1],
   [MAT.TILE]: [0.42, 0.47, 0.55], [MAT.GLASS]: [1, 1, 1], [MAT.BRASS]: [1, 1, 1], [MAT.IRON]: [0.034, 0.037, 0.043], [MAT.FABRIC]: [0.42, 0.4, 0.36],
 });
 
@@ -47,8 +47,8 @@ const LOOKS = {
   soil: ['plaster', [0.1, 0.065, 0.04]],
   leaf: ['plaster', [0.12, 0.24, 0.07]],
   leafDark: ['plaster', [0.06, 0.15, 0.05]],
-  wood: ['wood', [1.1, 1.02, 0.95]],
-  woodDark: ['wood', [0.5, 0.46, 0.44]],
+  wood: ['wood', [1.6, 1.6, 1.52]],
+  woodDark: ['wood', [0.66, 0.62, 0.58]],
   brass: ['brass', [1, 1, 1]],
   steel: ['steel', [1, 1, 1]],
   concrete: ['concrete', [1, 1, 1]],
@@ -685,14 +685,28 @@ function balustrade(g, half, glass = false, y = 6.2) {
 
 // ── The kit ───────────────────────────────────────────────────
 
+/** A floor laid on a foundation shows, rather than fighting it for the same plane. */
+const LAID = 0.06;
+
 /** @param {Pen} g @param {number} hx @param {number} hz */
 function floorPlate(g, hx, hz) {
   if (g.mat !== MAT.TIMBER) {
-    g.box(-hx, -1, -hz, hx, 0, hz, 0.05);
+    if (g.mat !== MAT.TILE) {
+      g.box(-hx, -1, -hz, hx, LAID, hz, 0.05);
+      return;
+    }
+    // Quarried tiles with a joint between them.
+    g.box(-hx, -1, -hz, hx, LAID - 0.03, hz, 0.02, 0.45);
+    for (let x = -hx; x < hx; x += 4) {
+      for (let z = -hz; z < hz; z += 4) {
+        const [a, b, c, d] = [x + 0.06, x + 3.94, z + 0.06, z + 3.94];
+        g.face([a, LAID, c], [b, LAID, c], [b, LAID, d], [a, LAID, d], [0, 1, 0], 0.84 + g.random() * 0.32);
+      }
+    }
     return;
   }
   // Boards on joists: the ceiling below is worth looking at.
-  g.box(-hx, -0.55, -hz, hx, 0, hz, 0.04);
+  g.box(-hx, -0.55, -hz, hx, LAID, hz, 0.04);
   g.grain = 0;
   g.use('main', 0.82);
   for (let z = -hz + 0.5; z <= hz; z += (2 * hz - 1) / Math.max(1, Math.round(hz / 2.6))) g.box(-hx, -1.35, z - 0.42, hx, -0.5, z + 0.42, 0.05);
@@ -723,8 +737,8 @@ const SHAPES = {
   floor: (g) => floorPlate(g, 8, 8),
   'floor-half': (g) => floorPlate(g, 8, 4),
   'floor-quarter': (g) => floorPlate(g, 4, 4),
-  'floor-corner': (g) => flat(g, TRI, -1, 0),
-  'floor-round': (g) => flat(g, ARC, -1, 0),
+  'floor-corner': (g) => flat(g, TRI, -1, LAID),
+  'floor-round': (g) => flat(g, ARC, -1, LAID),
   deck: (g) => {
     for (let i = 0; i < 10; i++) g.box(-8, -0.45, -8 + i * 1.6 + 0.06, 8, 0, -8 + (i + 1) * 1.6 - 0.06, 0.05, 0.86 + g.random() * 0.26);
     for (const x of [-7.4, 0, 7.4]) g.box(x - 0.4, -1.3, -8, x + 0.4, -0.42, 8, 0.05, 0.8);

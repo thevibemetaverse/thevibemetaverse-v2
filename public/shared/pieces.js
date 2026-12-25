@@ -139,6 +139,7 @@ function def(id, key, name, group, tier, mats, solids, snaps, extra = {}) {
   const lo = [0, 1, 2].map((a) => Math.min(...solids.map((s) => Math.min(s[a], s[a + 3]) - (isSloped(s) && a === 1 ? s[7] : 0))));
   const hi = [0, 1, 2].map((a) => Math.max(...solids.map((s) => Math.max(s[a], s[a + 3]))));
   const probes = probesOf(solids);
+  if (extra.loose) for (const s of solids) if (s[1] === 0) for (const x of [s[0] * 0.8, 0, s[3] * 0.8]) for (const z of [s[2] * 0.8, 0, s[5] * 0.8]) probes.push([x, 0, z]);
   PIECES[id] = BY_KEY[key] = {
     id, key, name, group, tier, mats, solids, snaps, bears: true,
     centre: lo.map((v, a) => (v + hi[a]) / 2), half: lo.map((v, a) => (hi[a] - v) / 2),
@@ -554,7 +555,7 @@ export class Structure {
     let best = grounded(p) ? 1 : 0;
     for (const i of this.near(p)) {
       const q = /** @type {Piece} */ (this.pieces[i]);
-      if (!PIECES[q.t].bears) continue;
+      if (!holds(q, p)) continue;
       const s = this.strength[i] - lossBetween(q, p);
       if (s > best && Structure.touching(p, q)) best = s;
     }
@@ -589,8 +590,8 @@ export class Structure {
     while (queue.length) {
       const i = /** @type {number} */ (queue.pop());
       const from = /** @type {Piece} */ (this.pieces[i]);
-      if (!PIECES[from.t].bears) continue;
       for (const j of this.links[i]) {
+        if (!holds(from, /** @type {Piece} */ (this.pieces[j]))) continue;
         const gain = this.strength[i] - lossBetween(from, /** @type {Piece} */ (this.pieces[j]));
         if (gain <= this.strength[j] + 1e-6) continue;
         this.strength[j] = gain;
@@ -638,8 +639,8 @@ export class Structure {
       for (let n = 0; n < buckets[b].length; n++) {
         const i = buckets[b][n];
         const from = /** @type {Piece} */ (this.pieces[i]);
-        if (!PIECES[from.t].bears) continue;
         for (const j of this.links[i]) {
+          if (!holds(from, /** @type {Piece} */ (this.pieces[j]))) continue;
           const s = this.strength[i] - lossBetween(from, /** @type {Piece} */ (this.pieces[j]));
           if (s > this.strength[j] + 1e-6 && s >= MIN_STRENGTH) put(j, s);
         }
@@ -647,6 +648,9 @@ export class Structure {
     }
   }
 }
+
+/** Walls hold anything; a table holds a kettle but not a roof. @param {Piece} a @param {Piece} b */
+const holds = (a, b) => PIECES[a.t].bears || (!!PIECES[a.t].loose && !!PIECES[b.t].loose);
 
 const w = [0, 0, 0];
 const l = [0, 0, 0];

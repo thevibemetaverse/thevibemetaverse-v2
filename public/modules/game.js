@@ -45,6 +45,7 @@ import { initVista, updateVista } from './vista.js';
 import { initOpening, updateOpening } from './opening.js';
 import { initAccount } from './account.js';
 import { initMenu } from './menu.js';
+import { initBuild, updateBuild } from './build.js';
 
 /**
  * One broken feature must never cost someone the whole world: a feature that
@@ -71,6 +72,7 @@ const FEATURES = [
   ['broadcast', initBroadcast, updateBroadcast],
   ['lamps', initLamps, updateLamps],
   ['vista', initVista, updateVista],
+  ['build', initBuild, updateBuild],
   ['opening', initOpening, updateOpening],
   ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
   ['water', initWater, updateWater],

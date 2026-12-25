@@ -10,6 +10,7 @@ import { state } from './state.js';
 import { env } from './env.js';
 import { TERRAIN_GLSL, terrainUniforms } from './terrain.js';
 import { seededRandom } from './utils.js';
+import { COVER_GLSL, coverUniforms } from './build-cover.js';
 
 /** Rings of [tile size, blade width, share of blades]: dense and fine up close, sparse and broad far out. */
 const RINGS = [
@@ -107,9 +108,9 @@ function scatter(geo, count, seed) {
 function createMeadowMaterial(plantGlsl) {
   const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, terrainUniforms(), uniforms);
+    Object.assign(shader.uniforms, terrainUniforms(), uniforms, coverUniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${TERRAIN_GLSL}\n${PLACEMENT_GLSL}\n${plantGlsl}`)
+      .replace('#include <common>', `#include <common>\n${TERRAIN_GLSL}\n${COVER_GLSL}\n${PLACEMENT_GLSL}\n${plantGlsl}`)
       .replace('#include <beginnormal_vertex>', 'Plant plant = grow();\nvec3 objectNormal = plant.normal;')
       .replace('#include <begin_vertex>', 'vec3 transformed = plant.position;\nvTone = plant.color;')
       .replace(
@@ -176,6 +177,7 @@ const BLADE_GLSL = /* glsl */ `
   Plant grow() {
     vec3 spot = wrapToView(aTile.x);
     vec4 land = terrainAt(spot.xy);
+    land.b *= uncovered(spot.xy);
     float clump = texture2D(uNoiseMap, spot.xy / 31.0).r;
     float size = spot.z * smoothstep(aSeed.z * 0.8, aSeed.z * 0.8 + 0.2, land.b);
     float height = size * mix(0.9, 2.1, aSeed.w) * mix(0.65, 1.35, clump);
@@ -213,6 +215,7 @@ const FLOWER_GLSL = /* glsl */ `
   Plant grow() {
     vec3 spot = wrapToView(${FLOWER_TILE.toFixed(1)});
     vec4 land = terrainAt(spot.xy);
+    land.b *= uncovered(spot.xy);
     // Flowers gather in drifts instead of an even sprinkle.
     float drift = smoothstep(0.48, 0.64, texture2D(uNoiseMap, spot.xy / 75.0 + 0.4).g);
     float size = spot.z * step(0.9, land.b) * step(aSeed.z, 0.08 + drift);

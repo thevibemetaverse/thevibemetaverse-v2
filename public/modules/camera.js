@@ -1,7 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { state } from './state.js';
-import { surfaceBelow } from './physics.js';
+import { clearView, surfaceBelow } from './physics.js';
 import { MOVE_FLAGS } from './net.js';
 import { openPanelId } from './ui.js';
 import {
@@ -42,6 +42,8 @@ const damp = (/** @type {number} */ rate, /** @type {number} */ dt) => 1 - Math.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const focus = new THREE.Vector3();
+/** Share of the wanted distance that isn't behind a wall. */
+let clear = 1;
 const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, tilt: CAMERA_SKY_TILT };
 let trauma = 0;
 let settled = false;
@@ -165,7 +167,7 @@ function easeView(/** @type {number} */ delta) {
 
 /** Lowest height the camera may have at (x, z). */
 function cameraFloor(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ from) {
-  const ground = surfaceBelow(x, z, from).y;
+  const ground = surfaceBelow(x, z, from, true).y;
   const overLake = (x - ZONES.LAKE.x) ** 2 + (z - ZONES.LAKE.z) ** 2 < ZONES.LAKE.r ** 2;
   return Math.max(ground, overLake ? LAKE_LEVEL : SEA_LEVEL) + CAMERA_GROUND_CLEARANCE;
 }
@@ -184,8 +186,12 @@ function placeCamera(camera) {
   const z = focus.z + Math.cos(view.yaw) * flat;
   const y = focus.y + Math.sin(view.pitch) * d;
   camera.position.set(x, Math.max(y, cameraFloor(x, z, Math.max(y, focus.y) + 8)), z);
+  // Indoors: come in front of the wall at once, back out gently.
+  const seen = clearView(focus, camera.position);
+  clear = seen < 1 ? Math.min(clear + 0.02, Math.max(0.12, seen - 1.4 / d)) : clear + (1 - clear) * 0.08;
+  if (clear < 0.995) camera.position.lerpVectors(focus, camera.position, clear);
   camera.lookAt(focus);
-  camera.rotateX(view.tilt);
+  camera.rotateX(view.tilt * clear);
   camera.rotateZ(view.roll);
   if (trauma > 0) shake(camera);
   if (Math.abs(camera.fov - view.fov) > 0.02) {
