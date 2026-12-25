@@ -91,6 +91,12 @@ What exists and works now (read these files before starting; they are short): `s
 9. Commit small on your branch with the trailer given in your instructions. Finish with a short report: what works, what you saw in the
    screenshots, what is weak, what you cut, any line needed in a shared file.
 
+**Growing the world (done, `features/land.js`).** Arms out at the edge of loaded ground loads a little more; people
+linked fingertip to fingertip load `3 × people²` tiles and share them. `mayBuild(x, z)` in `land.js` (client) and
+`hub.land.mayBuild(pid, x, z)` (server) answer "may I build here": your lot, or ground you loaded, so homes grow past
+the lot. Carry something with a `biome` (see `carry.js`) while broadcasting and that is what spreads: ice, sand, stone,
+neon, water. Regions leave such pieces lying around; nobody explains it.
+
 **Building contract.** A piece is 10 bytes: `type u8, material u8, x i16, y i16, z i16` (sixteenths of a unit from the
 lot's center), `turn u8` (24 yaw steps + tilt), `tint u8`. Up to 4,000 a lot. Client bus: `build:changed {lot}`.
 Components are pieces too (types 160 and up). Cables are `[from, to, slack]` rows by piece id, stored with the lot.

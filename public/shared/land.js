@@ -13,6 +13,15 @@ export const GREEN_RADIUS = 310;
 
 export const BIOME = Object.freeze({ GREEN: 1, STREET: 2, STONE: 3, NEON: 4, ICE: 5, SAND: 6, WATER: 7, PLAIN: 8 });
 export const BIOME_MAX = 8;
+/** What a broadcast can spread, beyond plain grass: you have to be carrying a piece of it. */
+export const SEED_BIOMES = Object.freeze([BIOME.STONE, BIOME.NEON, BIOME.ICE, BIOME.SAND, BIOME.WATER]);
+
+/** How long arms must be out before a signal can load ground, seconds. */
+export const SIGNAL_SECONDS = 1.5;
+/** Fingertip to fingertip, with a little slack for the network. */
+export const LINK_REACH = 14;
+/** Tiles one signal loads when `people` are linked: together is always more than the sum. */
+export const signalTiles = (/** @type {number} */ people) => Math.min(120, 3 * people * people);
 
 /** Finished places far out. Lots keep clear of them. */
 export const REGIONS = Object.freeze({

@@ -10,7 +10,7 @@ import { addInteractable } from './interact.js';
  * Bus: `carry:pick {id}` · `carry:drop {id, placed}`
  *
  * @typedef {{ position: { x: number, y: number, z: number }, radius: number, label: string, onPlace: () => void }} Socket
- * @typedef {{ id: string, object: THREE.Object3D, label: string, socket?: () => Socket | null }} Carryable
+ * @typedef {{ id: string, object: THREE.Object3D, label: string, socket?: () => Socket | null, biome?: number }} Carryable - biome: what spreads if you broadcast while holding it
  */
 
 /** @type {Carryable | null} */

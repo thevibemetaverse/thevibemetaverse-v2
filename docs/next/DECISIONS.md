@@ -5,3 +5,10 @@
   shared and permanent without one player's story breaking another's.
 - **Lots are 128 units wide** (they were 24), limit 4,000 pieces.
 - **Hold T to broadcast.** The T-pose run stays as it is.
+- **The world is 6,000 units each way, not 3,000,** so there are 2,593 lots before anyone is turned away.
+- **The studio fanned out once the opening worked,** before building did. The regions don't depend on building.
+- **Levels, stardust, streaks and the journal are off.** Counters are what made the last version feel like a toy. What
+  you've done shows in the world instead.
+- **Floating islands, the whale, fireworks and the plaza's crystal are off.** They were the "flying things".
+- **Loading ground is `3 × people²` tiles.** You can always do it alone; together is plainly better, and nobody says so.
+- **New players get a plain name** (Wren, Ash, Juno), because it's engraved on a lamp.

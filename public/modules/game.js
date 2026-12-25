@@ -34,7 +34,6 @@ import { initPlaza, updatePlaza } from './plaza.js';
 import { initSocial, updateSocial } from './social.js';
 import { initPhotoMode, updatePhotoMode } from './photo-mode.js';
 import { initCosmetics, updateCosmetics } from './cosmetics.js';
-import { initProgress, updateProgress } from './progress.js';
 import { initAudio, updateAudio } from './audio.js';
 import { initEmotes, updateEmotes } from './emotes.js';
 import { initLand, updateLand } from './land.js';
@@ -75,7 +74,6 @@ const FEATURES = [
   ['water', initWater, updateWater],
   ['plaza', initPlaza, updatePlaza],
   ['critters', initCritters, updateCritters],
-  ['progress', initProgress, updateProgress],
   ['cosmetics', initCosmetics, updateCosmetics],
   ['emotes', initEmotes, updateEmotes],
   ['social', initSocial, updateSocial],
