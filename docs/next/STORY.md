@@ -784,7 +784,7 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 *Mika, after mika_lit*
 - Mika. Next door.
 - That was a field, last time I had a light to look at it by.
-- So. Who are you?
+- It says {name} on your lamp. So. Who are you?
 
 **“Did I wake you?”** → Mika’s spare mug
 

@@ -58,6 +58,7 @@ public/
     quest-steps.js           → The things in the world a quest asks you to carry, use or hold
     pocket.js                → The four things in the grass, and what each one does
     street.js                → What your answers left on your street, for everyone to see
+    whoami.js                → The intro: your name on your lamp, then a look at yourself
     notebook.js              → The notebook in the menu
     worn.js                  → Hats, glasses and bags, hung on the Explorer's bones
   textures/                  → Texture assets (keep minimal — prefer procedural)

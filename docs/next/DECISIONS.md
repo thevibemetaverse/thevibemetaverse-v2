@@ -150,6 +150,13 @@
 - **Free has a price you can see.** Same reward, no work, and your street goes gray where visitors can see it. It can be undone.
 - **People who already have a home** find the four things by their lamp on their next visit, and keep all they had.
 
+## Who you are, at your own lamp
+
+- **The intro asks for a name and offers a look at yourself.** The owner asked for both. They come one at a time, in the
+  world: a blank plate on the post before the light, a puddle after it. No form, no screen of its own.
+- **Both can be left alone.** An empty plate keeps the name you were given; "That's me, all right" keeps the clothes.
+- **The look starts on whatever you were just given,** so the first thing you try on is your own.
+
 ## Messages on the ground
 
 - **Anyone can leave a few words anywhere, and whoever finds them sees the writer walk up.** The owner asked for it, after the
