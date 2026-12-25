@@ -81,7 +81,7 @@ export function buildHall(site) {
   }
   kit.box('paint', -100, 9.6, -259.2, 3, 0.4, 2.6, 0x2a2b30);
   kit.box('paint', -100, 9.86, -259.9, 2.4, 0.05, 0.4, 0x5fd6c0, { emit: 1.6 });
-  site.lamps.push({ x: -100, y: 11, z: -260, color: 0xff8a50, reach: 13, power: 0.8 });
+  site.lamps.push({ x: -100, y: 11, z: -258, color: 0xff8a50, reach: 22, power: 2 });
   for (const x of [-126, -74]) {
     for (let k = 0; k < 3; k++) {
       const y = 0.3 + k * 7;

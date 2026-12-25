@@ -110,10 +110,7 @@ export async function init() {
   initRamen(root);
   sendNet({ type: 'ward_state' });
   initFinds(root);
-  initCast(root).then((filled) => {
-    // The booth's stand-in steps down when the real one arrives: they are last in the crowd.
-    if (filled.includes('dj')) /** @type {THREE.InstancedBufferGeometry} */ (/** @type {THREE.Mesh} */ (dancers).geometry).instanceCount--;
-  });
+  initCast();
   createHead(root).catch((err) => console.warn('[ward] head', err));
   state.scene?.add(root);
   ready = true;

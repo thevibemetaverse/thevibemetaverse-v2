@@ -7,7 +7,7 @@ import { COMMON_GLSL, uniforms } from './neon-ward-glsl.js';
 
 /** Body parts the shader can swing. */
 const PART = { body: 0, head: 1, armL: 2, armR: 3, legL: 4, legR: 5, umbrella: 6, coat: 7, hat: 8 };
-/** @typedef {{ x: number, y?: number, z: number, x2?: number, z2?: number, face?: number, mode: 0 | 1 | 2 | 3 | 4, umbrella?: number }} Stranger mode: walk, stand, dance, sit, booth */
+/** @typedef {{ x: number, y?: number, z: number, x2?: number, z2?: number, face?: number, mode: 0 | 1 | 2 | 3, umbrella?: number }} Stranger mode: walk, stand, dance, sit */
 
 /** One person, ten units tall, facing +z. */
 function person() {
@@ -108,10 +108,9 @@ const VERTEX = /* glsl */ `
       p.x += shift * 0.12 * smoothstep(0.0, 8.0, p.y);
       if (aPart == 1.0 || aPart == 8.0) turnY(p, n, shift * 0.6 * sin(uTime * 0.23 + seed * 11.0));
       if (arm > 0.5 && hold < 0.5 && fract(seed * 13.0) < 0.4 && aPart == 2.0) turnX(p, n, 6.4, -1.5 * smoothstep(6.6, 6.0, p.y));
-    } else if (mode < 2.5 || mode > 3.5) {
+    } else if (mode < 2.5) {
       // Dancing: everyone has their own way of being on the same beat.
-      float booth = step(3.5, mode);
-      float will = clamp(0.35 + uClub.x * 0.7 + uClub.z * 0.8 - booth * 0.2, 0.0, 1.0) * step(fract(seed * 5.7), 0.55 + uClub.x * 0.5 + uClub.y + uClub.z);
+      float will = clamp(0.35 + uClub.x * 0.7 + uClub.z * 0.8, 0.0, 1.0) * step(fract(seed * 5.7), 0.55 + uClub.x * 0.5 + uClub.y + uClub.z);
       float freeze = smoothstep(0.93, 0.96, uClub.y);
       float beat = uBeat;
       float f = fract(beat);
@@ -123,12 +122,12 @@ const VERTEX = /* glsl */ `
       if (leg > 0.5) { p.z += 0.5 * hit * will * smoothstep(0.0, 2.4, p.y) * smoothstep(4.8, 2.4, p.y); turnX(p, n, 5.0, -max(0.0, swing * side) * 0.3 * will); }
       if (aPart == 1.0 || aPart == 8.0) turnX(p, n, 8.6, hit * will * 0.28 - 0.4 * freeze);
       if (arm > 0.5) {
-        float up = clamp(step(fract(seed * 3.7), 0.25 + uClub.z * 0.6) * will + uClub.y * will, 0.0, 1.0) * (1.0 - booth);
+        float up = clamp(step(fract(seed * 3.7), 0.25 + uClub.z * 0.6) * will + uClub.y * will, 0.0, 1.0);
         turnX(p, n, 6.4, -1.3 * smoothstep(6.7, 6.0, position.y) * (1.0 - up));
-        turnX(p, n, 8.0, -up * (2.5 + hit * 0.35) - 0.25 - booth * 0.5);
+        turnX(p, n, 8.0, -up * (2.5 + hit * 0.35) - 0.25);
         turnZ(p, n, vec2(1.2 * side, 8.0), side * (0.15 + 0.2 * swing * side + 0.15 * up));
       }
-      face += swing * 0.12 * will + sin(uTime * 0.1 + seed * 30.0) * 0.5 * (1.0 - booth);
+      face += swing * 0.12 * will + sin(uTime * 0.1 + seed * 30.0) * 0.5;
     } else {
       if (leg > 0.5) { turnX(p, n, 2.6, 1.35 * smoothstep(2.7, 2.2, position.y)); turnX(p, n, 4.9, -1.45); }
       if (arm > 0.5) { turnX(p, n, 6.4, -1.0 * smoothstep(6.7, 6.0, position.y)); turnX(p, n, 8.0, -0.6); }
@@ -245,6 +244,5 @@ export function clubPeople() {
     out.push({ x, z, y: 0.3, face: Math.PI + (rand() - 0.5) * 1.6, mode: 2 });
   }
   for (const [x, z, face] of [[-138, -214, -1.5], [-137.6, -206, -1.3], [-137, -232, -1.9], [-60, -190, 0.6], [-64, -187, 3.4], [-128, -186, 1.2], [-124, -188, -1.6]]) out.push({ x, z, y: 0.3, face, mode: 1 });
-  out.push({ x: -100, z: -263.5, y: 4.3, face: 0, mode: 4 });
   return out;
 }

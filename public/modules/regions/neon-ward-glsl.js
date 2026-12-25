@@ -102,7 +102,7 @@ export const COMMON_GLSL = /* glsl */ `
     vec2 out_ = (ij - near_) * vec2(${f1(TUBES.dx)}, ${f1(TUBES.dz)});
     float d = length(vec3(out_, uTubes.x - p.y));
     vec3 to = normalize(vec3(-out_.x, uTubes.x - p.y, -out_.y) + 0.001);
-    return (sum * 0.25 + vec3(0.075, 0.02, 0.006)) * (0.3 + 0.7 * max(dot(n, to), 0.0)) * 5.5 / (1.0 + d * d * 0.009);
+    return (sum * 0.25 + vec3(0.17, 0.05, 0.02)) * (0.3 + 0.7 * max(dot(n, to), 0.0)) * 5.5 / (1.0 + d * d * 0.009);
   }
   float hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 

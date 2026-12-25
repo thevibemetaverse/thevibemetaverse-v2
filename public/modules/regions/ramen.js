@@ -46,6 +46,8 @@ let closedAt = 0;
 let me = '';
 const group = new THREE.Group();
 
+export const ramenPhase = () => shift.phase;
+
 const mine = () => (me in shift.cooks ? shift.cooks[me] : -1);
 const working = () => shift.phase === 'open' && mine() >= 0;
 

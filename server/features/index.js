@@ -9,7 +9,6 @@ import { register as race } from './race.js';
 import { register as events } from './events.js';
 import { register as fishing } from './fishing.js';
 import { register as ward } from './ward.js';
-
 import { register as story } from './story.js';
 
 /** Order only matters for join hooks: progress stamps streaks before others read them. */

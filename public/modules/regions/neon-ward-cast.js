@@ -1,50 +1,68 @@
 // @ts-check
-/** Where the Ward's people stand, once somebody writes them. World coordinates; `heading` as player yaw, 0 faces south (+z). */
-import * as THREE from 'three';
-import { CLUB } from '../../shared/ward.js';
+/** The Ward's four: Noor at the counter, Bex at the door, Low in the booth, Juno at the curb. Who they are is in npc-cast.js. */
+import { state } from '../state.js';
+import { createNpc } from '../npc.js';
+import { HEAD } from '../npc-cast.js';
+import { say } from '../say.js';
+import { finishTalk, nextTalk } from '../story.js';
+import { CLUB, RAMEN } from '../../shared/ward.js';
 import { UPPER, WARD } from './neon-ward-plan.js';
+import { ramenPhase } from './ramen.js';
 
-const at = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => new THREE.Vector3(WARD.x + x, y, WARD.z + z);
+const at = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => ({ x: WARD.x + x, y, z: WARD.z + z });
+const C = { x: RAMEN.x - WARD.x, z: RAMEN.z - WARD.z };
 
+/** World coordinates; heading 0 faces +z. */
 export const anchors = Object.freeze({
-  /** On a crate round the side of the counter, apron off, not coming back in tonight. */
-  cook: { position: at(-10, 0.1, 216), heading: 1.9 },
-  /** Left of the red door. */
-  door: { position: at(-29, UPPER, -152.6), heading: 0.35 },
-  /** Behind the booth. */
-  dj: { position: at(CLUB.floor.x - WARD.x, 4.3, -263.5), heading: 0 },
-  /** Under the line at the mouth of the avenue, looking at a road with nothing on it. */
-  racer: { position: at(80, 0.1, 6), heading: 1.57 },
+  noor: { position: at(C.x + 1.4, 0.1, C.z - 7), heading: 0, pose: 'stir' },
+  bex: { position: at(-29.5, UPPER, -152.4), heading: 0.5, pose: 'folded' },
+  low: { position: at(CLUB.floor.x - WARD.x, 4.3, -263.4), heading: 0, pose: 'deck' },
+  juno: { position: at(84, 0.1, 13), heading: 1.9, pose: 'pockets' },
 });
 
-/** Names npc-cast.js might use for the same person. */
-const ROLES = { cook: ['cook'], door: ['door', 'doorPerson', 'bouncer', 'clubDoor'], dj: ['dj', 'DJ'], racer: ['racer'] };
+/** Out through the gap in the counter, to somewhere you can be watched doing it wrong. */
+const STEP_OUT = [at(C.x - 12.8, 0.1, C.z - 7), at(C.x - 13.4, 0.1, C.z + 2), at(C.x - 13, 0.1, C.z + 9.4)];
 
-/** @type {{ update?: (delta: number) => void }[]} */
-const cast = [];
+/** @type {import('../npc.js').Npc | null} */
+let noor = null;
+let out = false;
+let walking = false;
+let stared = 0;
+let quiet = 0;
 
-/** The people agent's files may not be here yet: then the anchors stay empty. @returns {Promise<string[]>} roles filled */
-export async function initCast(/** @type {THREE.Group} */ root) {
-  /** @type {any} */ let npc;
-  /** @type {any} */ let list;
-  try {
-    [npc, list] = await Promise.all([import('../npc.js'), import('../npc-cast.js')]);
-  } catch {
-    return [];
-  }
-  const all = { ...list, ...(list.CAST ?? list.cast ?? list.default ?? {}) };
-  const filled = [];
-  for (const [role, names] of Object.entries(ROLES)) {
-    const def = names.map((n) => all[n] ?? all[n.toUpperCase()]).find(Boolean);
-    if (!def) continue;
-    const who = npc.createNpc({ ...def, ...anchors[/** @type {keyof typeof anchors} */ (role)] });
-    root.add(who.group);
-    cast.push(who);
-    filled.push(role);
-  }
-  return filled;
+export function initCast() {
+  noor = createNpc({ id: 'noor', ...anchors.noor });
+  for (const id of /** @type {const} */ (['bex', 'low', 'juno'])) createNpc({ id, ...anchors[id] });
 }
 
 export function updateCast(/** @type {number} */ delta) {
-  for (const who of cast) who.update?.(delta);
+  const cooking = ramenPhase() !== 'idle';
+  if (noor && !walking && cooking !== out) {
+    out = cooking;
+    walking = true;
+    noor.busy = true;
+    const n = noor;
+    n.walkTo(cooking ? STEP_OUT : [STEP_OUT[1], STEP_OUT[0], anchors.noor.position]).then(() => {
+      walking = false;
+      n.face(cooking ? at(C.x, 0, C.z - 4) : 0);
+      n.pose(cooking ? 'folded' : 'stir');
+      n.busy = cooking;
+    });
+  }
+  // The face over the square finishes your sentence, if you stand and look at it long enough to have one.
+  quiet -= delta;
+  const cam = state.camera;
+  if (!cam || quiet > 0) return;
+  const e = cam.matrixWorld.elements;
+  const dx = WARD.x - 100 - e[12];
+  const dy = 146 - e[13];
+  const dz = WARD.z - 171 - e[14];
+  const d = Math.hypot(dx, dy, dz);
+  const facing = -(dx * e[8] + dy * e[9] + dz * e[10]) / d;
+  stared = d < 400 && dz < -60 && facing > 0.9 && !state.localPlayerMoving ? stared + delta : 0;
+  if (stared < 4) return;
+  stared = 0;
+  quiet = 50;
+  const t = nextTalk(HEAD.billboard);
+  if (t) say('sol', t.lines, { auto: true, onDone: () => finishTalk(t) });
 }
