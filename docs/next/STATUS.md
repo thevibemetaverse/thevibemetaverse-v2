@@ -48,6 +48,7 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Choices, first part: four things in the grass, eight questions on the Green with 25 answers, 40 things to unlock for your
   house or yourself, the free way and its gray, a notebook (`tools/smoke/quests.mjs`)
 - The intro asks your name on the lamp's plate, then offers a look at yourself (`whoami.js`)
+- Names go through the word filter (`server/names.js`); empty lots left for a month are given back (`server/features/land.js`)
 
 **Still to do**
 - Choices, second part: Neon Ward, Cold Storage and Chip Mesa, gifts between friends, a night market, a vote on the tram.
@@ -56,7 +57,7 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - `default` is on hold; fewer regions is the agreed cut
 - Nobody has listened to the music or the voices yet
 - Players and unnamed people still share one face; the named cast has thirteen of its own
-- Claimed lots are never given back. A script could take all 2,593. Nor is there a way to ban someone, or a page for reading reports
+- A script could still take all 2,593 lots, for a month. Nor is there a way to ban someone, or a page for reading reports
 - `CLAUDE.md` still lists files that are gone (`models.js`, `dev-tools.js`, `avatar-picker.js`)
 
 **Film.** `tools/film.mjs`, `tools/film-shots.mjs`, `tools/film-edits.mjs` and `tools/film-cut.mjs`. How to use them is in

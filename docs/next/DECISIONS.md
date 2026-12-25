@@ -156,6 +156,17 @@
   world: a blank plate on the post before the light, a puddle after it. No form, no screen of its own.
 - **Both can be left alone.** An empty plate keeps the name you were given; "That's me, all right" keeps the clothes.
 - **The look starts on whatever you were just given,** so the first thing you try on is your own.
+- **Names go through the filter messages do,** and are refused, not starred out: the plate asks for another, and anyone who
+  brings a bad one in from outside keeps their last good one. Names already saved are checked when the server starts.
+  "Isis" is let through; "Dick" on its own is not.
+
+## Lots nobody came back to
+
+- **A lot is given back when its lamp was lit, nothing was built and its owner has been away thirty days.** The owner of the
+  game asked for it. One piece, a guest's included, or a server's tokens, and it's kept for good.
+- **Whoever it was still comes back to a lit lamp,** on the same lot if it's free and otherwise on another, and is told so in one
+  line. Clothes, quests, tokens and ground they loaded stay theirs.
+- **When in doubt, it's kept:** no record of the owner, or any sign there was a house.
 
 ## Messages on the ground
 

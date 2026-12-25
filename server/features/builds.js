@@ -450,5 +450,20 @@ export function register(hub) {
   }
 
   /** For other features: what stands on a lot. */
-  hub.builds = { site, furnish, take, touch, tell, role };
+  /** Whether nobody ever put anything up here that's worth keeping, by every record there is of it. */
+  const untouched = (n) => {
+    const s = site(n);
+    return !s.structure.count && !s.store.data.old && !s.store.data.racks && !index.data.shapes[n];
+  };
+  /** Ready for somebody new: no keys to it and no guests left behind. */
+  function clear(n) {
+    const s = site(n);
+    for (const key of ['guests', 'paid']) delete s.store.data[key];
+    Object.assign(s.store.data, { v: 1, build: '', wires: [], crew: {} });
+    s.store.save();
+    sites.delete(n);
+    for (const c of hub.clients.values()) if (c.builds?.delete(n)) hub.send(c, { type: 'build_far', lot: n });
+  }
+
+  hub.builds = { site, furnish, take, touch, tell, role, untouched, clear };
 }

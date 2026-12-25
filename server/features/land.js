@@ -1,15 +1,18 @@
 import {
   BIOME, BIOME_MAX, BURIED, LINK_REACH, LOTS, SEED_BIOMES, SIGNAL_SECONDS, TILE, inGreen, lampOf, lampTiles, lotAt, regionAt, signalTiles, tileKey, tileOf,
 } from '../../public/shared/land.js';
+import { publicName } from '../names.js';
 import { findProfileByPid } from '../profiles.js';
 
 /**
  * Land: which tiles have loaded, who holds which lot, whose name is on which lamp.
  *
  * Client → server: lamp_light · signal {on} · signal_done {biome?}
- * Server → client: welcome.land {tiles, own, lots, mine, lit} · land {tiles, x, z, by, pid} · lot {lot}
+ * Server → client: welcome.land {tiles, own, lots, mine, lit, moved?} · land {tiles, x, z, by, pid} · lot {lot} · lot_free {i}
  *
- * A newcomer is lent the nearest free lot straight away; it becomes theirs when they light its lamp.
+ * A newcomer is lent the nearest free lot straight away; it becomes theirs when they light its lamp. Nothing built on it
+ * and nobody back for a month, and it goes to the next person. Whoever it was finds a lit lamp all the same when they
+ * return: on the same lot if it's still free, or on another.
  *
  * Anyone can grow the world: arms out at the edge of loaded ground loads a little more of it, and people
  * linked by the fingertips load far more. You may build on ground you loaded.
@@ -23,6 +26,11 @@ const BESIDE = 700;
 const SIGNAL_REST_MS = 6_000;
 /** Signals stop here, which keeps the save, and what a newcomer downloads, small. Lamps go on loading their streets. */
 const MAX_TILES = 20_000;
+
+const DAY_MS = 86_400_000;
+/** Away this long with nothing built, and the lot is free again. */
+const AWAY_MS = 30 * DAY_MS;
+const SWEEP_MS = DAY_MS / 4;
 
 /** @typedef {{ i: number, owner: string, name: string, at: number }} Lot */
 
@@ -38,6 +46,9 @@ export function register(hub) {
   const { tiles, owners, lots } = store.data;
   /** Lots lent to people who haven't lit their lamp yet: lot number → client. @type {Map<number, any>} */
   const lent = new Map();
+
+  // A stricter filter also clears up what an older one let through.
+  for (const lot of Object.values(lots)) if (publicName(lot.name, 20) === null) lot.name = 'Someone';
 
   const lotOf = (pid) => Object.values(lots).find((l) => l.owner === pid);
   const freeLot = () => LOTS.findIndex((l) => !BURIED.has(l.i) && !lots[l.i] && !lent.has(l.i));
@@ -68,6 +79,48 @@ export function register(hub) {
     hub.broadcast({ type: 'lot', lot: lots[i] });
     hub.quests?.show(i, pid);
     return lots[i];
+  }
+
+  /**
+   * Take back the lots of people who lit the lamp, built nothing and never came back. Anything uncertain is left alone:
+   * an owner we have no record of (their save may be damaged, not gone), or a lot with any sign of a house on it.
+   */
+  function sweep() {
+    const here = new Set([...hub.clients.values()].map((c) => c.profile.pid));
+    const before = Date.now() - AWAY_MS;
+    let freed = 0;
+    for (const { i, owner, at } of Object.values(lots)) {
+      const profile = findProfileByPid(owner);
+      if (!profile || here.has(owner) || !(profile.lastSeen < before) || at > before || !hub.builds.untouched(i)) continue;
+      hub.builds.clear(i);
+      profile.ext.hadLot = i;
+      delete lots[i];
+      hub.broadcast({ type: 'lot_free', i });
+      hub.broadcast({ type: 'street', lot: i, s: null });
+      freed++;
+    }
+    if (!freed) return;
+    console.log(`[land] ${freed} empty lots are free again`);
+    store.save();
+    hub.saveProfiles();
+  }
+
+  /** Somebody whose lot was taken back is here again. @returns {boolean} whether it's a different one now */
+  function comeBack(client) {
+    const { profile } = client;
+    const had = profile.ext.hadLot;
+    if (!Number.isInteger(had)) return false;
+    if (lotOf(profile.pid)) {
+      delete profile.ext.hadLot; // their old house got here first
+      return false;
+    }
+    const i = LOTS[had] && !lots[had] && !lent.has(had) ? had : freeLot();
+    if (i < 0) return false; // the world is full; try again next time
+    delete profile.ext.hadLot;
+    settle(i, profile.pid, client.name || profile.name || 'Someone');
+    load(lampTiles(i), { x: LOTS[i].x, z: LOTS[i].z, by: '' });
+    hub.saveProfiles();
+    return i !== had;
   }
 
   const loaded = (tx, tz) => Boolean(tiles[tileKey(tx, tz)]) || inGreen((tx + 0.5) * TILE, (tz + 0.5) * TILE)
@@ -172,16 +225,22 @@ export function register(hub) {
   }, { perSecond: 1, burst: 3 });
 
   hub.onJoin((client, welcome) => {
+    const moved = comeBack(client);
     const own = lotOf(client.profile.pid);
     client.lot = own ? own.i : freeLot();
     if (!own && client.lot >= 0) lent.set(client.lot, client);
-    welcome.land = { tiles: flat, own: Object.keys(owners).filter((k) => owners[k] === client.profile.pid), lots: Object.values(lots), mine: client.lot, lit: Boolean(own) };
+    welcome.land = { tiles: flat, own: Object.keys(owners).filter((k) => owners[k] === client.profile.pid), lots: Object.values(lots), mine: client.lot, lit: Boolean(own), ...(moved && { moved }) };
   });
   hub.onLeave((client) => {
     if (lent.get(client.lot) === client) lent.delete(client.lot);
   });
 
+  let nextSweep = 0;
   hub.every(2_000, () => {
+    if (Date.now() >= nextSweep) {
+      nextSweep = Date.now() + SWEEP_MS;
+      sweep();
+    }
     for (const client of hub.clients.values()) {
       const lot = lots[client.lot];
       if (!lot || lot.owner !== client.profile.pid || lot.name === client.name) continue;

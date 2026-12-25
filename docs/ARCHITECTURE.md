@@ -85,7 +85,7 @@ Prefer the bus, the network and the services below to importing another feature.
 | Hold back the dark | `night` `night-log`; rules in `shared/night.js`, decided in `server/features/night.js` |
 | Server away | `updating`, `/sw.js`, `/updating.html` |
 | Sound | `audio*` `beat` |
-| Messages on the ground | `notes/*`, fetched by `play`; rules in `shared/notes.js`, kept by `server/features/notes.js`, words refused by `server/word-filter.js` |
+| Messages on the ground | `notes/*`, fetched by `play`; rules in `shared/notes.js`, kept by `server/features/notes.js`, words refused by `server/word-filter.js`, which `server/names.js` holds names to as well |
 | Portals | `portals` |
 
 ## Server

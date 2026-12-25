@@ -3,7 +3,8 @@ import { WebSocketServer } from 'ws';
 import { deliver } from './deliver.js';
 import { openStore } from './store.js';
 import { knowWhoIsHere, profileForToken, tokenKey, publicWallet, pruneProfiles, saveProfiles, levelForXp } from './profiles.js';
-import { cleanAvatarUrl, cleanPublicText, clampNumber } from './sanitize.js';
+import { cleanAvatarUrl, clampNumber } from './sanitize.js';
+import { publicName } from './names.js';
 import { registerFeatures } from './features/index.js';
 import { WORLD_LIMIT } from '../public/shared/land.js';
 
@@ -332,7 +333,10 @@ export function attachMultiplayerWebSocket(server) {
   }, { perSecond: 1, burst: 5 });
 
   hub.on('name', (client, msg) => {
-    client.name = cleanPublicText(msg.name, MAX_NAME_LENGTH);
+    const name = publicName(msg.name, MAX_NAME_LENGTH);
+    send(client, { type: 'named', ok: name !== null, name: name ?? client.name });
+    if (name === null) return;
+    client.name = name;
     client.profile.name = client.name;
     saveProfiles();
     broadcast({ type: 'player_name', id: client.id, name: client.name }, client);
@@ -345,7 +349,9 @@ export function attachMultiplayerWebSocket(server) {
   function handleHello(ws, msg) {
     const profile = profileForToken(msg.token);
     // A name the browser made up just now never replaces the one they went by.
-    const name = cleanPublicText((msg.madeUp === true && profile.name) || msg.name, MAX_NAME_LENGTH);
+    const asked = publicName((msg.madeUp === true && profile.name) || msg.name, MAX_NAME_LENGTH);
+    // Refused: whoever they were last time, if that still passes.
+    const name = asked ?? publicName(profile.name, MAX_NAME_LENGTH) ?? '';
     /** @type {Client} */
     const client = {
       id: newClientId(),
@@ -368,7 +374,7 @@ export function attachMultiplayerWebSocket(server) {
       dropped: 0,
       movedAt: 0,
     };
-    profile.name = name || profile.name;
+    profile.name = asked === null ? name : name || profile.name;
 
     const welcome = {
       type: 'welcome',
@@ -386,6 +392,7 @@ export function attachMultiplayerWebSocket(server) {
     sockets.set(ws, client);
     clients.set(client.id, client);
     send(client, welcome);
+    if (asked === null) send(client, { type: 'named', ok: false, name });
     broadcast({ type: 'player_joined', ...describe(client) }, client);
     notifyDiscord(name || 'Anonymous', clients.size);
   }

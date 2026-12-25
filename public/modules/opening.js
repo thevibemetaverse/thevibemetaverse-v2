@@ -41,6 +41,8 @@ let ground = 0;
 let returned = false;
 /** The way in for someone this browser doesn't know. @type {HTMLButtonElement | null} */
 let door = null;
+/** Their empty lot went to somebody new while they were away, and they have another. */
+let moved = false;
 const eye = new THREE.Vector3();
 const look = new THREE.Vector3();
 
@@ -123,6 +125,7 @@ function goHome() {
   sendNet({ type: 'emote', id: 'rest' });
   setTimeout(lift, 120);
   if (returned) setTimeout(() => whisper('Your old house. It has a street now.'), 2600);
+  else if (moved) setTimeout(() => whisper('Somebody new needed your old lot. This one’s yours. It’s the same light.'), 2600);
 }
 
 export function initOpening() {
@@ -155,7 +158,10 @@ export function initOpening() {
     if (stage === 'picture') state.avatar?.playEmote('selfie');
   });
   on('land:ready', () => { known = true; });
-  onNet('welcome', (msg) => { returned ||= msg.returned === true; });
+  onNet('welcome', (msg) => {
+    returned ||= msg.returned === true;
+    moved ||= msg.land?.moved === true;
+  });
   let ready = false;
   onVista(() => { ready = true; setTimeout(start, 60); });
   on('net:open', () => {
