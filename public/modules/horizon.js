@@ -1,6 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { state } from './state.js';
+import { onVista } from './vista.js';
 import { env } from './env.js';
 import { gltfLoader } from './loader.js';
 import { home } from './land.js';
@@ -267,10 +268,12 @@ function followStory() {
 export function initHorizon() {
   on('story:ready', followStory);
   on('story:beat', followStory);
+  // The opening picture hides everything out here, so its own models come first.
+  const turn = env.staged ? new Promise((resolve) => onVista(() => resolve(undefined))) : Promise.resolve();
   for (const load of [() => import('./regions/cold-storage-far.js'), () => import('./regions/chip-mesa-far.js')]) {
-    load().then((m) => { m.initFar(); far.push(m.updateFar); }).catch((err) => console.warn('[horizon]', err));
+    turn.then(load).then((m) => { m.initFar(); far.push(m.updateFar); }).catch((err) => console.warn('[horizon]', err));
   }
-  ready = load();
+  ready = turn.then(load);
   return ready;
 }
 

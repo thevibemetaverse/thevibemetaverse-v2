@@ -1,6 +1,6 @@
 // @ts-check
 import { state } from './state.js';
-import { emit, on } from './bus.js';
+import { emit } from './bus.js';
 import { isConnected, onNet, sendNet } from './net.js';
 import { addDockButton, el, onKey, slot, toast } from './ui.js';
 import { playSfx } from './audio.js';

@@ -73,3 +73,10 @@
 - **A crowd thins out in front of you.** Named people never dissolve; strangers between the lens and you do.
 - **The ice at the gate offers the hold key** to someone who has stood there seven seconds, and not before.
 - **Players aren't handed a name that one of the cast has.**
+
+## Opening it to the public
+
+- **Other players see only the game's own avatars.** Anyone could make everybody's browser download any file by naming it
+  as their avatar. Visitors who bring a model through a portal see it themselves; others see the usual body. List sites
+  you trust in `AVATAR_HOSTS` to show theirs.
+- **Changing your password signs out every other browser,** because the usual reason to change it is that someone else is in.

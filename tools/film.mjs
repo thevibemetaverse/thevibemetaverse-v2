@@ -62,11 +62,14 @@ try {
       c.updateProjectionMatrix();
     };
   }, [cam, origin]);
-  // For a cut without the likeness: every Head in the world stays off, each frame.
-  const nohead = rest.includes('--nohead') && (() => g.eval(() => {
-    window.__vibe.state.scene.traverse((/** @type {any} */ o) => { if (/\bhead\b|-head/.test(o.name) && !o.isBone) o.visible = false; });
-  }));
-  if (nohead) await nohead();
+  // Some things are for players to find. And for a cut without the likeness, every Head in the world stays off.
+  // Taken off the camera's layers rather than hidden: the game shows and hides things itself.
+  const unseen = () => g.eval((/** @type {boolean} */ heads) => {
+    window.__vibe.state.scene.traverse((/** @type {any} */ o) => {
+      if (o.name === 'birds' || (heads && /\bhead\b|-head/.test(o.name) && !o.isBone)) o.traverse((/** @type {any} */ c) => c.layers.disableAll());
+    });
+  }, rest.includes('--nohead'));
+  await unseen();
   if (!shot.ui) await g.eval(async () => (await import('/modules/nametag.js')).setNametagsHidden(true));
   await g.run(0.5, 1 / FPS, 'none');
   const frames = Math.round(shot.seconds * FPS);
@@ -74,7 +77,7 @@ try {
   for (let i = 0; i < frames; i++) {
     await g.eval((t) => { if (window.__film) window.__film.t = t; }, i / FPS);
     await shot.each?.(g, i, i / FPS);
-    if (nohead) await nohead();
+    await unseen();
     const keep = i % every === 0;
     await g.run(1 / FPS, 1 / FPS, keep ? 'last' : 'none');
     if (keep) await g.page.screenshot({ path: join(out, `${String(i / every).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 95, animations: 'allow' });

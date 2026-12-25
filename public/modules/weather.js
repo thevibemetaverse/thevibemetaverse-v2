@@ -45,7 +45,8 @@ export const WIND_GLSL = /* glsl */ `
 `;
 
 const SLOT = 600;
-const pinned = new URLSearchParams(location.search).get('weather');
+const query = new URLSearchParams(location.search);
+const pinned = query.get('weather') ?? (query.has('bench') ? 'clear' : null);
 
 /** How fast rain falls, and how far behind the clock it has got. */
 export const rainfall = { rate: 1, lag: 0 };

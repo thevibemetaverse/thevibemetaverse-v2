@@ -27,7 +27,8 @@ const own = new Set();
 
 /** Whether you may build at (x, z): your lot, or ground you loaded. */
 export function mayBuild(/** @type {number} */ x, /** @type {number} */ z) {
-  if (home.lit && lotAt(x, z) === home.lot) return true;
+  const on = lotAt(x, z);
+  if (on >= 0) return home.lit && on === home.lot;
   return own.has(tileKey(tileOf(x), tileOf(z)));
 }
 

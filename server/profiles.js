@@ -38,6 +38,14 @@ for (const [key, p] of Object.entries(store.data.profiles)) {
   if (p.ext.plots?.stash) p.ext.keep = true;
 }
 
+/** Public id → profile key. */
+const keyOfPid = new Map(Object.entries(store.data.profiles).map(([key, p]) => [p.pid, key]));
+
+/** People who only looked in are forgotten oldest first past this many, so a script can't fill the disk with them. */
+const MAX_PASSERSBY = Number(process.env.MAX_PASSERSBY) || 20_000;
+/** An account can be open in this many browsers; the one signed in longest ago gives way. */
+const MAX_LINKS = 20;
+
 const TOKEN_RE = /^[a-zA-Z0-9_-]{16,64}$/;
 
 /** XP needed to *reach* level n is 60·(n-1)·n. Keep in sync with levelForXp in public/modules/net.js. */
@@ -58,7 +66,18 @@ export function tokenKey(token) {
 export function linkToken(/** @type {string} */ token, /** @type {string} */ key) {
   const own = hashToken(token);
   if (own === key) delete store.data.links[own];
-  else store.data.links[own] = key;
+  else {
+    const others = Object.keys(store.data.links).filter((t) => store.data.links[t] === key && t !== own);
+    for (const t of others.slice(0, Math.max(0, others.length - MAX_LINKS + 1))) delete store.data.links[t];
+    store.data.links[own] = key;
+  }
+  store.save();
+}
+
+/** Sign every browser out of an account except this one. */
+export function unlinkOthers(/** @type {string} */ key, /** @type {string} */ token) {
+  const own = hashToken(token);
+  for (const [t, k] of Object.entries(store.data.links)) if (k === key && t !== own) delete store.data.links[t];
   store.save();
 }
 
@@ -76,12 +95,12 @@ export function unlinkToken(/** @type {string} */ token) {
  * @returns {Profile} persistent when the token is valid, otherwise a throwaway guest
  */
 export function profileForToken(token) {
-  const valid = typeof token === 'string' && TOKEN_RE.test(token);
   const now = Date.now();
-  const seed = valid ? /** @type {string} */ (token) : `guest-${now}-${Math.random()}`;
-  const key = tokenKey(token) || hashToken(seed);
-  const existing = valid ? store.data.profiles[key] : undefined;
-  if (existing) return existing;
+  let key = tokenKey(token);
+  if (key && store.data.profiles[key]) return store.data.profiles[key];
+  // A public id is short enough to search for a token that shares it. Whoever turns up with one is nobody.
+  const valid = key !== '' && !keyOfPid.has(key.slice(0, 10));
+  if (!valid) key = hashToken(`guest-${now}-${Math.random()}`);
   /** @type {Profile} */
   const profile = {
     pid: key.slice(0, 10),
@@ -92,7 +111,11 @@ export function profileForToken(token) {
     lastSeen: now,
     ext: {},
   };
-  if (valid) store.data.profiles[key] = profile;
+  if (valid) {
+    store.data.profiles[key] = profile;
+    keyOfPid.set(profile.pid, key);
+    if (++arrivals >= MAX_PASSERSBY / 20) thinOut();
+  }
   return profile;
 }
 
@@ -102,11 +125,8 @@ export function saveProfiles() {
 
 /** @returns {Profile | undefined} */
 export function findProfileByPid(pid) {
-  return Object.values(store.data.profiles).find((p) => p.pid === pid);
-}
-
-export function allProfiles() {
-  return Object.values(store.data.profiles);
+  const key = keyOfPid.get(pid);
+  return key ? store.data.profiles[key] : undefined;
 }
 
 /** What the owner sees about themselves. */
@@ -126,7 +146,28 @@ const DRIVE_BY_XP = 60;
 export function pruneProfiles(maxIdleMs = 30 * 86_400_000) {
   const now = Date.now();
   for (const [key, p] of Object.entries(store.data.profiles)) {
-    if (!p.ext.keep && p.xp < DRIVE_BY_XP && now - p.lastSeen > maxIdleMs) delete store.data.profiles[key];
+    if (isPasserby(p) && now - p.lastSeen > maxIdleMs) forget(key);
   }
   store.save();
+}
+
+/** @type {() => Set<Profile>} */
+let whoIsHere = () => new Set();
+/** Tell this file who is connected, so nobody is forgotten while they play. */
+export function knowWhoIsHere(/** @type {() => Set<Profile>} */ fn) { whoIsHere = fn; }
+
+let arrivals = Object.keys(store.data.profiles).length;
+const isPasserby = (/** @type {Profile} */ p) => !p.ext.keep && p.xp < DRIVE_BY_XP;
+
+function forget(/** @type {string} */ key) {
+  keyOfPid.delete(store.data.profiles[key].pid);
+  delete store.data.profiles[key];
+}
+
+function thinOut() {
+  arrivals = 0;
+  const here = whoIsHere();
+  const passersby = Object.entries(store.data.profiles).filter(([, p]) => isPasserby(p) && !here.has(p));
+  passersby.sort((a, b) => a[1].lastSeen - b[1].lastSeen);
+  for (const [key] of passersby.slice(0, Math.max(0, passersby.length - MAX_PASSERSBY))) forget(key);
 }

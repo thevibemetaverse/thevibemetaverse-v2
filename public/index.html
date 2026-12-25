@@ -4,26 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>The Vibe Metaverse v2</title>
-  <meta name="description" content="A living world in your browser. Glide between sky islands, ride the whale, build a home, dance with strangers. No login, no download.">
+  <meta name="description" content="A living world in your browser. Walk in, light a lamp, build a home, meet the neighbors. No login, no download.">
   <meta name="theme-color" content="#1b1430">
   <meta property="og:type" content="website">
   <meta property="og:title" content="The Vibe Metaverse">
-  <meta property="og:description" content="Glide between sky islands, ride the whale, build a home, dance with strangers. No login, no download — just walk in.">
+  <meta property="og:description" content="Light a lamp, build a home, meet the neighbors. No login, no download. Just walk in.">
   <meta property="og:image" content="/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A giant whale covered in constellations carries a cherry tree across the night sky">
+  <meta property="og:image:alt" content="A selfie in front of an iron tower, a sandstone cathedral and pale green hills under a plain blue sky">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x2='0' y2='1'><stop stop-color='%23ff9d6c'/><stop offset='1' stop-color='%237b4dff'/></linearGradient></defs><circle cx='16' cy='16' r='15' fill='url(%23g)'/><path d='M6 18c4-5 7 3 11 0s5-7 9-4c-2 7-7 10-12 9s-6-3-8-5z' fill='white'/></svg>">
   <link rel="modulepreload" href="/vendor/three-0.172.0/three.module.min.js">
   <link rel="modulepreload" href="/vendor/three-0.172.0/three.core.min.js">
   <link rel="preload" href="assets/models/metaverse-explorer.light.glb" as="fetch" type="model/gltf-binary" crossorigin>
+  <link rel="preload" href="assets/models/eiffel_tower.light.glb" as="fetch" type="model/gltf-binary" crossorigin fetchpriority="low">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/social.css">
-  <link rel="stylesheet" href="styles/progress.css">
-  <link rel="stylesheet" href="styles/plots.css">
-  <link rel="stylesheet" href="styles/activities.css">
   <link rel="stylesheet" href="styles/controls.css">
   <link rel="stylesheet" href="styles/calm.css">
   <link rel="stylesheet" href="styles/build.css">
@@ -68,15 +66,6 @@
     <div class="settings-panel__row">
       <span>Commit</span>
       <span id="commit-hash" class="settings-panel__mono">--</span>
-    </div>
-    <div id="dev-tools-slot"></div>
-  </div>
-
-  <div class="avatar-picker-shell">
-    <div id="avatar-picker" role="toolbar" aria-label="Avatar">
-      <button type="button" data-avatar="explorer" aria-label="Metaverse Explorer">👕</button>
-      <button type="button" data-avatar="robot" aria-label="Robot">🤖</button>
-      <button type="button" data-avatar="rabbit" aria-label="Rabbit">🐰</button>
     </div>
   </div>
 

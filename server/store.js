@@ -4,21 +4,25 @@ import { join } from 'path';
 
 const DATA_DIR = process.env.DATA_DIR || join(process.cwd(), 'data');
 const SAVE_DEBOUNCE_MS = 2_000;
+/** A full or missing disk is tried again this often. */
+const RETRY_MS = Number(process.env.STORE_RETRY_MS) || 15_000;
 
 /**
  * Tiny JSON-file persistence. Everything lives in memory; `save()` schedules a
  * debounced, atomic (write + rename) flush to `DATA_DIR/<name>.json`.
  *
  * If the directory can't be written (read-only container) the store keeps
- * working in memory and logs once — the world never goes down over a disk.
+ * working in memory, logs once and keeps trying — the world never goes down over a disk.
  *
  * @template T
- * @typedef {{ data: T, save: () => void, flushSync: () => void }} Store
+ * @typedef {{ data: T, save: () => void, flushSync: () => void, pending: () => boolean }} Store
  */
 
 /** @type {Map<string, Store<any>>} */
 const stores = new Map();
 let diskOk = true;
+/** @type {Array<() => void>} */
+const before = [];
 
 /** Saves from before homes had lots are copied to v1/ once, before anything can write to them. */
 function keepOriginals() {
@@ -33,8 +37,13 @@ function keepOriginals() {
 }
 
 function diskFailed(err) {
-  if (diskOk) console.warn('[store] persistence disabled (memory only):', err.message);
+  if (diskOk) console.error('[store] CANNOT SAVE, keeping everything in memory and trying again:', err.message);
   diskOk = false;
+}
+
+function diskWorked() {
+  if (!diskOk) console.warn('[store] saving again');
+  diskOk = true;
 }
 
 try {
@@ -85,45 +94,56 @@ export function openStore(name, defaults) {
 
   let timer = null;
   let writing = false;
-  let dirty = false;
+  /** Counts calls to save(), and which of them the file on disk includes. */
+  let wanted = 0;
+  let kept = 0;
 
   async function flush() {
     timer = null;
-    if (!diskOk) return;
     if (writing) {
-      dirty = true;
+      later(SAVE_DEBOUNCE_MS);
       return;
     }
     writing = true;
+    const now = wanted;
     try {
       const tmp = `${file}.tmp`;
-      await writeFile(tmp, JSON.stringify(store.data));
-      await rename(tmp, file);
+      // On the disk itself before it takes the old file's place, or a power cut could leave an empty one.
+      await writeFile(tmp, JSON.stringify(store.data), { flush: true });
+      // flushSync may have written something newer meanwhile.
+      if (now > kept) await rename(tmp, file);
+      kept = Math.max(kept, now);
+      diskWorked();
     } catch (err) {
       diskFailed(err);
+      later(RETRY_MS);
     }
     writing = false;
-    if (dirty) {
-      dirty = false;
-      store.save();
-    }
+  }
+
+  function later(ms) {
+    if (!timer) timer = setTimeout(flush, ms);
   }
 
   const store = {
     data,
     save() {
-      if (!timer) timer = setTimeout(flush, SAVE_DEBOUNCE_MS);
+      wanted++;
+      later(SAVE_DEBOUNCE_MS);
     },
+    pending: () => wanted > kept,
     flushSync() {
-      if (!diskOk) return;
       if (timer) clearTimeout(timer);
       timer = null;
       try {
         const tmp = `${file}.sync.tmp`;
         writeFileSync(tmp, JSON.stringify(store.data));
         renameSync(tmp, file);
+        kept = ++wanted;
+        diskWorked();
       } catch (err) {
         diskFailed(err);
+        later(RETRY_MS);
       }
     },
   };
@@ -131,7 +151,18 @@ export function openStore(name, defaults) {
   return store;
 }
 
+/** Run something just before everything is written out for the last time: put what's still in your hands into your store. */
+export const beforeFlush = (/** @type {() => void} */ cb) => { before.push(cb); };
+
 /** Flush every store synchronously — call on shutdown so deploys don't lose data. */
 export function flushAllStores() {
-  for (const s of stores.values()) s.flushSync();
+  for (const cb of before) {
+    try {
+      cb();
+    } catch (err) {
+      console.error('[store] before the last save:', err);
+    }
+  }
+  // There can be thousands of houses, and few seconds before the host pulls the plug: only those that changed.
+  for (const [name, s] of stores) if (s.pending() || !name.includes('/')) s.flushSync();
 }

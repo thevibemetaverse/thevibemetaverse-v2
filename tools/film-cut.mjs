@@ -253,17 +253,18 @@ const raw = ['-f', 's16le', '-ar', '48000', '-ac', '2', '-i', join(work, 'sound.
       if (have < Math.round((p.from + p.dur) * FPS)) throw new Error(`${dir}: ${have} frames, need ${Math.round((p.from + p.dur) * FPS)}`);
       for (let i = 0; i < Math.round(p.dur * FPS); i++) symlinkSync(join(dir, `${String(Math.round(p.from * FPS) + i).padStart(5, '0')}.jpg`), join(seq, `${String(n++).padStart(5, '0')}.jpg`));
     }
-    const inputs = cards.flatMap((_, i) => ['-loop', '1', '-framerate', String(FPS), '-t', String(total), '-i', join(work, `t${i}.png`)]);
+    const inputs = cards.flatMap((c, i) => ['-loop', '1', '-framerate', String(FPS), '-t', String(Math.min(c.to, total) - c.from), '-i', join(work, `t${i}.png`)]);
     let last = '0:v';
     const graph = cards.map((c, i) => {
-      const fades = `fade=in:st=${c.from}:d=0.3:alpha=1${c.to < total ? `,fade=out:st=${c.to - 0.3}:d=0.3:alpha=1` : ''}`;
-      const s = `[${i + 2}:v]format=rgba,${fades}[c${i}];[${last}][c${i}]overlay=enable='between(t,${c.from},${Math.min(c.to, total)})':shortest=0[v${i}]`;
+      const long = Math.min(c.to, total) - c.from;
+      const fades = `fade=in:st=0:d=0.3:alpha=1${c.to < total ? `,fade=out:st=${long - 0.3}:d=0.3:alpha=1` : ''}`;
+      const s = `[${i + 2}:v]format=rgba,${fades},setpts=PTS+${c.from}/TB[c${i}];[${last}][c${i}]overlay=eof_action=pass[v${i}]`;
       last = `v${i}`;
       return s;
     });
     graph.push(`[${last}]fade=in:st=0:d=0.1,fade=out:st=${total - 0.7}:d=0.7,format=yuv420p[v]`);
     execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', join(seq, '%05d.jpg'), '-i', join(work, 'sound.wav'), ...inputs, '-filter_complex', graph.join(';'),
-      '-map', '[v]', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-maxrate', '3000k', '-bufsize', '9000k', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '160k', '-t', String(total), '-movflags', '+faststart', out], { stdio: 'inherit' });
+      '-map', '[v]', '-map', '1:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', '3100k', '-bufsize', '9000k', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '160k', '-t', String(total), '-movflags', '+faststart', out], { stdio: 'inherit' });
   }
   console.log(`${out}: ${total} s, ${pieces.length} shots`);
 } finally {

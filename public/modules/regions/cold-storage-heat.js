@@ -1,6 +1,5 @@
 // @ts-check
 import * as THREE from 'three';
-import { state } from '../state.js';
 import { env } from '../env.js';
 import { emit, on } from '../bus.js';
 import { addBroadcastTarget } from '../broadcast.js';

@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { state } from './state.js';
 import { env } from './env.js';
 import { gltfLoader } from './loader.js';
-import { addBox, addCylinder, addSurface } from './physics.js';
+import { addCylinder, addSurface } from './physics.js';
 import { patchLoad } from './load-field.js';
 import { material } from './materials.js';
 import { terrainHeight } from './terrain.js';

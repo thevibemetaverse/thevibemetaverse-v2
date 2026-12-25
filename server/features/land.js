@@ -1,5 +1,5 @@
 import {
-  BIOME, BIOME_MAX, BURIED, LOT, LINK_REACH, LOTS, SEED_BIOMES, SIGNAL_SECONDS, TILE, inGreen, lampOf, lampTiles, regionAt, signalTiles, tileKey, tileOf,
+  BIOME, BIOME_MAX, BURIED, LINK_REACH, LOTS, SEED_BIOMES, SIGNAL_SECONDS, TILE, inGreen, lampOf, lampTiles, lotAt, regionAt, signalTiles, tileKey, tileOf,
 } from '../../public/shared/land.js';
 import { findProfileByPid } from '../profiles.js';
 
@@ -21,7 +21,7 @@ const EDGE_REACH = 3;
 /** Further than this and it isn't beside anyone; two streets. */
 const BESIDE = 700;
 const SIGNAL_REST_MS = 6_000;
-/** Keeps the save, and what a newcomer downloads, small. */
+/** Signals stop here, which keeps the save, and what a newcomer downloads, small. Lamps go on loading their streets. */
 const MAX_TILES = 20_000;
 
 /** @typedef {{ i: number, owner: string, name: string, at: number }} Lot */
@@ -41,15 +41,20 @@ export function register(hub) {
 
   const lotOf = (pid) => Object.values(lots).find((l) => l.owner === pid);
   const freeLot = () => LOTS.findIndex((l) => !BURIED.has(l.i) && !lots[l.i] && !lent.has(l.i));
-  const flat = () => Object.entries(tiles).flatMap(([key, biome]) => [...key.split(',').map(Number), biome]);
+  /** All tiles as [tx, tz, biome, …], ready for the next newcomer. */
+  const flat = Object.entries(tiles).flatMap(([key, biome]) => [...key.split(',').map(Number), biome]);
+  let count = flat.length / 3;
 
   /** Load tiles that aren't loaded yet and tell everyone. @param {Array<[number, number, number]>} list */
   function load(list, { x, z, by, pid = '' }) {
+    if (pid && count + list.length > MAX_TILES) return;
     const fresh = list.filter(([tx, tz, biome]) =>
       biome >= 1 && biome <= BIOME_MAX && !tiles[tileKey(tx, tz)] && !inGreen((tx + 0.5) * TILE, (tz + 0.5) * TILE));
-    if (!fresh.length || Object.keys(tiles).length + fresh.length > MAX_TILES) return;
+    if (!fresh.length) return;
     for (const [tx, tz, biome] of fresh) {
       tiles[tileKey(tx, tz)] = biome;
+      flat.push(tx, tz, biome);
+      count++;
       if (pid) owners[tileKey(tx, tz)] = pid;
     }
     store.save();
@@ -108,10 +113,10 @@ export function register(hub) {
     return picked;
   }
 
-  /** Whether `pid` may build at (x, z): their own lot, or ground they loaded themselves. */
+  /** Whether `pid` may build at (x, z): their own lot, or ground they loaded themselves that is nobody's lot, now or later. */
   function mayBuild(pid, x, z) {
-    const own = lotOf(pid);
-    if (own && Math.abs(x - LOTS[own.i].x) <= LOT / 2 && Math.abs(z - LOTS[own.i].z) <= LOT / 2) return true;
+    const on = lotAt(x, z);
+    if (on >= 0) return lots[on]?.owner === pid;
     return owners[tileKey(tileOf(x), tileOf(z))] === pid;
   }
 
@@ -169,7 +174,7 @@ export function register(hub) {
     const own = lotOf(client.profile.pid);
     client.lot = own ? own.i : freeLot();
     if (!own && client.lot >= 0) lent.set(client.lot, client);
-    welcome.land = { tiles: flat(), own: Object.keys(owners).filter((k) => owners[k] === client.profile.pid), lots: Object.values(lots), mine: client.lot, lit: Boolean(own) };
+    welcome.land = { tiles: flat, own: Object.keys(owners).filter((k) => owners[k] === client.profile.pid), lots: Object.values(lots), mine: client.lot, lit: Boolean(own) };
   });
   hub.onLeave((client) => {
     if (lent.get(client.lot) === client) lent.delete(client.lot);

@@ -107,7 +107,7 @@ export function initOpening() {
   veil = document.getElementById('veil');
   const query = new URLSearchParams(location.search);
   // Someone sent you to a place, or you came through a portal: go straight there.
-  let elsewhere = ['pos', 'invite', 'portal', 'ref'].some((k) => query.has(k));
+  let elsewhere = ['pos', 'invite', 'portal', 'ref', 'bench'].some((k) => query.has(k));
   // Following a friend: wait in the dark until we know where they live. A link to nobody opens like any other day.
   let following = !elsewhere && isInvite(query.get('with'));
   let known = false;
