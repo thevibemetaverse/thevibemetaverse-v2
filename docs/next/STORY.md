@@ -127,6 +127,19 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - I saw Mika’s go on. I thought, well.
 - Somebody had to go second.
 
+*junoGo*
+- Last lamp. Follow the chalk.
+
+*junoLit*
+- Got it? Off the edge. It’s the dark one.
+
+*junoWon*
+- There you are.
+
+*junoLost*
+- Huh.
+- Again.
+
 *lakePike*
 - That one’s been here longer than the lake.
 
@@ -541,6 +554,10 @@ Sol is never compared to anyone, and has no recorded voice: people murmur, and h
 - I chalk the curb where the world stops. Every week, same corner.
 - The chalk’s not there this week. The corner’s not there this week.
 - Everyone says it’s loading. It’s going the wrong way for loading.
+
+*after last_lamp → juno_lamp*
+- That lamp was dead when I got here. I used to run at it because it was dark. Seemed rude to leave it.
+- It goes out again after a while. Everything does. You just have to live close enough to keep running back.
 
 *after odile_truth → juno_map*
 - Collected. Huh.

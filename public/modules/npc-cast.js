@@ -207,6 +207,7 @@ export const CAST = {
       { needs: ['end_open'], sets: ['juno_after'], lines: ['There’s road. Past the edge. Old road, with holes in it.', 'I hit one and went over the bars. Best day of my life.'] },
       { sets: ['juno_met', 'ward_met'], lines: ['The road ends. I don’t.', 'I hit the edge at two hundred once. It was very polite about it.'] },
       { needs: ['juno_met'], sets: ['juno_edge'], lines: ['I chalk the curb where the world stops. Every week, same corner.', 'The chalk’s not there this week. The corner’s not there this week.', 'Everyone says it’s loading. It’s going the wrong way for loading.'] },
+      { needs: ['last_lamp'], sets: ['juno_lamp'], lines: ['That lamp was dead when I got here. I used to run at it because it was dark. Seemed rude to leave it.', 'It goes out again after a while. Everything does. You just have to live close enough to keep running back.'] },
       { needs: ['odile_truth'], sets: ['juno_map'], lines: ['Collected. Huh.', 'So I’m not racing it. It’s a repo man.', 'I’d still like to win.'] },
     ],
     idle: ['First one to the last lamp. No reason. Go on.', 'Brakes are for people with somewhere to be.', 'You two could light a whole road, arms out, if either of you had a friend. No offense.'],
@@ -338,6 +339,12 @@ export const SCENES = {
   mikaLights: ['Oh. It was the world that hadn’t loaded.', 'I thought it was me.'],
   /** One window was lit all along. */
   ozLights: ['I saw Mika’s go on. I thought, well.', 'Somebody had to go second.'],
+  /** The first time you follow Juno. After that she doesn't need to say it. */
+  junoGo: ['Last lamp. Follow the chalk.'],
+  junoLit: ['Got it? Off the edge. It’s the dark one.'],
+  /** She was there first. */
+  junoWon: ['There you are.'],
+  junoLost: ['Huh.', 'Again.'],
   /** What Odile says, not looking up, when you land something beside her. By kind; see shared/lake.js. */
   lakePike: ['That one’s been here longer than the lake.'],
   lakeEel: ['Mind him. He’s nearly all opinion.'],

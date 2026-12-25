@@ -1,5 +1,7 @@
 // @ts-check
 import { state } from './state.js';
+import { npcById } from './npc.js';
+import { WARD } from '../shared/ward.js';
 
 /** Things to play with. Each is loaded when it could matter, so none of it costs anything at the start. */
 
@@ -12,6 +14,17 @@ const SHELF = [
     load: async () => {
       const [rod, things] = await Promise.all([import('./lake/rod.js'), import('./lake/things.js')]);
       return [{ init: rod.initRod, update: rod.updateRod }, { init: things.initThings, update: things.updateThings }];
+    },
+  },
+  {
+    when: () => {
+      const p = state.player?.position;
+      // Once she's there to run with.
+      return !!p && Math.hypot(p.x - WARD.x, p.z - WARD.z) < WARD.r + 60 && npcById('juno') !== null;
+    },
+    load: async () => {
+      const m = await import('./run/run.js');
+      return [{ init: m.initRun, update: m.updateRunGame }];
     },
   },
 ];
