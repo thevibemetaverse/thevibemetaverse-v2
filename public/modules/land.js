@@ -38,7 +38,6 @@ function unloadedAround(/** @type {number} */ x, /** @type {number} */ z) {
 }
 
 export function initLand() {
-  env.unloaded = 1;
   onNet('welcome', ({ land }) => {
     if (!land) return;
     setTiles(land.tiles);
@@ -72,6 +71,7 @@ export function updateLand(/** @type {number} */ delta) {
   updateLoadField(delta);
   const p = state.player?.position;
   if (!p) return;
+  if (env.staged > 0) return; // the opening drives the sky
   const goal = THREE.MathUtils.smoothstep(unloadedAround(p.x, p.z), 0.15, 0.75);
   env.unloaded += (goal - env.unloaded) * (1 - Math.exp(-delta * (goal < env.unloaded ? 1.5 : 0.8)));
 }

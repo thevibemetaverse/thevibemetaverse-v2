@@ -2,6 +2,7 @@ import { register as items } from './items.js';
 import { register as progress } from './progress.js';
 import { register as social } from './social.js';
 import { register as accounts } from './accounts.js';
+import { register as clothes } from './clothes.js';
 import { register as land } from './land.js';
 import { register as plots } from './plots.js';
 import { register as race } from './race.js';
@@ -10,7 +11,7 @@ import { register as fishing } from './fishing.js';
 import { register as story } from './story.js';
 
 /** Order only matters for join hooks: progress stamps streaks before others read them. */
-const FEATURES = [progress, items, social, accounts, land, plots, race, events, fishing, story];
+const FEATURES = [progress, items, social, accounts, clothes, land, plots, race, events, fishing, story];
 
 export function registerFeatures(hub) {
   for (const register of FEATURES) register(hub);

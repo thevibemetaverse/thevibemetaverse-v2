@@ -17,6 +17,8 @@ const uniforms = {
   /** How much of each cloud falls into shade; more when the light is low. */
   uGloom: { value: 0 },
   /** Always 0..1; every noise lookup uses whole multiples, so the wrap is seamless. */
+  /** 1 empties the sky, for the opening picture. */
+  uClear: { value: 0 },
   uDrift: { value: new THREE.Vector4(0.13, 0.52, 0.81, 0) },
 };
 
@@ -28,6 +30,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uGlow;
   uniform vec3 uKeyDir;
   uniform float uGloom;
+  uniform float uClear;
   uniform vec4 uDrift;
   varying vec3 vDir;
 
@@ -94,6 +97,7 @@ const FRAGMENT = /* glsl */ `
     over(cloud, bank(sky + vec2(uDrift.x, 0.0), 9.0, 0.003, 0.020, 0.21, 0.5, facing));
     over(cloud, bank(sky + vec2(uDrift.y, 0.0), 6.0, 0.005, 0.034, 0.58, 0.28, facing));
     over(cloud, bank(sky + vec2(uDrift.z, 0.0), 4.0, 0.010, 0.050, 0.87, 0.08, facing));
+    cloud.a *= 1.0 - uClear;
     if (cloud.a < 0.01) discard;
 
     gl_FragColor = cloud;
@@ -128,6 +132,7 @@ export function initClouds() {
 /** @param {number} delta */
 export function updateClouds(delta) {
   const drift = uniforms.uDrift.value;
+  uniforms.uClear.value = env.staged > 0 ? 1 : 0;
   uniforms.uGloom.value = env.golden * 0.06 + env.night * 0.26;
   DRIFT.forEach((speed, i) => drift.setComponent(i, (drift.getComponent(i) + delta * speed) % 1));
 }

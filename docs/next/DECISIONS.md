@@ -15,3 +15,6 @@
 - **Accounts are a name and a password, no email.** Offered in the menu only once your lamp is lit. No reset exists,
   and the panel says so. Adding email later means picking a mail service, which costs money, so that's yours to decide.
 - **The party-hat wardrobe goes.** Real clothes and colors replace it.
+- **The game opens on the famous picture** (asked for by the owner): tower, cathedral, mint hills, blue sky, you up
+  close. It holds until you touch something, so it can always be screenshotted. New players then watch it unload;
+  returning players go home. The Head is hidden by day and in the opening.
