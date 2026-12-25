@@ -54,6 +54,9 @@ const SHOULDER_UP = 0.9;
 const SHOULDER_REACH = 4;
 /** Radians to either side in which walls are felt before they arrive. */
 const WHISKER = 0.24;
+/** A bit more than half a doorway. */
+const JAMB = 6;
+const edge = new THREE.Vector3();
 const GIVE_WAY = 40;
 /** Less than this to stand back in, and a camera left alone goes looking for more. */
 const CRAMPED = 9;
@@ -65,9 +68,11 @@ const BUILDING_CLOSE = 11;
 const rooms = new Float32Array(13).fill(-1);
 let look = 0;
 /** The two-shot while someone is talking to you: `k` eases in and out, `at` is the point between you. */
-const two = { k: 0, since: 0, yaw: 0, apart: 0, at: new THREE.Vector3(), who: /** @type {object | null} */ (null) };
+const two = { k: 0, nudged: 0, since: 0, yaw: 0, apart: 0, at: new THREE.Vector3(), who: /** @type {object | null} */ (null) };
+/** Turning the view by less than this, all told, doesn't end it. */
+const NUDGE = 0.12;
 /** Closest and furthest the camera stands for it, and how far across the frame the two of you are kept. */
-const TWO_NEAR = 19;
+const TWO_NEAR = 12.5;
 const TWO_ACROSS = 6;
 let trauma = 0;
 let settled = false;
@@ -86,6 +91,9 @@ export function createCamera() {
 export function orbitBy(/** @type {number} */ yaw, /** @type {number} */ pitch) {
   state.orbitAngle += yaw;
   state.orbitPitch = clamp(state.orbitPitch + pitch, state.buildMode ? -1.15 : CAMERA_PITCH_MIN, CAMERA_PITCH_MAX);
+  // A hand resting on the mouse isn't looking around.
+  two.nudged += Math.abs(yaw) + Math.abs(pitch);
+  if (two.who && two.nudged < NUDGE) return;
   state.lastLookAt = performance.now();
 }
 
@@ -139,6 +147,20 @@ function placeXrRig(p, rig, camera) {
   camera.rotation.set(0, 0, 0);
 }
 
+/** How much a friend standing about would be in the picture from there: 0 not at all, up to 3 each. */
+function crowding(/** @type {THREE.Vector3} */ mid, /** @type {number} */ yaw) {
+  let sum = 0;
+  for (const { group } of state.remotePlayers.values()) {
+    const dx = group.position.x - mid.x;
+    const dz = group.position.z - mid.z;
+    const along = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+    if (along < 0.5 || along > TWO_NEAR + 2 || Math.abs(group.position.y - mid.y) > 14) continue;
+    const across = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+    sum += 3 * (1 - smoothstep(across, 2, 6));
+  }
+  return sum;
+}
+
 /**
  * When someone talks to you, step round to the side until you can see them past yourself, then hold still. Looking
  * around yourself ends it at once: it's an offer.
@@ -149,6 +171,7 @@ function frameTalk(p, /** @type {number} */ delta) {
   const at = talk?.at;
   if (talk && at && talk !== two.who) {
     two.since = performance.now();
+    two.nudged = 0;
     two.apart = Math.hypot(at.x - p.x, at.z - p.z);
     const toward = Math.atan2(at.x - p.x, at.z - p.z);
     const side = Math.asin(clamp(TWO_ACROSS / Math.max(two.apart, 0.1), 0.45, 0.98));
@@ -159,7 +182,8 @@ function frameTalk(p, /** @type {number} */ delta) {
       const room = viewClear(mid, mid.x + Math.sin(yaw) * TWO_NEAR, mid.y + 2, mid.z + Math.cos(yaw) * TWO_NEAR);
       // Their face matters most, then room to stand, then the shortest way round.
       const score = Math.cos(yaw - (talk.face?.() ?? 0)) * (two.apart > 3 ? 0.8 : 0.3) + room * 2 + Math.cos(yaw - state.orbitAngle) * 0.7 + Math.cos(yaw - toward - Math.PI) * 0.5;
-      if (score > best) { best = score; two.yaw = yaw; }
+      const seen = score - crowding(mid, yaw);
+      if (seen > best) { best = seen; two.yaw = yaw; }
     }
   }
   two.who = talk;
@@ -198,7 +222,7 @@ function easeView(/** @type {number} */ delta) {
 
   // On a chair: lower, and closer.
   view.sit += ((state.avatar?.emote?.id === 'chair' ? 1 : 0) - view.sit) * damp(3, delta);
-  const goalY = p.y + CAMERA_LOOK_HEIGHT - two.k * 1.6 - view.sit * 2.2;
+  const goalY = p.y + CAMERA_LOOK_HEIGHT - two.k * 0.4 - view.sit * 2.2;
   const jumped = !settled || focus.distanceToSquared(p) > SNAP_DISTANCE ** 2;
   if (jumped) {
     focus.set(p.x, goalY, p.z);
@@ -290,6 +314,24 @@ function findRoom(/** @type {number} */ delta, /** @type {number} */ d) {
   if (best >= 0) state.orbitAngle += Math.sign(best - (rooms.length - 1) / 2) * 0.8 * delta;
 }
 
+/**
+ * How far back you can stand without backing out through a doorway: feel along both sides of the view, a door's width
+ * apart. If both are shut and only the middle is open, it's a door, and the camera stays in here with you.
+ */
+function thisSide(/** @type {number} */ d) {
+  const rx = Math.cos(view.yaw);
+  const rz = -Math.sin(view.yaw);
+  const flat = Math.cos(view.pitch) * d;
+  const up = Math.sin(view.pitch) * d;
+  let most = 0;
+  for (let side = -1; side <= 1; side += 2) {
+    const out = side * JAMB * 0.96 * viewClear(focus, focus.x + rx * side * JAMB, focus.y, focus.z + rz * side * JAMB);
+    edge.set(focus.x + rx * out, focus.y, focus.z + rz * out);
+    most = Math.max(most, viewClear(edge, edge.x + Math.sin(view.yaw) * flat, edge.y + up, edge.z + Math.cos(view.yaw) * flat));
+  }
+  return most;
+}
+
 /** @param {THREE.PerspectiveCamera} camera */
 function placeCamera(camera, /** @type {number} */ delta) {
   let d = view.distance * (1 + view.pull);
@@ -310,8 +352,9 @@ function placeCamera(camera, /** @type {number} */ delta) {
   const soon = Math.min(left, right);
   const inside = roomClear(focus, cx, cy, cz);
   // Both sides shut and the middle open is a door or a window: stay on this side of it.
-  const goal = Math.min(clear, inside, Math.max(left, right), soon + (1 - soon) * 0.4);
-  view.clear += (goal - view.clear) * damp(goal < view.clear ? 9 : 2.6, delta);
+  const door = thisSide(d);
+  const goal = Math.min(clear, inside, Math.max(left, right), door, soon + (1 - soon) * 0.4);
+  view.clear += (goal - view.clear) * damp(goal >= view.clear ? 2.6 : goal === door ? 5.5 : 9, delta);
   if (view.clear > clear) view.clear = clear + (view.clear - clear) * Math.exp(-GIVE_WAY * delta);
   d *= view.clear;
   view.stand += (d - view.stand) * damp(6, delta);

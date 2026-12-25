@@ -59,6 +59,21 @@
   people to arrive would have found a house half buried. The numbers stay, so nobody else moves.
 - **The drawn ball is only there when you're near it,** unless it's lit.
 
+## Third restraint pass
+
+- **A first house is a fixed walk of fourteen clicks.** Ground, walls, a window, a way in, a roof, a generator, a lamp,
+  one line at a time. The view tips down over the lot when you start, walls go to the edge you point at, and roof
+  slopes lean inward, so the first try comes out as a house.
+- **Indoors the camera stays in the room you're in** and follows you through a door instead of backing out of one.
+- **Talking comes in close.** Near enough for a face. A hand resting on the mouse doesn't end it; looking round does.
+  A friend standing with you is kept out of the lens.
+- **Thirteen people, thirteen faces.** Shape, eyebrows, eyes, lips, lines and freckles are set by hand for each of the
+  cast and drawn over the one head we have. All invented.
+- **E is for the person you came to.** The high five waits until nothing else is in reach.
+- **A crowd thins out in front of you.** Named people never dissolve; strangers between the lens and you do.
+- **The ice at the gate offers the hold key** to someone who has stood there seven seconds, and not before.
+- **Players aren't handed a name that one of the cast has.**
+
 ## Opening it to the public
 
 - **Other players see only the game's own avatars.** Anyone could make everybody's browser download any file by naming it

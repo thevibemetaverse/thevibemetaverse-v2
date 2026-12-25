@@ -2,6 +2,7 @@
 /** The Ward's crowd: a few hundred strangers in one draw call each for the streets and the club, animated on the GPU. */
 import * as THREE from 'three';
 import { CLUB } from '../../shared/ward.js';
+import { sightline } from '../load-field.js';
 import { UPPER, WARD, rng } from './neon-ward-plan.js';
 import { COMMON_GLSL, uniforms } from './neon-ward-glsl.js';
 
@@ -153,6 +154,7 @@ const VERTEX = /* glsl */ `
 
 const FRAGMENT = /* glsl */ `
   ${COMMON_GLSL}
+  uniform vec4 uSightline;
   varying vec3 vP;
   varying vec3 vN;
   varying float vPart;
@@ -163,7 +165,15 @@ const FRAGMENT = /* glsl */ `
     vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
     // Nobody blocks the lens: whoever stands against it dissolves, grain by grain.
     float grain = fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584))));
-    if (grain > smoothstep(6.0, 12.0, distance(cameraPosition, vP))) discard;
+    float there = smoothstep(6.0, 12.0, distance(cameraPosition, vP));
+    // And whoever stands between it and you thins out, so you never lose yourself in a crowd.
+    vec3 to = uSightline.xyz - cameraPosition;
+    float reach = max(length(to), 0.01);
+    float along = dot(vP - cameraPosition, to / reach);
+    vec3 off = vP - cameraPosition - to / reach * along;
+    off.y *= 0.45;
+    there *= 1.0 - 0.9 * uSightline.w * (1.0 - smoothstep(1.7, 3.0, length(off))) * step(0.0, along) * smoothstep(1.2, 3.0, reach - along);
+    if (grain > there) discard;
     vec3 sight = normalize(cameraPosition - vP);
     float seed = vSelf.x;
     float dark = fract(seed * 17.0);
@@ -224,7 +234,7 @@ export function createCrowd(list, yields = 1) {
   g.setAttribute('aSelf', new THREE.InstancedBufferAttribute(self, 4));
   g.instanceCount = list.length;
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    name: 'WardCrowd', uniforms: { ...uniforms, uYield: { value: yields } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide,
+    name: 'WardCrowd', uniforms: { ...uniforms, uYield: { value: yields }, uSightline: { value: sightline } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide,
   }));
   mesh.frustumCulled = false;
   return mesh;

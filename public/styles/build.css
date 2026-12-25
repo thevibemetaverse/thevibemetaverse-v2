@@ -80,4 +80,6 @@ body.is-building #interact-prompt, body.is-building #hold-prompt { display: none
   color: var(--text); font: 400 16px/1.3 var(--font); text-shadow: 0 1px 12px #000c, 0 0 2px #0008; pointer-events: none; animation: calm-in .5s ease;
 }
 .build-line[hidden] { display: none; }
+/* A friend is here, and the button about them stands where the line was. */
+body:has(.build__friend:not([hidden])) .build-line { bottom: calc(202px + var(--safe-b)); }
 @media (pointer: coarse) { .build-line { bottom: auto; top: calc(18vh + var(--safe-t)); } }

@@ -103,6 +103,7 @@ function initHighFives() {
     position: nearestPosition,
     radius: HIGHFIVE_RADIUS,
     label: () => `High five ${nearest?.name ?? ''}`,
+    last: true,
     enabled: () => nearest !== null,
     onInteract: () => {
       if (nearest) sendNet({ type: 'highfive', id: nearest.id });

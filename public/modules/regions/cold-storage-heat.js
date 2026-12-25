@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { env } from '../env.js';
 import { emit, on } from '../bus.js';
+import { addBroadcastTarget } from '../broadcast.js';
 import { addCarryable, carrying } from '../carry.js';
 import { playSfx } from '../audio.js';
 import { patchLoad } from '../load-field.js';
@@ -24,6 +25,9 @@ import { valueNoise } from './cold-storage-solid.js';
 const OPEN = 0.72;
 const REFREEZE = 0.012;
 const STACK_SECONDS = 14;
+/** Someone who has looked at the ice this long without an idea is offered one. */
+const AT_A_LOSS = 7;
+let waited = 0;
 
 /** @typedef {{ x: number, z: number, y: number, melt: number, heat: number, open: boolean, uniform: { value: number }, clear: () => void, socket: { x: number, z: number } | null, id: string, mesh: THREE.Object3D }} Ice */
 /** @type {Ice[]} */
@@ -43,6 +47,7 @@ export async function buildHeat(solids, group) {
   const gate = iceBlock({ id: 'door', x: CX, y: FLOOR - 1, z: wz(GATE.v - 2), w: GATE.half * 2 + 3, h: GATE.height + 4, d: 7, seed: 3 });
   gate.socket = { x: CX - 6.5, z: wz(GATE.v + 13) };
   solidUntilMelted(solids, gate, GATE.half * 2 + 2, 7, GATE.height + 4);
+  addBroadcastTarget({ position: { x: CX, y: FLOOR, z: wz(GATE.v + 8) }, radius: 20, label: 'Hold', enabled: () => waited > AT_A_LOSS && !gate.open && !carrying(), onDone: () => {} });
   const cradle = new Mesher().at(gate.socket.x, FLOOR, gate.socket.z);
   cradle.box(0, 0, 0, 2.6, 0.5, 2.6, 0.5);
   for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) cradle.beam([a * 0.5, 0.4, b * 0.5], [a * 1.15, 2.7, b * 1.15], 0.28, 0.6);
@@ -249,6 +254,8 @@ export function updateHeat(/** @type {number} */ delta) {
     warmest = Math.max(warmest, k);
   });
   heatMaterial.color.setRGB(1.35, 0.44, 0.13).multiplyScalar((1 + warmest * 1.6) * flicker);
+  const p = state.player?.position;
+  waited = p && !doorIsOpen() && Math.hypot(p.x - ices[0].x, p.z - ices[0].z) < 28 ? waited + delta : 0;
   const held = carrying();
   for (const e of embers) {
     const { x, y, z } = e.object.position;

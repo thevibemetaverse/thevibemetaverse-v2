@@ -12,6 +12,7 @@ import { onKey } from './ui.js';
  * @property {string | (() => string)} label - verb first: "Cast a line"
  * @property {() => void} onInteract
  * @property {() => boolean} [enabled]
+ * @property {boolean} [last] - only when nothing else is in reach
  */
 
 /** @type {Set<Interactable>} */
@@ -86,9 +87,9 @@ export function updateInteract() {
       const dy = it.position.y - p.y;
       const dz = it.position.z - p.z;
       const d2 = dx * dx + dy * dy * 0.5 + dz * dz;
-      if (d2 > it.radius * it.radius || d2 >= best) continue;
+      if (d2 > it.radius * it.radius || (it.last ? current : d2 >= best)) continue;
       if (it.enabled && !it.enabled()) continue;
-      best = d2;
+      best = it.last ? Infinity : d2;
       current = it;
     }
   }

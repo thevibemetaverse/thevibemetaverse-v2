@@ -28,7 +28,7 @@ const COLORS = { text: '#ece6da', friendText: '#e8b679' };
 
 const NAME_BROADCAST_DEBOUNCE_MS = 300;
 const NAME_KEY = 'vibe:name';
-const NAMES = ['Wren', 'Ash', 'Juno', 'Kit', 'Ivo', 'Maren', 'Teo', 'Lark', 'Noor', 'Cass', 'Rook', 'Ines', 'Bram', 'Sable', 'Odell', 'Vesper', 'Tamsin', 'Idris', 'Linnea', 'Corin', 'Halden', 'Yuna', 'Reeve', 'Mirel'];
+const NAMES = ['Petra', 'Ash', 'Soren', 'Kit', 'Ivo', 'Maren', 'Teo', 'Lark', 'Emlyn', 'Cass', 'Rook', 'Ines', 'Bram', 'Sable', 'Fenn', 'Vesper', 'Hollis', 'Idris', 'Linnea', 'Corin', 'Halden', 'Yuna', 'Reeve', 'Mirel'];
 
 /** A name to start with; it's engraved on your streetlight, and you can change it in the menu. */
 const randomName = () => NAMES[Math.floor(Math.random() * NAMES.length)];
