@@ -10,7 +10,6 @@ import { GAMEPAD_STICK_DEADZONE, VR_GAMEPAD_STICK_DEADZONE } from './constants.j
  */
 export const actions = {
   jumpQueued: false,
-  boardQueued: false,
   touchJump: false,
   touchDive: false,
   padJump: false,
@@ -19,7 +18,6 @@ export const actions = {
 
 /** Standard-mapping button indices. */
 const PAD_A = 0;
-const PAD_X = 2;
 const PAD_Y = 3;
 const PAD_RIGHT_TRIGGER = 7;
 const PAD_LEFT_STICK = 10;
@@ -27,21 +25,17 @@ const PAD_DPAD_UP = 12;
 /** Buttons on each XR controller: 4 is A / X, 5 is B / Y. */
 const XR_TRIGGER = 0;
 const XR_LOWER_FACE = 4;
-const XR_UPPER_FACE = 5;
 
-let padBoardWasDown = false;
 let padEmoteWasDown = false;
 let padInteractWasDown = false;
 
 /** Turn this frame's raw button states into actions. */
-function applyPadButtons(/** @type {{ jump: boolean, board: boolean, sprint: boolean, emote?: boolean, interact?: boolean }} */ b) {
+function applyPadButtons(/** @type {{ jump: boolean, sprint: boolean, emote?: boolean, interact?: boolean }} */ b) {
   if (b.jump && !actions.padJump) actions.jumpQueued = true;
-  if (b.board && !padBoardWasDown) actions.boardQueued = true;
   if (b.emote && !padEmoteWasDown) pressKey('KeyG');
   if (b.interact && !padInteractWasDown) pressKey('KeyE');
   actions.padJump = b.jump;
   actions.padSprint = b.sprint;
-  padBoardWasDown = b.board;
   padEmoteWasDown = !!b.emote;
   padInteractWasDown = !!b.interact;
 }
@@ -53,12 +47,11 @@ function pressKey(/** @type {string} */ code) {
 }
 
 function pollPadButtons() {
-  const buttons = { jump: false, board: false, sprint: false, emote: false, interact: false };
+  const buttons = { jump: false, sprint: false, emote: false, interact: false };
   for (const gp of navigator.getGamepads()) {
     if (!gp || gp.mapping !== 'standard') continue;
     const down = (/** @type {number} */ i) => !!gp.buttons[i]?.pressed;
     buttons.jump ||= down(PAD_A);
-    buttons.board ||= down(PAD_X);
     buttons.interact ||= down(PAD_Y);
     buttons.sprint ||= down(PAD_RIGHT_TRIGGER) || down(PAD_LEFT_STICK);
     buttons.emote ||= down(PAD_DPAD_UP);
@@ -66,14 +59,13 @@ function pollPadButtons() {
   applyPadButtons(buttons);
 }
 
-/** Right hand: A jumps, B boards. Left trigger sprints; its face buttons switch the view. */
+/** Right hand: A jumps. Left trigger sprints; its face buttons switch the view. */
 function pollXrButtons(/** @type {XRSession} */ session) {
-  const buttons = { jump: false, board: false, sprint: false };
+  const buttons = { jump: false, sprint: false };
   for (const src of session.inputSources) {
     const down = (/** @type {number} */ i) => !!src.gamepad?.buttons[i]?.pressed;
     if (src.handedness === 'right') {
       buttons.jump ||= down(XR_LOWER_FACE);
-      buttons.board ||= down(XR_UPPER_FACE);
     } else if (src.handedness === 'left') {
       buttons.sprint ||= down(XR_TRIGGER);
     }

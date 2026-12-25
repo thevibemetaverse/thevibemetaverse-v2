@@ -5,7 +5,7 @@ import { on } from './bus.js';
 import { el } from './ui.js';
 
 /**
- * Touch: joystick on the left (push it all the way to sprint), Jump and Board on
+ * Touch: joystick on the left (push it all the way to sprint), Jump on
  * the right. Looking around and pinching happen on the world itself, see controls.js.
  */
 
@@ -14,7 +14,6 @@ const DEAD_ZONE = 0.12;
 const HAPTIC_MS = 8;
 
 const JUMP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 6-6 6 6M6 18l6-6 6 6"/></svg>';
-const BOARD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7.5" width="20" height="5.5" rx="2.75" transform="rotate(-16 12 10)"/><path d="M6 18.5h.01M10.5 17.3h7M9.5 21h5"/></svg>';
 const DIVE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l13 13M18.5 10v8.5H10"/></svg>';
 
 export function initMobileControls() {
@@ -40,7 +39,7 @@ function enableTouch() {
   container.classList.add('visible');
   document.body.classList.add('has-touch-controls');
   bindJoystick(zone, knob);
-  container.append(createJumpButton(), createBoardButton());
+  container.append(createJumpButton(), createDiveButton());
 }
 
 function bindJoystick(/** @type {HTMLElement} */ zone, /** @type {HTMLElement} */ knob) {
@@ -116,19 +115,13 @@ function createJumpButton() {
   });
 }
 
-/** Boards on the ground; becomes "dive" while gliding. */
-function createBoardButton() {
-  let gliding = false;
-  const button = holdButton('touch-btn--board', BOARD_ICON, 'Hoverboard', (down) => {
-    if (gliding) actions.touchDive = down;
-    else if (down) actions.boardQueued = true;
-  });
+/** Only there while you're gliding: tips the nose down. */
+function createDiveButton() {
+  const button = holdButton('touch-btn--dive', DIVE_ICON, 'Dive', (down) => { actions.touchDive = down; });
+  button.hidden = true;
   on('local:glide', (/** @type {{ on: boolean }} */ e) => {
-    gliding = e.on;
     actions.touchDive = false;
-    button.innerHTML = gliding ? DIVE_ICON : BOARD_ICON;
-    button.setAttribute('aria-label', gliding ? 'Dive' : 'Hoverboard');
+    button.hidden = !e.on;
   });
-  on('local:board', (/** @type {{ on: boolean }} */ e) => button.classList.toggle('is-on', e.on));
   return button;
 }

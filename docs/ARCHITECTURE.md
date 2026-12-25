@@ -119,7 +119,7 @@ places are `ZONES` in `constants.js`. Island radius 310, ocean beyond, movement 
 
 ## Controls
 
-WASD move · Shift sprint · Space jump, again in the air to double-jump, hold to glide · F hoverboard · E interact ·
+WASD move · Shift sprint · Space jump, again in the air to double-jump, hold to glide · E interact ·
 Enter chat · 1–8 emotes · G emote wheel · B build (on your plot) · C wardrobe · L journal · Tab people · P photo mode ·
 M mute · Esc close
 

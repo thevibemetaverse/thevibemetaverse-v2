@@ -131,7 +131,7 @@ function readInput(/** @type {number} */ moveYaw) {
 function clearInput() {
   input.x = input.z = 0;
   input.sprint = input.dive = input.jumpHeld = false;
-  actions.jumpQueued = actions.boardQueued = false;
+  actions.jumpQueued = false;
 }
 
 export function updatePlayer(/** @type {number} */ delta) {
@@ -142,10 +142,7 @@ export function updatePlayer(/** @type {number} */ delta) {
     applyLookStick(delta, firstPersonVr);
     readInput(firstPersonVr ? state.headYaw + state.vrComfortYaw : state.orbitAngle);
     jumpPressed = actions.jumpQueued;
-    // Builders keep both feet on the ground, and F stays free for the build tools.
-    if (state.buildMode) setBoarding(false);
-    else if (actions.boardQueued && body.mode !== 'glide') setBoarding(!body.boarding);
-    actions.jumpQueued = actions.boardQueued = false;
+    actions.jumpQueued = false;
   } else {
     clearInput();
   }

@@ -7,26 +7,28 @@
 
 #joystick-zone {
   left: 14px; bottom: calc(82px + var(--safe-b)); width: 116px; height: 116px;
-  background: radial-gradient(circle, rgba(27, 20, 48, 0.12) 40%, rgba(27, 20, 48, 0.42));
-  border: 1px solid var(--line-strong); transition: border-color 0.15s, background-color 0.15s;
+  background: none; border: 1px solid var(--line-strong); opacity: 0.55; transition: opacity 0.4s;
 }
+/* At rest the thumbs leave only a trace; the picture at the start has none at all. */
+#joystick-zone.is-active, .touch-btn.is-down { opacity: 1; }
+.touch-btn[hidden], .is-picture #mobile-controls, .is-picture .menu-open { display: none; }
 #joystick-zone::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; }
-#joystick-zone.is-sprinting { border-color: var(--accent); background-color: rgba(255, 157, 108, 0.16); }
+#joystick-zone.is-sprinting { border-color: var(--accent); }
 #joystick-knob {
-  width: 52px; height: 52px; margin: -26px 0 0 -26px; border: 0; background: rgba(255, 246, 238, 0.82);
-  box-shadow: 0 4px 14px rgba(10, 4, 28, 0.35); pointer-events: none; transition: transform 0.18s var(--ease-out), background 0.15s;
+  width: 38px; height: 38px; margin: -19px 0 0 -19px; border: 0; background: rgba(236, 230, 218, 0.6);
+  box-shadow: none; pointer-events: none; transition: transform 0.18s var(--ease-out), background 0.15s;
 }
 #joystick-zone.is-active #joystick-knob { transition: background 0.15s; }
 #joystick-zone.is-sprinting #joystick-knob { background: var(--accent); }
 
 .touch-btn {
   position: absolute; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%;
-  background: var(--glass); color: var(--text); pointer-events: auto; touch-action: none;
-  backdrop-filter: blur(10px); transition: transform 0.12s var(--ease-out), background 0.12s;
+  background: none; color: var(--text); opacity: 0.55; pointer-events: auto; touch-action: none;
+  transition: transform 0.12s var(--ease-out), background 0.12s, opacity 0.4s;
 }
-.touch-btn svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.touch-btn--jump { right: 16px; bottom: calc(84px + var(--safe-b)); width: 78px; height: 78px; }
-.touch-btn--board { right: 88px; bottom: calc(150px + var(--safe-b)); width: 58px; height: 58px; }
+.touch-btn svg { width: 40%; height: 40%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.touch-btn--jump { right: 16px; bottom: calc(100px + var(--safe-b)); width: 68px; height: 68px; }
+.touch-btn--dive { right: 88px; bottom: calc(150px + var(--safe-b)); width: 58px; height: 58px; }
 .touch-btn.is-on { border-color: var(--cool); color: var(--cool); }
 .touch-btn.is-down { transform: scale(0.92); background: var(--accent); color: var(--accent-ink); }
 
@@ -39,7 +41,7 @@
 @media (orientation: landscape) and (max-height: 520px) {
   #joystick-zone { left: calc(22px + env(safe-area-inset-left, 0px)); bottom: calc(24px + var(--safe-b)); }
   .touch-btn--jump { right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(26px + var(--safe-b)); }
-  .touch-btn--board { right: calc(108px + env(safe-area-inset-right, 0px)); bottom: calc(78px + var(--safe-b)); }
+  .touch-btn--dive { right: calc(108px + env(safe-area-inset-right, 0px)); bottom: calc(78px + var(--safe-b)); }
 }
 
 /* ── Emote wheel ─────────────────────────────────────────────── */
