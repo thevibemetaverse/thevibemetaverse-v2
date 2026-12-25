@@ -181,6 +181,10 @@ export const AIR_DRAG = 0.55;               // 1/s with no input, so launches ca
 /** Longest physics step; longer frames are split, so 20 fps and 144 fps play the same. */
 export const PHYSICS_STEP = 1 / 90;
 export const PLAYER_RADIUS = 1.6;
+/** Walking straight into something narrow: how long before you start round it, seconds, how wide a way is looked for, and how fast you go. */
+export const GO_ROUND_AFTER = 0.12;
+export const GO_ROUND_REACH = 11;
+export const GO_ROUND_SPEED = 15;
 export const PLAYER_CEILING = 385;
 export const PLAYER_KILL_Y = -40;
 
