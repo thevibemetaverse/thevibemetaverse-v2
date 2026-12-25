@@ -182,8 +182,8 @@ function crewSection() {
     return row;
   }));
   s.append(el('p', 'people__note', crew().length
-    ? 'When you’ve each let the other in, you can both change everything in both houses.'
-    : 'Only you. To let someone in, stand next to them and open this.'));
+    ? 'They can change anything you’ve built. Anyone else can only add.'
+    : 'Only you can change what you’ve built. Anyone else can only add. To let someone in, stand next to them and open this.'));
   return s;
 }
 

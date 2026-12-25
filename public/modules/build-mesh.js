@@ -124,6 +124,8 @@ class Batch {
     const [ax, ay, az] = rotate(turn, 1, 0, 0, w).slice();
     const [bx, by, bz] = rotate(turn, 0, 1, 0, w).slice();
     const [cx, cy, cz] = rotate(turn, 0, 0, 1, w).slice();
+    // Posts, furniture and the like step aside for the lens; walls and floors stop it instead.
+    const slim = SLIM.has(PIECES[p.t]?.group) || PIECES[p.t]?.key === 'pergola' ? 255 : 0;
     for (let k = 0; k < t.n; k++) {
       const [x, y, z] = [t.pos[k * 3], t.pos[k * 3 + 1], t.pos[k * 3 + 2]];
       const o = (v0 + k) * 3;
@@ -146,6 +148,7 @@ class Batch {
       col[n] = Math.min(255, r * 127.5);
       col[n + 1] = Math.min(255, g * 127.5);
       col[n + 2] = Math.min(255, b * 127.5);
+      col[n + 3] = slim;
       // Turned pieces carry their boards with them.
       const grain = turn >= 24 ? t.grain[k] : turnGrain(t.grain[k], turn, u, v, q);
       info[(v0 + k) * 2] = (flag & (GLOW | MOVE)) | (painted ? PAINTED : 0) | (grain << 4);
@@ -202,6 +205,8 @@ class Batch {
     this.mesh.geometry.dispose();
   }
 }
+
+const SLIM = new Set(['frame', 'stairs', 'inside', 'power']);
 
 /** How light this vertex was baked compared with the brightest of its part. @param {Packed & { top?: number }} t @param {number} k */
 function shadeOf(t, k) {
@@ -518,17 +523,18 @@ function farPack(/** @type {import('./build-geometry.js').Part} */ part) {
 }
 
 /** Plain geometry of a piece in its own axes, for ghosts and icons. @param {number} type @param {number} mat */
-export function pieceGeometry(type, mat) {
-  const parts = Object.values(template(type, mat).parts).filter((p) => p.idx.length);
+export function pieceGeometry(type, mat, tones) {
+  const parts = Object.entries(template(type, mat).parts).filter(([, p]) => p.idx.length);
   const pos = [];
   const nrm = [];
   const col = [];
   const idx = [];
-  for (const p of parts) {
+  for (const [surface, p] of parts) {
+    const tone = tones?.[surface] ?? [1, 1, 1];
     const base = pos.length / 3;
     for (const v of p.pos) pos.push(v);
     for (const v of p.nrm) nrm.push(v);
-    for (let i = 0; i < p.flag.length; i++) col.push(p.col[i * 3], p.col[i * 3 + 1], p.col[i * 3 + 2], 1);
+    for (let i = 0; i < p.flag.length; i++) col.push(p.col[i * 3] * tone[0], p.col[i * 3 + 1] * tone[1], p.col[i * 3 + 2] * tone[2], 1);
     for (const i of p.idx) idx.push(i + base);
   }
   const g = new THREE.BufferGeometry();

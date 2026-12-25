@@ -63,20 +63,16 @@ export async function run(check, { join, sleep, restart }) {
   ada.send({ type: 'crew_add', id: bo.welcome.id });
   await sleep(120);
   check('the one let in is told', bo.last('crew')?.crew.some(([pid]) => pid === bo.welcome.wallet.pid));
+  check('one way is enough, and stays one way', !bo.log.some((m) => m.type === 'crew' && m.lot === boLot));
   bo.send({ type: 'piece_del', lot: home, ids: [ids[1]] });
   await sleep(120);
-  check('let in one way, they leave what is yours alone', !ada.last('piece_del'));
-  bo.send({ type: 'crew_add', id: ada.welcome.id });
-  await sleep(120);
-  bo.send({ type: 'piece_del', lot: home, ids: [ids[1]] });
-  await sleep(120);
-  check('let in both ways, each may change the other’s house', ada.last('piece_del')?.ids[0] === ids[1]);
+  check('they may change your house', ada.last('piece_del')?.ids[0] === ids[1] && ada.last('piece_del').by === bo.welcome.id);
   ada.send({ type: 'crew_del', pid: bo.welcome.wallet.pid });
   await sleep(120);
   bo.send({ type: 'piece_del', lot: home, ids: [ids[0]] });
   bo.send({ type: 'piece_add', lot: home, k: k++, ps: [[BY_KEY.foundation.id, b.pieces[0].m, 32 * 16, 0, 0, 0, 0]] });
   await sleep(150);
-  check('and it can be taken back', ada.count('piece_del') === 1 && bo.last('piece_no')?.why === 'lot');
+  check('and it can be taken back: then they only add', ada.count('piece_del') === 1 && ada.last('piece_add')?.guest?.[1] === 'Bo');
 
   // The link works while its owner is away, and after a restart.
   ada.ws.close();

@@ -61,6 +61,7 @@ const CRAMPED = 9;
 const SEATED_DISTANCE = 17;
 /** Nearer than this there is nothing to see but the back of your own head. */
 const TOO_CLOSE = 3.2;
+const BUILDING_CLOSE = 11;
 /** How far back it could stand, at angles around the present one. */
 const rooms = new Float32Array(13).fill(-1);
 let look = 0;
@@ -85,7 +86,7 @@ export function createCamera() {
 /** Player-driven look, shared by mouse and touch. Angles in radians. */
 export function orbitBy(/** @type {number} */ yaw, /** @type {number} */ pitch) {
   state.orbitAngle += yaw;
-  state.orbitPitch = clamp(state.orbitPitch + pitch, CAMERA_PITCH_MIN, CAMERA_PITCH_MAX);
+  state.orbitPitch = clamp(state.orbitPitch + pitch, state.buildMode ? -1.15 : CAMERA_PITCH_MIN, CAMERA_PITCH_MAX);
   state.lastLookAt = performance.now();
 }
 
@@ -313,7 +314,8 @@ function placeCamera(camera, /** @type {number} */ delta) {
   if (view.clear > clear) view.clear = clear + (view.clear - clear) * Math.exp(-GIVE_WAY * delta);
   d *= view.clear;
   view.stand += (d - view.stand) * damp(6, delta);
-  if (state.player && d < TOO_CLOSE !== view.close) state.player.visible = !(view.close = d < TOO_CLOSE);
+  // While building, your own back is in the way of what you're aiming at much sooner.
+  if (state.player && d < (state.buildMode ? BUILDING_CLOSE : TOO_CLOSE) !== view.close) state.player.visible = !(view.close = !view.close);
   const flat = Math.cos(view.pitch) * d;
   const x = eye.x + Math.sin(view.yaw) * flat;
   const z = eye.z + Math.cos(view.yaw) * flat;
