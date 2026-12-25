@@ -123,7 +123,10 @@ export function register(hub) {
     if (Math.hypot(client.x - lamp.x, client.z - lamp.z) > REACH) return;
     lent.delete(i);
     // Guests with storage blocked are strangers again next visit, so the lot stays free; the light still counts.
-    if (findProfileByPid(client.profile.pid)) settle(i, client.profile.pid, client.name);
+    if (findProfileByPid(client.profile.pid)) {
+      client.profile.ext.keep = true;
+      settle(i, client.profile.pid, client.name);
+    }
     load(lampTiles(i), { x: lamp.x, z: lamp.z, by: client.id });
   }, { perSecond: 1, burst: 3 });
 

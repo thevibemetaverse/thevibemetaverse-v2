@@ -43,6 +43,7 @@ import { initBroadcast, updateBroadcast } from './broadcast.js';
 import { initRegions, updateRegions } from './regions.js';
 import { initHorizon, updateHorizon } from './horizon.js';
 import { initOpening } from './opening.js';
+import { initAccount } from './account.js';
 import { initMenu } from './menu.js';
 
 /**
@@ -112,6 +113,7 @@ export function init() {
   guard('models', initModels);
   for (const [name, initFeature] of FEATURES) guard(name, initFeature);
   guard('postfx', initPostFx);
+  guard('account', initAccount);
   guard('menu', initMenu);
   guard('settings', initSettings);
   guard('dev-tools', initDevTools);

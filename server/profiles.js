@@ -16,13 +16,43 @@ import { openStore } from './store.js';
  * @property {Record<string, any>} ext - per-feature data, keyed by feature name
  */
 
-const store = openStore('profiles', { profiles: /** @type {Record<string, Profile>} */ ({}) });
+const store = openStore('profiles', {
+  profiles: /** @type {Record<string, Profile>} */ ({}),
+  /** Browsers signed in to an account: token hash → profile key. */
+  links: /** @type {Record<string, string>} */ ({}),
+});
 
 const TOKEN_RE = /^[a-zA-Z0-9_-]{16,64}$/;
 
 /** XP needed to *reach* level n is 60·(n-1)·n. Keep in sync with levelForXp in public/modules/net.js. */
 export function levelForXp(xp) {
   return Math.floor((1 + Math.sqrt(1 + xp / 15)) / 2);
+}
+
+const hashToken = (/** @type {string} */ token) => createHash('sha256').update(token).digest('hex');
+
+/** Which profile a browser's token opens, or '' for a token we can't store. @param {unknown} token */
+export function tokenKey(token) {
+  if (typeof token !== 'string' || !TOKEN_RE.test(token)) return '';
+  const key = hashToken(token);
+  return store.data.links[key] ?? key;
+}
+
+/** Make this browser's token open another profile. Its own profile stays, for when it signs out. */
+export function linkToken(/** @type {string} */ token, /** @type {string} */ key) {
+  const own = hashToken(token);
+  if (own === key) delete store.data.links[own];
+  else store.data.links[own] = key;
+  store.save();
+}
+
+/** @returns {boolean} whether it was linked */
+export function unlinkToken(/** @type {string} */ token) {
+  const own = hashToken(token);
+  if (!store.data.links[own]) return false;
+  delete store.data.links[own];
+  store.save();
+  return true;
 }
 
 /**
@@ -33,7 +63,7 @@ export function profileForToken(token) {
   const valid = typeof token === 'string' && TOKEN_RE.test(token);
   const now = Date.now();
   const seed = valid ? /** @type {string} */ (token) : `guest-${now}-${Math.random()}`;
-  const key = createHash('sha256').update(seed).digest('hex');
+  const key = tokenKey(token) || hashToken(seed);
   const existing = valid ? store.data.profiles[key] : undefined;
   if (existing) return existing;
   /** @type {Profile} */
@@ -76,11 +106,11 @@ export function publicWallet(profile) {
 /** Below this, someone only took a quick look around. */
 const DRIVE_BY_XP = 60;
 
-/** Drop long-idle drive-by visitors so the file doesn't grow forever. */
+/** Drop long-idle drive-by visitors so the file doesn't grow forever. `ext.keep` marks anyone with a home or an account. */
 export function pruneProfiles(maxIdleMs = 30 * 86_400_000) {
   const now = Date.now();
   for (const [key, p] of Object.entries(store.data.profiles)) {
-    if (p.xp < DRIVE_BY_XP && now - p.lastSeen > maxIdleMs) delete store.data.profiles[key];
+    if (!p.ext.keep && p.xp < DRIVE_BY_XP && now - p.lastSeen > maxIdleMs) delete store.data.profiles[key];
   }
   store.save();
 }

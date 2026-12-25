@@ -12,3 +12,6 @@
 - **Floating islands, the whale, fireworks and the plaza's crystal are off.** They were the "flying things".
 - **Loading ground is `3 × people²` tiles.** You can always do it alone; together is plainly better, and nobody says so.
 - **New players get a plain name** (Wren, Ash, Juno), because it's engraved on a lamp.
+- **Accounts are a name and a password, no email.** Offered in the menu only once your lamp is lit. No reset exists,
+  and the panel says so. Adding email later means picking a mail service, which costs money, so that's yours to decide.
+- **The party-hat wardrobe goes.** Real clothes and colors replace it.
