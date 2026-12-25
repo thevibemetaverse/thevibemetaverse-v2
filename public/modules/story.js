@@ -16,7 +16,11 @@ const flags = new Set();
 /** Raised while the server wasn't listening. @type {Set<string>} */
 const unsent = new Set();
 
-export const flag = (/** @type {string} */ id) => flags.has(id);
+/** Things that are true because of something kept elsewhere: what's in your pocket, what you answered (quests.js). */
+let also = (/** @type {string} */ _id) => false;
+export function alsoTrue(/** @type {(id: string) => boolean} */ fn) { also = fn; }
+
+export const flag = (/** @type {string} */ id) => flags.has(id) || also(id);
 
 /** Raise a flag. Returns whether it was news. @param {string} id */
 export function setFlag(id) {

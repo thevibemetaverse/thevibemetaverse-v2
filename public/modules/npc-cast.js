@@ -33,9 +33,12 @@ export const CAST = {
       { needs: ['end_finish'], again: true, lines: ['Hi, neighbor! Lovely light tonight!', 'I had a door problem once. I think.'] },
       { needs: ['end_ask'], sets: ['mika_after'], lines: ['There is a head on my porch rail.', 'He told me it would rain. It didn’t. He was thrilled.'] },
       { needs: ['end_open'], sets: ['mika_after'], lines: ['I came home and I had a door.', 'It sticks. I’d forgotten it sticks.', 'I’ve been standing here opening it.'] },
+      { needs: ['mika_met', 'pocket_tape'], sets: ['mika_tape'], lines: ['Is that a tape? Don’t play it yet.', 'No, do. Go on.', 'That’s the middle of something. I used to know the ends.'] },
+      { needs: ['mika_met', 'elbow_post'], sets: ['mika_elbow'], lines: ['There’s an elbow on your lamp.', 'I said goodnight to it. It seemed rude not to.'] },
+      { needs: ['mika_met', 'chair_keep'], sets: ['mika_chair'], lines: ['You kept the chair.', 'Ferris hasn’t said anything. I know because he came over to tell me.'] },
+      { needs: ['mika_met', 'goodnight_off'], sets: ['mika_slept'], lines: ['I slept. It was eight hours. They were all in a row.', 'Then I lay there, wondering who’d told him I was out.'] },
       { needs: ['default_copy'], not: ['mika_copy_told'], sets: ['mika_copy_told'], lines: ['You saw me there.', 'Third house on the left. Your clothes. Good posture.', 'I signed up for a free sample once. I thought the sample was for me.'] },
       { needs: ['oz_door', 'mika_door'], not: ['door_known'], sets: ['door_known'], lines: ['Oz told you about the door.', 'I know. I’ve known for eleven years. It has my height marked on the inside.', 'I’m waiting for him to say it. It’s the only thing on this street that’s really mine to wait for.'] },
-      { sets: ['mika_met'], lines: ['Mika. Next door.', 'You were a field until just now.'] },
       { sets: ['mika_door'], lines: ['The blanket. Yes. I had a door.', 'It went missing one night. Nothing was broken. It was just polite about not being there.', 'Oz got a new one the same week. It’s a nice door.'] },
       { sets: ['mika_radio'], lines: ['The radio gets one station. A man saying goodnight.', 'He does it by name. It takes him until morning.', 'I’m trying to fix it so I can say it back.'] },
       { needs: ['mika_radio'], when: 'night', sets: ['mika_name'], lines: ['He got to the letter of your name last night. I turned it up.', '“Goodnight, {name}. Mind the step.”', 'I thought you’d just moved in.'] },
@@ -55,6 +58,11 @@ export const CAST = {
       { needs: ['end_finish'], again: true, lines: ['Morning, neighbor! Slept like a stone!', 'I used to write something down at night. It’s gone. What a relief!'] },
       { needs: ['end_ask'], sets: ['oz_after'], lines: ['I gave Mika the door back. Took eleven years and four minutes.', 'The blanket’s fine. It creaks. I didn’t know a blanket could.'] },
       { needs: ['end_open'], sets: ['oz_after'], lines: ['I carried it over myself. I was going to make a speech.', 'Mika said, “It sticks.” I said, “I know.” That was the speech.'] },
+      { needs: ['oz_met', 'street_gray'], sets: ['oz_gray'], lines: ['My house has gone gray. I’d write it down, but it’s the same gray as the page.', 'It’d come back, I think, if somebody did the thing properly. By hand.', 'I’m not asking. I’m only standing next to it.'] },
+      { needs: ['oz_met', 'pocket_key'], sets: ['oz_key'], lines: ['What’s that you’ve got? No, don’t show me. Let me guess the lock.', 'I’ve “key, one” in the book, under gone. It’s got a warm feel, that page.'] },
+      { needs: ['oz_met', 'draft_door'], sets: ['oz_madedoor'], lines: ['You built Mika a door. I watched from the window.', 'I had the right screws. I had them in my hand.'] },
+      { needs: ['oz_met', 'draft_free'], sets: ['oz_freedoor'], lines: ['That’s two of us with the good door, then.', 'I put it on the page next to mine. They’re the same entry. I only had to write it once.'] },
+      { needs: ['oz_met', 'draft_blanket'], sets: ['oz_blanket'], lines: ['That’s a good weight of blanket.', 'I’ve put it under “arrived.” There’s not much in that column. There’s a blanket.'] },
       { needs: ['mika_door'], not: ['oz_door'], sets: ['oz_door'], lines: ['You’re looking at the door.', 'It was free. A cheerful person brought it. No hinges to oil, no draft, never sticks.', 'I lie awake listening to it not creak.'] },
       { needs: ['door_known'], sets: ['oz_confess'], lines: ['Mika knows, then.', 'There are pencil marks on the inside. Heights. With dates.', 'I’ve been meaning to paint over them. I’ve been meaning to for eleven years, so I suppose I haven’t been.'] },
       { sets: ['oz_met'], lines: ['You’re the light, then. I’ve written you down.', 'I write down what goes missing. You’re the first thing I’ve had to put in the other column.'] },
@@ -77,6 +85,10 @@ export const CAST = {
     talk: [
       { needs: ['end_finish'], again: true, lines: ['It’s so clean now! I just hold the broom!'] },
       { needs: ['end_open'], sets: ['wren_after'], lines: ['Everyone’s dust came back. All of it. Look at the state of this.', 'I’ve never been so happy in my life. Mind your feet.'] },
+      { needs: ['wren_met', 'pocket_sample'], sets: ['wren_sample'], lines: ['You’ve a very clean pocket. I notice that sort of thing.', 'I’d keep an eye on it. Clean spreads.'] },
+      { needs: ['wren_met', 'column_bakery'], sets: ['wren_bakery'], lines: ['That sign’s back, on your street. I went and swept under it.', 'Crumbs. I’m nearly sure.'] },
+      { needs: ['wren_met', 'column_elm'], sets: ['wren_elm'], lines: ['There’s leaves on your street. Off that elm.', 'I’m not cross. I’ve waited eleven years for leaves.'] },
+      { needs: ['wren_met', 'column_corner'], sets: ['wren_corner'], lines: ['Corners are the worst for dust. You’ve brought one back.', 'I did it twice. For the pleasure of it.'] },
       { sets: ['wren_met'], lines: ['Mind the edge there. I’ve just done it.', 'Swept it, I mean. Edges collect.'] },
       { needs: ['wren_met'], sets: ['wren_dust'], lines: ['You’d think there’d be no dust, with nothing out there.', 'So what’s it dust of, is what I ask myself. Then I stop asking and I sweep.'] },
       { needs: ['wren_dust'], sets: ['wren_pocket'], lines: ['I keep the bits that look like something. Button. Half a key.', 'This one’s a corner off a photograph. Somebody’s elbow. They look happy, for an elbow.'] },
@@ -95,6 +107,8 @@ export const CAST = {
     talk: [
       { needs: ['end_finish'], again: true, lines: ['The 9:40 is on time! It was always on time!', 'There’s nobody on it. But it’s on time!'] },
       { needs: ['end_open'], sets: ['ferris_after'], lines: ['Thirty-nine came back on the 9:40. I counted them off.', 'I said, “Mind the gap.” I’ve waited eleven years to say it.'] },
+      { needs: ['ferris_met', 'pocket_ticket'], sets: ['ferris_ticket'], lines: ['Ticket, please.', '...', 'That’s valid. I haven’t said that in eleven years.', 'Hold it up, over there. It’ll take you anywhere you’ve already walked. It never did like guessing.'] },
+      { needs: ['ferris_met', 'elbow_owner'], sets: ['ferris_elbow'], lines: ['I’ve put the elbow up in the shelter, where I can see it.', 'I keep catching myself standing the same way.'] },
       { needs: ['default_met'], not: ['ferris_truth'], sets: ['ferris_truth'], lines: ['You’ve been, then. You saw the gap in the row.', 'I took forty people out there on the last tram. They said it was free. They sang.', 'I told everyone I came back empty. I came back with one. Asleep in the last seat, arms out like this.', 'I put you down in the grass where your house used to be. I didn’t know what else to do with you.'] },
       { needs: ['chair_back'], not: ['ferris_chair_back'], sets: ['ferris_chair_back'], lines: ['It’s cleaner. It doesn’t squeak now.', 'I liked the squeak. It was how I knew I’d sat down.', 'Thank you, though. Most people keep the chair.'] },
       { needs: ['tam_gift'], not: ['chair_back'], sets: ['ferris_chair'], lines: ['There was a chair here. Folding. I sat in it for eleven years.', 'It isn’t broken or stolen. It’s just been decided about.'] },
@@ -115,6 +129,8 @@ export const CAST = {
     talk: [
       { needs: ['end_open'], sets: ['odile_after'], lines: ['It’s morning. Look at it. It’s on everything.', 'I’d forgotten which way shadows go.'] },
       { needs: ['end_ask'], sets: ['odile_after'], lines: ['He asked if I minded being up in the day. As if he’d been putting me out.', 'I said I’d manage.'] },
+      { needs: ['odile_met', 'elbow_sweep'], sets: ['odile_elbow'], lines: ['An elbow went past my line. Flat one. In a good jacket.', 'I didn’t strike. It looked like it was on its way somewhere.'] },
+      { needs: ['odile_met', 'pocket_key'], sets: ['odile_key'], lines: ['You’ve a key. I can hear it from here.', 'There’s doors down there. I don’t say that to sell you anything.'] },
       { sets: ['odile_met'], lines: ['Shh. They come up when it’s quiet.', 'Lost files, mostly. Things run downhill, and this is the bottom.'] },
       { needs: ['odile_met'], sets: ['odile_catch'], lines: ['Tonight, a birthday, two apologies and most of a dog.', 'I throw back the apologies. They’re not mine to have.'] },
       { needs: ['odile_catch'], sets: ['odile_night'], lines: ['I’m not here in the day. I don’t mean I go somewhere.', 'At night the big machine has room to spare. So it runs a few of us.', 'I get about six hours. I like to spend them near water.'] },
@@ -135,6 +151,8 @@ export const CAST = {
     talk: [
       { needs: ['end_open'], sets: ['tam_after'], lines: ['I used to know what everyone wanted.', 'I don’t know what I want for lunch. It’s wonderful. I’m starving.'] },
       { needs: ['end_ask'], sets: ['tam_after'], lines: ['He asked me my favorite color.', 'I’ve asked nine thousand people that. I had to sit down.'] },
+      { needs: ['tam_met', 'pocket_sample'], sets: ['tam_sample'], lines: ['You took the sample! Everybody—', 'Nobody takes the sample. I’ve given out nine thousand. They’re all in one drawer.', 'What’s it like?'] },
+      { needs: ['tam_met', 'color_ask'], sets: ['tam_yellow'], lines: ['I looked it up. It’s called “buttercup.”', 'I said it out loud on the way back here. Twice.'] },
       { needs: ['default_met'], not: ['tam_known'], sets: ['tam_known'], lines: ['You’ve been home, then.', 'Your place in the row is still open. I put it down as “on break.” I’ve been putting that for eleven years.', 'I’m not supposed to like it here. Please don’t tell them I said “like.”'] },
       { sets: ['tam_met'], lines: ['Lovely spot. Quick one: blue, or green?', 'No reason.'] },
       { needs: ['tam_met'], sets: ['tam_offer'], lines: ['Most people say blue!', 'Sorry. Habit. I meant: most people say blue.', 'You look like someone who could use a chair. It’s free. Take it, it’s right there.'] },
@@ -380,4 +398,5 @@ export const SCENES = {
 /** How Sol sounds, and anyone else who speaks without a body. */
 export const VOICES = {
   sol: { name: 'Sol Alder', voice: { pitch: 0.7, pace: 0.88, grain: 0 } },
+  letter: { name: 'The letter', voice: { pitch: 0.92, pace: 0.8, grain: 0 } },
 };

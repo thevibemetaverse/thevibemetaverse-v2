@@ -20,6 +20,9 @@ import { CAST, VOICES } from './npc-cast.js';
  * @property {number} [reach] - how far away that is
  * @property {() => number} [face] - the way they're facing. With it, the camera frames the two of you (camera.js)
  * @property {boolean} [hush] - nobody says it: a line the world leaves for you, without a voice
+ * @property {{ id: string, say: string }[]} [answers] - what you can say to the last line. Picking one ends the
+ *   conversation; so does walking away, and then nothing was said
+ * @property {(id: string) => void} [onAnswer]
  * @property {boolean} [auto] - lines move on by themselves, for things people say without being asked
  */
 
@@ -40,6 +43,12 @@ let box;
 let nameEl;
 /** @type {HTMLElement} */
 let textEl;
+/** @type {HTMLElement} */
+let answersEl;
+/** The answers are up. */
+let asking = false;
+/** Which one E has moved to, for hands with no number keys; -1: none yet. */
+let leaning = -1;
 
 // -- A voice without words --
 
@@ -137,11 +146,39 @@ function advance() {
   box.classList.add('is-on');
 }
 
+/** Everything has been said; now it's your turn. */
+function ask() {
+  const answers = now?.o.answers;
+  if (asking || !answers) return;
+  asking = true;
+  leaning = -1;
+  answersEl.replaceChildren(...answers.map(({ id, say: text }, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'say__answer';
+    const key = document.createElement('kbd');
+    key.textContent = String(i + 1);
+    b.append(key, text);
+    b.addEventListener('click', (e) => { e.stopPropagation(); answer(id); });
+    return b;
+  }));
+  box.classList.add('has-answers');
+}
+function answer(/** @type {string} */ id) {
+  const reply = now?.o.onAnswer;
+  if (!asking || !now) return;
+  // Not left, not finished: answered. Whoever asked carries on from here.
+  now.o = { ...now.o, onLeave: undefined, onDone: () => reply?.(id) };
+  end(true);
+}
+const last = () => !!now && now.i === now.lines.length - 1;
+
 function end(/** @type {boolean} */ finished) {
   if (!now) return;
   const { onDone, onLeave } = now.o;
   now = null;
-  box.classList.remove('is-on');
+  asking = false;
+  box.classList.remove('is-on', 'has-answers');
   (finished ? onDone : onLeave)?.();
   if (now || !next) return;
   const waiting = next;
@@ -157,7 +194,11 @@ function press() {
     now.t = done;
     now.spoken = now.words.length;
     for (const span of textEl.children) /** @type {HTMLElement} */ (span).style.animationDelay = '0s';
-  } else advance();
+  } else if (asking) { // what you say is yours to pick: E only goes from one to the next
+    leaning = (leaning + 1) % answersEl.children.length;
+    [...answersEl.children].forEach((b, i) => b.classList.toggle('is-leaning', i === leaning));
+  } else if (now.o.answers && last()) ask();
+  else advance();
 }
 
 export function initSay() {
@@ -170,9 +211,27 @@ export function initSay() {
   textEl.className = 'say__text';
   const more = document.createElement('i');
   more.className = 'say__more';
-  box.append(nameEl, textEl, more);
+  answersEl = document.createElement('div');
+  answersEl.className = 'say__answers';
+  box.append(nameEl, textEl, more, answersEl);
   box.addEventListener('click', press);
   document.body.appendChild(box);
+  // Before anything else that listens for numbers (emotes do).
+  window.addEventListener('keydown', (e) => {
+    if (!asking || isTyping() || e.metaKey || e.ctrlKey || e.altKey) return;
+    const pick = now?.o.answers?.[e.code === 'Enter' ? leaning : Number(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1]) - 1];
+    if (!pick) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    answer(pick.id);
+  }, true);
+  // A gamepad's A is "that one" (input.js).
+  window.addEventListener('pad:yes', (e) => {
+    const pick = asking && now?.o.answers?.[leaning];
+    if (!pick) return;
+    e.preventDefault();
+    answer(pick.id);
+  });
   // While someone is talking to you, E means "go on", and no other prompt shows.
   const here = { x: 0, y: 0, z: 0 };
   addInteractable({
@@ -189,6 +248,7 @@ export function updateSay(/** @type {number} */ delta) {
     if (!now.o.hush) murmur(lineAt(now.i).who, now.spoken, word.length, now.spoken === now.words.length - 1);
     now.spoken++;
   }
+  if (now.o.answers && last() && now.t > (now.words[now.words.length - 1] ?? 0) + 0.35) ask();
   const { at, reach = REACH, auto } = now.o;
   const p = state.player?.position;
   if (at && p && Math.hypot(at.x - p.x, at.z - p.z) > reach) return end(false);

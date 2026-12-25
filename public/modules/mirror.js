@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { state } from './state.js';
 import { addInteractable } from './interact.js';
 import { houses } from './build-house.js';
-import { myLook, wear } from './clothes.js';
+import { mayWear, myLook, wear } from './clothes.js';
 import { setNametagsHidden } from './nametag.js';
 import { surfaceBelow } from './physics.js';
 import { teleportPlayer, turnTo } from './player.js';
@@ -95,8 +95,8 @@ function close() {
   setTimeout(() => { state.gameState = 'EXPLORING'; });
 }
 
-/** Nothing to choose about the color of a jacket you aren't wearing. */
-const offered = (/** @type {number} */ i) => WARDROBE[i].id !== 'layer' || myLook()[0] > 0;
+/** Nothing to choose about the color of a jacket you aren't wearing, or hats before anyone's given you one. */
+const offered = (/** @type {number} */ i) => (WARDROBE[i].id !== 'layer' || myLook()[0] > 0) && WARDROBE[i].options.some((o, n) => o.item && mayWear(i, n) || (n > 0 && !o.item));
 
 function nextPart(/** @type {number} */ by) {
   do part = (part + by + WARDROBE.length) % WARDROBE.length; while (!offered(part));
@@ -104,7 +104,9 @@ function nextPart(/** @type {number} */ by) {
 }
 function nextOption(/** @type {number} */ by) {
   const n = WARDROBE[part].options.length;
-  wear(part, (myLook()[part] + by + n) % n);
+  let to = myLook()[part];
+  do to = (to + by + n) % n; while (!mayWear(part, to));
+  wear(part, to);
   show();
 }
 function show() {

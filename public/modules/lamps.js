@@ -12,7 +12,9 @@ import { home, lots } from './land.js';
 import { patchLoad, setPatch } from './load-field.js';
 import { burst } from './fx.js';
 import { shakeCamera } from './camera.js';
+import { streetAt } from './quests.js';
 import { LOTS, lampOf } from '../shared/land.js';
+import { POCKET } from '../shared/quests.js';
 
 /**
  * Streetlights: one per lot, with the name of whoever lit it. The first task in the game.
@@ -27,6 +29,14 @@ const BULB_SEEN = 260;
 /** Radius of the ground that already exists under an unlit lamp. */
 const PATCH = 21;
 const WARM = new THREE.Color(1.0, 0.74, 0.42);
+const FLAT = new THREE.Color(0.86, 0.9, 1);
+/** What each thing in a pocket does to the light outside. @type {Record<string, THREE.Color>} */
+const BURNS = Object.fromEntries(Object.entries(POCKET).map(([id, { lamp }]) => [id, new THREE.Color(lamp)]));
+/** The light over a street is the color of what its owner kept, or no color, if they've let too much be done for them. */
+function glowOf(/** @type {number} */ lot) {
+  const { lamp, gray = 0 } = streetAt(lot);
+  return gray > 2 ? FLAT : (lamp && BURNS[lamp]) || WARM;
+}
 
 /** @type {THREE.InstancedMesh} */
 let poles;
@@ -141,9 +151,9 @@ function createCore() {
 
 function createHalo() {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPower: { value: 0 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPower: { value: 0 }, uColor: { value: WARM.clone() } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); gl_Position = projectionMatrix * (c + vec4(position.xy * 44.0, 0.0, 0.0)); }',
-    fragmentShader: 'uniform float uPower; varying vec2 vUv; void main() { float d = length(vUv); gl_FragColor = vec4(vec3(1.0, 0.72, 0.42) * (exp(-d * 9.0) * 0.8 + exp(-d * 3.6) * 0.14) * (1.0 - smoothstep(0.75, 1.0, d)) * uPower, 1.0); }',
+    fragmentShader: 'uniform float uPower; uniform vec3 uColor; varying vec2 vUv; void main() { float d = length(vUv); gl_FragColor = vec4(uColor * (exp(-d * 9.0) * 0.8 + exp(-d * 3.6) * 0.14) * (1.0 - smoothstep(0.75, 1.0, d)) * uPower, 1.0); }',
   }));
   mesh.frustumCulled = false;
   return mesh;
@@ -215,6 +225,12 @@ function nearestBulb(p) {
   return best;
 }
 
+/** The one light, and the bloom round its bulb. */
+function paint(/** @type {THREE.Color} */ c) {
+  light.color.copy(c);
+  /** @type {THREE.ShaderMaterial} */ (halo.material).uniforms.uColor.value.copy(c);
+}
+
 export function updateLamps(/** @type {number} */ delta) {
   if (!state.player) return;
   sinceSort += delta;
@@ -232,12 +248,13 @@ export function updateLamps(/** @type {number} */ delta) {
     // Fitted but not broadcasting yet: it hums and stutters, waiting for you.
     const waiting = mine && seated && !lit ? 0.4 + 0.22 * Math.sin(performance.now() / 90) * Math.sin(performance.now() / 370) : 0;
     const power = lit ? 1.1 + dusk * 2.4 + (mine ? flare * 5 : 0) + (i === swell.lot ? warmth * 3 : 0) : waiting;
-    bulbs.setColorAt(n, color.copy(WARM).multiplyScalar(power).addScalar(0.02));
+    bulbs.setColorAt(n, color.copy(glowOf(i)).multiplyScalar(power).addScalar(0.02));
   });
   if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true;
   const first = near.find(({ i }) => (i === home.lot ? home.lit : lots.has(i)));
   const lit = first ? lampOf(first.i) : null;
   if (lit) light.position.set(lit.x + ARM, HEIGHT - 1, lit.z);
+  paint(first ? glowOf(first.i) : WARM);
   const warm = first && first.i === swell.lot ? warmth : 0;
   light.intensity = lit ? 900 * dusk + flare * 5000 + warm * 1400 : 0;
   // One light is enough for all of them: it goes to whichever you're nearest.
@@ -246,6 +263,7 @@ export function updateLamps(/** @type {number} */ delta) {
   const far = other ? (other.x - p.x) ** 2 + (other.z - p.z) ** 2 : Infinity;
   if (other && far < (lit ? (lit.x - p.x) ** 2 + (lit.z - p.z) ** 2 : BULB_SEEN ** 2)) {
     light.position.set(other.x, other.y - 1, other.z);
+    paint(WARM);
     const power = other.power?.() ?? env.night;
     light.intensity = 520 * power;
     light.decay = 1.5;

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { BY_KEY, MAT, PIECES, WALL, slopeTop } from '../shared/pieces.js';
 import { seededRandom } from './utils.js';
 import { drawComponent } from './components-shapes.js';
+import { KEEPSAKES } from './build-keepsakes.js';
 
 /** One mesh per surface per house, so this list is also the draw-call bill. */
 export const SURFACES = /** @type {const} */ (['wood', 'plaster', 'concrete', 'brick', 'steel', 'paint', 'slate', 'brass', 'glass']);
@@ -44,6 +45,11 @@ const LOOKS = {
   linen: ['plaster', [1.2, 1.15, 1.02]],
   wool: ['plaster', [0.34, 0.38, 0.4]],
   rust: ['plaster', [0.62, 0.26, 0.15]],
+  mustard: ['plaster', [0.86, 0.56, 0.14]],
+  denim: ['plaster', [0.2, 0.33, 0.48]],
+  moss: ['plaster', [0.26, 0.36, 0.2]],
+  cream: ['paint', [0.8, 0.74, 0.68]],
+  coral: ['paint', [0.78, 0.24, 0.17]],
   soil: ['plaster', [0.1, 0.065, 0.04]],
   leaf: ['plaster', [0.12, 0.24, 0.07]],
   leafDark: ['plaster', [0.06, 0.15, 0.05]],
@@ -1205,7 +1211,7 @@ export function template(type, mat) {
   const pen = new Pen(mat);
   const d = PIECES[type];
   if (d.component) drawComponent(d.key, pen);
-  else SHAPES[d.key]?.(pen);
+  else (KEEPSAKES[d.key] ?? SHAPES[d.key])?.(pen);
   made = pen.out;
   cache.set(key, made);
   return made;

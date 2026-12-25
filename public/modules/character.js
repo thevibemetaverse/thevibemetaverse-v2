@@ -5,6 +5,7 @@ import { gltfLoader } from './loader.js';
 import { state } from './state.js';
 import { emit, on } from './bus.js';
 import { Avatar } from './avatar-rig.js';
+import { measure } from './worn.js';
 import { createSilhouette } from './avatar-silhouette.js';
 import { createSway, createVibeling, tintVibeling } from './avatar-vibeling.js';
 import { AVATAR_ANIM_OVERRIDES, PLAYER_TARGET_HEIGHT } from './constants.js';
@@ -142,6 +143,7 @@ export async function loadAvatar(url, seed) {
   // Its own clip swings the arms; the T-pose run needs the procedural legs.
   const explorer = new Avatar(model);
   explorer.tPoses = true;
+  measure(explorer);
   return explorer;
 }
 

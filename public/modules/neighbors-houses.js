@@ -254,7 +254,7 @@ export function ozHouse() {
 }
 
 /** A blanket hung in a doorway, gathered at its left edge so it can be drawn aside by narrowing it. */
-export function blanket(/** @type {number} */ w, /** @type {number} */ h) {
+export function blanket(/** @type {number} */ w, /** @type {number} */ h, bands = ['#c9bda3', '#46607a', '#7d2f22', '#93432c']) {
   const geo = new THREE.PlaneGeometry(w, h, 20, 46).translate(w / 2, h / 2, 0);
   const p = geo.attributes.position;
   const color = new Float32Array(p.count * 3);
@@ -266,7 +266,7 @@ export function blanket(/** @type {number} */ w, /** @type {number} */ h) {
     p.setZ(i, Math.sin(x * 3.1) * (0.16 + drop * 0.14) + Math.sin(x * 1.1 + 1) * 0.2 * drop);
     // Woven bands: rust, bone, and a thin blue one somebody ran out of.
     const band = (y * 0.62) % 4;
-    c.set(band < 0.5 ? '#c9bda3' : band > 2 && band < 2.25 && x < w * 0.62 ? '#46607a' : band > 2 && band < 2.7 ? '#7d2f22' : '#93432c');
+    c.set(band < 0.5 ? bands[0] : band > 2 && band < 2.25 && x < w * 0.62 ? bands[1] : band > 2 && band < 2.7 ? bands[2] : bands[3]);
     c.multiplyScalar(0.8 + 0.2 * Math.sin(x * 3.1)).toArray(color, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
@@ -294,6 +294,61 @@ export function perfectDoor(/** @type {number} */ w, /** @type {number} */ h) {
     paint(new THREE.CircleGeometry(1.1, 32).translate(w / 2, h * 0.7, 0.23), '#ffd9b8', 1.25),
     paint(new THREE.SphereGeometry(0.26, 14, 10).translate(w - 0.8, h * 0.45, 0.36), '#e8836f'),
   ]));
+}
+
+/** Squares of other people's winters, right down to the floor. */
+export function quilt(/** @type {number} */ w, /** @type {number} */ h) {
+  const geo = blanket(w, h).translate(0, 0, 0.1);
+  const p = geo.attributes.position;
+  const color = /** @type {THREE.BufferAttribute} */ (geo.attributes.color);
+  const c = new THREE.Color();
+  const cloth = ['#8a3b30', '#c08a3a', '#35506b', '#d8cbb0', '#5a6b47', '#6b3f52'];
+  for (let i = 0; i < p.count; i++) {
+    const [col, row] = [Math.floor((p.getX(i) / w) * 3.99), Math.floor((p.getY(i) / h) * 7.99)];
+    c.set(cloth[(col * 2 + row * 5 + ((col * row) % 3)) % 6]).multiplyScalar(0.82 + 0.18 * Math.sin(p.getX(i) * 3.1)).toArray(color.array, i * 3);
+    // Weighted at the hem: no four inches.
+    if (p.getY(i) < 0.4) p.setY(i, p.getY(i) - 0.12);
+  }
+  return geo;
+}
+
+/** The door you made her: four different trees, two braces, and it doesn't quite fit. Hung at its left edge. */
+export function madeDoor(/** @type {number} */ w, /** @type {number} */ h) {
+  /** @type {THREE.BufferGeometry[]} */
+  const parts = [];
+  const board = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {string} */ hex, turn = 0) => {
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).toNonIndexed();
+    g.deleteAttribute('uv');
+    if (turn) g.rotateZ(turn);
+    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const c = new THREE.Color(hex);
+    g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: g.attributes.position.count * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
+    parts.push(g);
+  };
+  const cut = [0.04, 0.27, 0.5, 0.79, 0.98].map((k) => k * w);
+  [['#6d4f35', 0.1, 0.12], ['#5d7a5c', 0.3, 0.75], ['#b08a5c', 0.06, 0.05], ['#48627c', 0.22, 0.5]].forEach(([hex, low, short], i) =>
+    board(cut[i] + 0.05, cut[i + 1] - 0.05, Number(low), h - Number(short), -0.2, 0.18, String(hex)));
+  for (const y of [1.9, h - 3.2]) board(0.3, w - 0.3, y, y + 0.9, 0.18, 0.4, '#8a6a48');
+  board(-w * 0.12, w * 1.12, h * 0.47, h * 0.47 + 0.8, 0.16, 0.34, '#7d5f40', 0.92);
+  board(w - 1, w - 0.7, h * 0.4, h * 0.52, 0.18, 0.72, '#b8903f');
+  return /** @type {THREE.BufferGeometry} */ (mergeGeometries(parts));
+}
+
+/** A bell on a bracket, to hang beside a blanket. */
+export function doorBell(/** @type {number} */ w, /** @type {number} */ h) {
+  const dye = (/** @type {THREE.BufferGeometry} */ g, /** @type {string} */ hex) => {
+    const geo = g.index ? g.toNonIndexed() : g;
+    geo.deleteAttribute('uv');
+    const c = new THREE.Color(hex);
+    geo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: geo.attributes.position.count * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
+    return geo;
+  };
+  const bell = new THREE.LatheGeometry([[0.62, 0], [0.56, 0.14], [0.36, 0.62], [0.3, 1.06], [0, 1.24]].map(([x, y]) => new THREE.Vector2(x, y)), 18);
+  return /** @type {THREE.BufferGeometry} */ (mergeGeometries([
+    blanketless(new THREE.BoxGeometry(0.5, 1.7, 0.16).translate(w + 1.2, h - 1.6, 0.1)), dye(new THREE.CylinderGeometry(0.08, 0.08, 1.2, 8).rotateX(Math.PI / 2).translate(w + 1.2, h - 1.2, 0.7), '#2a2c31'),
+    dye(bell.translate(w + 1.2, h - 2.7, 1.2), '#c79a45'), dye(new THREE.SphereGeometry(0.17, 10, 8).translate(w + 1.2, h - 2.74, 1.2), '#8a6a2c'),
+  ]));
+  function blanketless(/** @type {THREE.BufferGeometry} */ g) { return dye(g, '#2a2c31'); }
 }
 
 /** The door that went missing: planks, a brace, a dent, and pencil marks on the inside. */

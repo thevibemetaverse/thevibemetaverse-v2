@@ -61,7 +61,8 @@ and a little melancholy; never cute for its own sake, never shouting.
   more arrive as you find materials, so the full kit is never dumped on anyone.
 - Information lives in the world: power is light moving through a cable, signal is the glow at your fingertips, a goal is
   something dark you can see, a friend online is a light on in their window.
-- No popups for rewards, streaks, daily quests, levels or events. Keep saved progress, and move it to the journal.
+- No popups for rewards, streaks, daily quests, levels or events. Keep saved progress, and move it to the journal
+  (the notebook in the menu; see `DECISIONS.md`).
 
 **One focal point at a time.** Every view has one hero, a quiet middle and room to breathe. Nothing floats, spins,
 bobs or sparkles without a reason in the world. Clear most of what flies today: sky lanterns, loose sparkles, light

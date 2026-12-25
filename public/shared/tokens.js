@@ -10,7 +10,7 @@ import { LOTS } from './land.js';
 export const START = 400;
 
 /** What a full-size piece of each kind costs, before what it's made of. @type {Record<string, number>} */
-const KIND = { floor: 6, wall: 6, frame: 3, roof: 6, stairs: 6, inside: 5, power: 12 };
+const KIND = { floor: 6, wall: 6, frame: 3, roof: 6, stairs: 6, inside: 5, power: 12, gift: 2 };
 /** Where a piece isn't worth what its kind is. @type {Record<string, number>} */
 const EACH = {
   foundation: 8, 'foundation-half': 4, 'foundation-corner': 6, 'foundation-round': 7, steps: 3, 'floor-half': 3, 'floor-quarter': 2, 'floor-corner': 4,
