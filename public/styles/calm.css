@@ -30,9 +30,12 @@
 .menu__list { display: grid; justify-items: start; gap: 2px; }
 .menu__item { min-height: 48px; padding: 6px 0; border: 0; background: none; color: var(--text-dim); font: 300 27px/1.3 var(--font); cursor: pointer; transition: color .15s, transform .25s; }
 .menu__item:hover, .menu__item:focus-visible { color: var(--text); transform: translateX(8px); outline: 0; }
-.menu-open { position: fixed; z-index: 31; top: calc(14px + var(--safe-t)); right: 14px; width: 48px; height: 48px; border: 0; background: none; opacity: .55; cursor: pointer; display: none; }
+.menu-open { position: fixed; z-index: 31; top: calc(14px + var(--safe-t)); right: 14px; width: 48px; height: 48px; border: 0; background: none; opacity: .35; cursor: pointer; transition: opacity .2s; }
 .menu-open::before { content: ''; position: absolute; left: 13px; top: 19px; width: 22px; height: 9px; border-block: 1.5px solid var(--text); }
-@media (hover: none), (pointer: coarse) { .menu-open { display: block; } #interact-prompt kbd, #hold-prompt kbd { display: none; } #interact-prompt, #hold-prompt { padding: 16px 26px; border: 1px solid #ece6da66; background: #0c0e1380; } }
+/* Faint until you reach for it. Fingers have no hover, so theirs stays a little brighter. Away while you pose or build. */
+.menu-open:hover, .menu-open:focus-visible { opacity: .9; }
+.is-picture .menu-open, body.is-building .menu-open { display: none; }
+@media (hover: none), (pointer: coarse) { .menu-open { opacity: .55; } #interact-prompt kbd, #hold-prompt kbd { display: none; } #interact-prompt, #hold-prompt { padding: 16px 26px; border: 1px solid #ece6da66; background: #0c0e1380; } }
 @media (prefers-reduced-motion: reduce) { #veil, .menu, .menu__item { transition-duration: .01s; } }
 
 /* Chat is a voice in the dark: nothing until someone speaks or you press Enter. */

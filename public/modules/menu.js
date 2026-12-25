@@ -41,7 +41,11 @@ export function initMenu() {
   const open = /** @type {HTMLButtonElement} */ (el('button', 'menu-open'));
   open.type = 'button';
   open.setAttribute('aria-label', 'Menu');
-  open.addEventListener('click', () => show(!menuOpen()));
+  open.addEventListener('click', () => {
+    open.blur(); // so Space keeps meaning "jump"
+    if (openPanelId()) closePanel();
+    show(!menuOpen());
+  });
   document.body.append(root, open);
   window.addEventListener('keydown', (e) => {
     if (e.repeat || isTyping(e.target)) return;
