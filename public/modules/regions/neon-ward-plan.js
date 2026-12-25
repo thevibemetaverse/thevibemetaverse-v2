@@ -62,10 +62,10 @@ const NAMED = /** @type {Building[]} */ ([
   { ...R(16, 52, 80, 146), y0: 0, h: 44, style: 0, seed: 27, lit: 0.36 },
   { ...R(16, 52, 146, 232), y0: 0, h: 52, style: 0, seed: 28, lit: 0.34 },
   { ...R(16, 52, 232, 330), y0: 0, h: 47, style: 0, seed: 29, lit: 0.4 },
-  { ...R(-50, 16, -240, -172), y0: 0, h: 96, style: 0, seed: 30, lit: 0.32 },
-  { ...R(-90, -10, -172, -156), y0: 40, h: 74, style: 0, seed: 31, lit: 0.3 },
-  { ...R(-170, -90, -172, -156), y0: 0, h: 92, style: 0, seed: 32, lit: 0.3 },
-  { ...R(-10, 16, -172, -156), y0: 0, h: 70, style: 0, seed: 33, lit: 0.34 },
+  { ...R(-50, 16, -240, -172), y0: 0, h: 72, style: 0, seed: 30, lit: 0.32 },
+  { ...R(-90, -10, -172, -156), y0: 40, h: 58, style: 0, seed: 31, lit: 0.3 },
+  { ...R(-170, -90, -172, -156), y0: 0, h: 62, style: 0, seed: 32, lit: 0.3 },
+  { ...R(-10, 16, -172, -156), y0: 0, h: 54, style: 0, seed: 33, lit: 0.34 },
   { ...R(16, 50, -300, -156), y0: 0, h: 50, style: 0, seed: 34, lit: 0.3 },
   { ...R(16, 50, -460, -300), y0: 0, h: 44, style: 0, seed: 35, lit: 0.3 },
   // The two shapes people see from the Green.
@@ -127,6 +127,8 @@ function grow() {
       // One great massif in the north-east, a lesser one south-west, foothills toward the edge.
       let h = street ? 60 + rand() * 84 + (r > 0.75 ? 90 : 0) : 90 + r * r * 170 + swell(200, -230, 190, 330) + swell(-190, 170, 120, 150) + swell(330, 60, 120, 130) + swell(-200, -260, 110, 120);
       h *= 1 - smooth(far, 290, 455) * 0.72;
+      // Kept low, so the plaza, the canal and the roofs all look up at the same face.
+      if (cx > -210 && cx < 0 && cz > -156 && cz < -30) h = 40 + rand() * 14;
       const style = far < 260 && rand() < 0.7 && h < 170 ? 0 : 1;
       const lit = 0.13 + rand() * 0.27;
       if (h > 170 && !street) {

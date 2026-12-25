@@ -444,6 +444,7 @@ export function updateFarSkyline() {
   const p = state.player?.position;
   if (!p) return;
   env.gloom = 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - WARD.x, p.z - WARD.z), NIGHT, DUSK);
+  if (state.scene) state.scene.environmentIntensity = 1 - 0.88 * env.gloom;
   updateShared();
   if (murk) murk.visible = env.gloom < 0.995;
 }

@@ -33,6 +33,7 @@ export function wardSurface(/** @type {import('../materials.js').MaterialName} *
         // Wet edges pick up the street: a cheap highlight from whatever glows on the far side.
         float wetShine = pow(1.0 - clamp(dot(sight, facing), 0.0, 1.0), 4.0) * (0.25 + 0.75 * uRain);
         outgoingLight += diffuseColor.rgb * bright * 2.6 + glowAt(vLoad + reflect(-sight, facing) * 9.0) * wetShine * (1.0 - roughnessFactor * 0.8) * 0.5;
+        if (inClub(vLoad)) outgoingLight += diffuseColor.rgb * clubLight(vLoad, facing) * 1.5;
         outgoingLight = mix(outgoingLight, vColor.rgb * vEmit, step(0.001, vEmit));
         outgoingLight = mix(outgoingLight, airColor(vLoad), airAt(vLoad) * uGloom);
         #include <opaque_fragment>`)

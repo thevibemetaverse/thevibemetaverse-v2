@@ -368,6 +368,33 @@ function plaza(/** @type {Site} */ site) {
   streetLamp(site, -40, 14, 1, 0);
 }
 
+/** Names on the rooflines, on scaffolds, for people arriving by night. */
+function rooflines(/** @type {Site} */ site) {
+  const { kit } = site;
+  for (const [text, x, y, z, nx, nz, size, color, broken] of /** @type {[string, number, number, number, number, number, number, number, boolean][]} */ ([
+    ['NO SLEEP', -104, 66, -33, 0, 1, 10, HUES.red, true],
+    ['row3', -6, 69, 83, 0, -1, 11, HUES.amber, false],
+    ['BATHS', 93, 60, -66, -1, 0, 10, HUES.teal, false],
+    ['row9', 93, 53, 54, -1, 0, 8, HUES.white, false],
+    ['UMBRELLAS MENDED', -250, 118, 34, 0, -1, 9, HUES.teal, false],
+    ['row6', 4, 58, 336, 0, 1, 9, HUES.rose, false],
+  ])) {
+    const { w, h } = signSize(text, size);
+    hangSign(site, { x, y, z, nx, nz, text, size, color, broken }, 74, 2.2);
+    for (let k = -0.5; k <= 0.51; k += 0.25) {
+      const px = x + nz * w * k - nx * 1.4;
+      const pz = z + nx * w * k - nz * 1.4;
+      kit.bar('steel', [px, y - h / 2 - 16, pz], [px, y + h / 2 + 1, pz], 0.35, DARK, { sides: 5 });
+    }
+    for (const k of [-0.5, 0.5]) kit.box('steel', x - nx, y + h * k, z - nz, nx ? 0.5 : w + 2, 0.5, nx ? w + 2 : 0.5, DARK);
+  }
+  // Too far to read, close enough to colour the rain.
+  for (const [text, x, y, z, nx, nz, size, color] of /** @type {[string, number, number, number, number, number, number, number][]} */ ([
+    ['blade4', 254, 250, -258, 0, 1, 26, HUES.red], ['blade7', 224, 190, -296, -1, 0, 22, HUES.teal], ['blade2', -66, 262, -170, 0, 1, 15, HUES.amber],
+    ['one2', 224, 330, -296, -1, 0, 44, HUES.white], ['blade10', -134, 262, -170, 0, 1, 15, HUES.amber],
+  ])) site.signs.push({ x, y, z, nx, nz, text, size, color, power: 1.3 });
+}
+
 function market(/** @type {Site} */ site) {
   const { kit } = site;
   const hot = [HUES.amber, HUES.red, HUES.amber, HUES.white, HUES.rose, HUES.teal];
@@ -618,10 +645,11 @@ export function buildStreets(site) {
   }
   canal(site);
   plaza(site);
+  rooflines(site);
   market(site);
   avenue(site);
   upperRow(site);
   line(site);
   roofs(site);
 }
-export { Front, dress, shop, awning, streetLamp };
+export { HUES, Front, dress, shop, awning, streetLamp };
