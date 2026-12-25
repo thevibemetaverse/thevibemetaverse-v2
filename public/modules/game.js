@@ -139,6 +139,8 @@ export function init() {
   window.addEventListener('resize', onResize);
   on('resize', onResize);
   state.renderer.setAnimationLoop(animate);
+  // The owner's speed test: `?bench=1`. Nobody else downloads it.
+  if (new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => m.initBench());
 }
 
 /**
