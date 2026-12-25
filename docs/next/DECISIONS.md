@@ -58,3 +58,10 @@
 - **Three lots are never given out.** Numbers 3, 6 and 7 ran into the great hills, so the fourth, seventh and eighth
   people to arrive would have found a house half buried. The numbers stay, so nobody else moves.
 - **The drawn ball is only there when you're near it,** unless it's lit.
+
+## Opening it to the public
+
+- **Other players see only the game's own avatars.** Anyone could make everybody's browser download any file by naming it
+  as their avatar. Visitors who bring a model through a portal see it themselves; others see the usual body. List sites
+  you trust in `AVATAR_HOSTS` to show theirs.
+- **Changing your password signs out every other browser,** because the usual reason to change it is that someone else is in.
