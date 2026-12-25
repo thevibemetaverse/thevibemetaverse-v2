@@ -9,9 +9,10 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Accounts (name and password), clothes
 - Opening: carry the light, fit it, hold T, the street loads in with the sky; name on the post; saved
 - People and story: Mika, Oz, Wren, Ferris, Odile, Tam, the chair, dialogue, saved flags (`STORY.md`). The other
-  regions' cast is written but not placed; the endings have only been forced, not reached by playing
+  regions' cast is placed, except Joy (Default)
 - Art pass "Late Light" (`ART.md`): light, haze, weather, ground, trees, lake, the first mast; first visit 5.4 MB to 2.6 MB
 - Neon Ward: streets, club, ramen rush, four people, skyline from the Green (its music has not been listened to)
+- Cold Storage and Chip Mesa: the walk up him, the room, all three endings reached by playing, diner, track, spire
 - Growing the world: signals at the edge load ground; two linked browsers load four times as much
 - `tools/play.mjs` drives the real game on its own clock; server checks per feature in `tools/smoke/`
 
@@ -20,7 +21,6 @@ video are safe; fewer regions is the agreed cut.
 
 **First wave, running in worktrees `/home/user/studio/*`, branches `studio/*`**
 - `build` building kit and power
-- `cold` Cold Storage, Chip Mesa, the Head, the ending room
 - `default` the Default region and what each ending does to it
 
 **Second wave** (`play` and `surprise` have started; `home` waits for `build`)
