@@ -33,3 +33,7 @@ glares at night; nobody has listened to the voices yet.
 
 Known broken: old plots, whale, Pulse, stardust and levels are switched off in the client; their server
 halves still run so old saves stay safe.
+
+**Film.** `tools/film.mjs` + `tools/film-shots.mjs`: eleven shots framed and previewed. Still to do before the final capture: finish the
+house in `house`, light the windows in `wired`, better framing for `skyline`, a two-player fingertips shot, vertical cameras, sound, titles.
+Capture after the critic's fixes are merged. About 3 s a frame at 1080p with the machine quiet.
