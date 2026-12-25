@@ -59,7 +59,7 @@
 .clothes__options button { min-width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 4px; background: var(--dye, transparent); color: var(--text-dim); font: 400 14px var(--font); cursor: pointer; }
 .clothes__cut { padding: 0 11px; }
 @media (pointer: fine) { .clothes__options .clothes__color { min-width: 28px; width: 28px; height: 28px; } }
-.clothes__options button[aria-checked='true'] { color: var(--text); outline: 1.5px solid var(--text); outline-offset: 2px; }
+.clothes__options button:is([aria-checked='true'], [aria-pressed='true']) { color: var(--text); outline: 1.5px solid var(--text); outline-offset: 2px; }
 @media (pointer: coarse) { .clothes__options button { min-width: 44px; height: 44px; } }
 
 /* People, in the same quiet hand as the rest. */

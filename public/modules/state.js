@@ -66,6 +66,7 @@ import {
  * @property {THREE.Clock} clock
  *
  * @property {Record<string, boolean>} keys - Currently pressed key codes
+ * @property {'arrows' | 'wasd'} moveKeys - Keys that walk; the other set turns the camera (key-scheme.js)
  * @property {number} orbitAngle - Camera orbit angle in radians
  * @property {number} orbitDistance - Camera distance from player
  * @property {number} orbitHeight - Camera height above player
@@ -128,6 +129,7 @@ export const state = {
 
   // Input
   keys: {},
+  moveKeys: 'arrows',
   orbitAngle: 0,
   orbitDistance: CAMERA_ORBIT_DISTANCE,
   orbitHeight: CAMERA_ORBIT_HEIGHT,

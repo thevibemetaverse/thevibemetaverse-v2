@@ -35,6 +35,7 @@ public/
     multiplayer.js           → WebSocket client, remote player sync
     camera.js                → Third-person orbit camera
     controls.js              → Keyboard/mouse input
+    key-scheme.js            → Which keys move and which turn the camera (arrows / WASD)
     mobile-controls.js       → Touch joystick + swipe
     world.js                 → Ground, trees, sky
     grass.js                 → Instanced grass (50K blades, custom shader)

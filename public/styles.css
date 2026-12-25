@@ -186,6 +186,8 @@ canvas { display: block; touch-action: none; }
   line-height: 1;
 }
 .settings-panel__header button:hover { color: #fff; }
+.settings-panel__keys { display: grid; gap: 14px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+.settings-panel__keys:empty { display: none; }
 .settings-panel__row {
   display: flex;
   justify-content: space-between;

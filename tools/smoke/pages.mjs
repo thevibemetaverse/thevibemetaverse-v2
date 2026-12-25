@@ -14,6 +14,8 @@ export async function run(check, { port }) {
   for (const url of asked) if (!(await fetch(at + url)).ok) missing.push(url);
   check('every file the page asks for up front exists', asked.length > 50 && !missing.length, missing.join(' '));
   check('the page asks for each of them once', new Set(asked).size === asked.length);
+  const map = page.indexOf('<script type="importmap">');
+  check('the import map comes before any module, or a second visit cannot start', map > 0 && map < page.search(/<link rel="modulepreload"|<script type="module"/));
   const start = await startupFiles(page, '/modules/game.js');
   check('all the code needed to start is asked for at once', start.every((url) => asked.includes(url)));
   const early = start.filter((url) => /bench|\/lake\/(rod|things|creatures)|regions\/(neon-ward|cold-storage|chip-mesa|default)\.js|DRACO.*wasm/.test(url));

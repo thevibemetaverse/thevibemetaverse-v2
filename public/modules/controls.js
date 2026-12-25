@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { actions } from './input.js';
 import { isTyping, onKey } from './ui.js';
 import { orbitBy, zoomBy } from './camera.js';
+import { loadMoveKeys } from './key-scheme.js';
 import { CAMERA_ORBIT_SENSITIVITY, CAMERA_ORBIT_SENSITIVITY_TOUCH } from './constants.js';
 
 /**
@@ -83,6 +84,7 @@ function bindDrag(/** @type {HTMLElement} */ canvas) {
 }
 
 export function setupPlayerControls() {
+  loadMoveKeys();
   // BFCache restore (e.g. back from a portal): keyup never fired for held keys
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) clearStuckInput();
