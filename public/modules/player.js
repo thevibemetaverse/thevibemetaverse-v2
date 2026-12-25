@@ -1,6 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { state } from './state.js';
+import { partner } from './say.js';
 import { emit, on } from './bus.js';
 import { MOVE_FLAGS } from './net.js';
 import { burst } from './fx.js';
@@ -153,6 +154,11 @@ export function updatePlayer(/** @type {number} */ delta) {
   const hovering = state.cameraOverride !== null && (body.mode === 'air' || body.mode === 'glide');
   if (!hovering) moveBody(delta, input, jumpPressed);
   if (body.pos.y < PLAYER_KILL_Y) respawnPlayer();
+  const at = !input.x && !input.z && body.mode === 'ground' && !state.avatar?.emote ? partner()?.at : null;
+  if (at) {
+    const off = Math.atan2(at.x - body.pos.x, at.z - body.pos.z) - body.heading;
+    body.heading += Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-6 * delta)); // look at who's talking
+  }
 
   state.player.rotation.y = body.heading;
   publish(delta);
