@@ -143,6 +143,8 @@ const FRAGMENT = /* glsl */ `
   }
 
   void main() {
+    // The corridor goes in through his chest.
+    if (abs(vP.x) < 12.5 && vP.y < 31.0 && vP.z > -1880.0) discard;
     bool inside = !gl_FrontFacing;
     vec3 n = normalize(vN);
     vec3 view = cameraPosition - vP;
@@ -203,6 +205,8 @@ const FRAGMENT = /* glsl */ `
       + uAmbient * occ * (0.62 + 0.38 * b.y)
       + (uSun * 0.42 + glow * 0.42) * bounced * mix(0.35, 1.0, sky)
       + glow * pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.16 * sky;
+    // In the dark before anything has loaded, a cold light of his own, or he would only be a hole in the stars.
+    light += vec3(0.16, 0.23, 0.31) * bounced * uVoid;
     vec3 rock = albedo * light;
 
     if (inside) {

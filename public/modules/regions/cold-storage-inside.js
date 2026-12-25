@@ -188,16 +188,16 @@ async function buildRing(/** @type {any} */ solids, /** @type {THREE.Group} */ g
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     Object.assign(shader.uniforms, ring);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aOrder;\nvarying vec2 vRing;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRing = vec2(aOrder + position.x * 0.0036, position.y);');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAsk, uRun, uFull, uTime;\nvarying vec2 vRing;')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aOrder;\nvarying vec3 vRing;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRing = vec3(aOrder + position.x * 0.0036, position.y, abs(position.x));');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAsk, uRun, uFull, uTime;\nvarying vec3 vRing;')
       .replace('#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
         // Signal goes from hand to hand and stops at the empty place.
-        float arms = smoothstep(7.2, 8.0, vRing.y) * (1.0 - smoothstep(8.5, 9.0, vRing.y));
+        float arms = smoothstep(7.2, 8.0, vRing.y) * (1.0 - smoothstep(8.5, 9.0, vRing.y)) * mix(0.12, 1.0, smoothstep(0.8, 4.4, vRing.z));
         float walk = fract(uTime * 0.11);
         float seek = exp(-abs(vRing.x - walk) * 26.0) * (1.0 - uFull);
         float sweep = exp(-abs(vRing.x - uRun) * 10.0) * step(0.001, uRun) * (1.0 - uFull);
-        totalEmissiveRadiance += vec3(0.32, 0.78, 1.0) * arms * (seek * (0.35 + uAsk) + sweep * 3.0 + uFull * (1.1 + 0.4 * sin(uTime * 2.4 - vRing.x * 44.0)));`);
+        totalEmissiveRadiance += vec3(0.32, 0.78, 1.0) * arms * (seek * (0.25 + uAsk * 0.7) + sweep * 1.8 + uFull * (0.34 + 0.22 * sin(uTime * 2.4 - vRing.x * 44.0)));`);
   };
   material.customProgramCacheKey = () => 'cold:ring';
   const mesh = new THREE.InstancedMesh(geo, material, count);
