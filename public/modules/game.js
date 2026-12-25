@@ -46,6 +46,7 @@ import { initVista, updateVista } from './vista.js';
 import { initOpening, updateOpening } from './opening.js';
 import { initAccount } from './account.js';
 import { initMenu } from './menu.js';
+import { initBuild, updateBuild } from './build.js';
 import { initGreen, updateGreen } from './green.js';
 import { initWeather, updateWeather } from './weather.js';
 import { initStory } from './story.js';
@@ -83,6 +84,7 @@ const FEATURES = [
   ['broadcast', initBroadcast, updateBroadcast],
   ['lamps', initLamps, updateLamps],
   ['vista', initVista, updateVista],
+  ['build', initBuild, updateBuild],
   ['opening', initOpening, updateOpening],
   ['neighbors', initNeighbors, updateNeighbors],
   ['green-folk', initGreenFolk, updateGreenFolk],

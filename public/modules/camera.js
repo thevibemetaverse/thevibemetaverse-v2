@@ -166,7 +166,7 @@ function easeView(/** @type {number} */ delta) {
 
 /** Lowest height the camera may have at (x, z). */
 function cameraFloor(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ from) {
-  const ground = surfaceBelow(x, z, from).y;
+  const ground = surfaceBelow(x, z, from, true).y;
   const overLake = (x - ZONES.LAKE.x) ** 2 + (z - ZONES.LAKE.z) ** 2 < ZONES.LAKE.r ** 2;
   // A hillside behind you can rise past the probe; never look out from inside it.
   return Math.max(ground, terrainHeight(x, z), overLake ? LAKE_LEVEL : SEA_LEVEL) + CAMERA_GROUND_CLEARANCE;
@@ -193,7 +193,7 @@ function placeCamera(camera) {
   const y = focus.y + Math.sin(view.pitch) * d;
   camera.position.set(x, Math.max(y, cameraFloor(x, z, Math.max(y, focus.y) + 8)), z);
   camera.lookAt(focus);
-  camera.rotateX(view.tilt);
+  camera.rotateX(view.tilt * view.clear);
   camera.rotateZ(view.roll);
   if (trauma > 0) shake(camera);
   if (Math.abs(camera.fov - view.fov) > 0.02) {

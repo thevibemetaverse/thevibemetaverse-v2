@@ -12,6 +12,9 @@
  * @property {(pos: import('three').Vector3, delta: number) => void} [carry]
  *   Called each frame while this provider's surface is what the player stands on
  *   (moving platforms: apply this frame's platform motion to `pos`).
+ * @property {(from: { x: number, y: number, z: number }, to: { x: number, y: number, z: number }) => number} [sight]
+ *   Share of the way from → to before a wall, 0..1. Keeps the camera on your side of it.
+ * @property {boolean} [house] Has rooms: the camera may sit under its floors.
  * @property {(x: number, y: number, z: number) => boolean} [blocks]
  *   Whether a camera at this point would be inside something. Leave out thin or low things.
  */
@@ -32,14 +35,14 @@ const hit = { y: -Infinity, provider: /** @type {SurfaceProvider | null} */ (nul
 
 /**
  * Highest walkable surface at or below `y + STEP_UP`. Returns a shared object — read it immediately.
- * @param {number} x @param {number} z @param {number} y
+ * @param {number} x @param {number} z @param {number} y @param {boolean} [open] leave houses out
  */
-export function surfaceBelow(x, z, y) {
+export function surfaceBelow(x, z, y, open = false) {
   hit.y = -Infinity;
   hit.provider = null;
   const probe = y + STEP_UP;
   for (const p of providers) {
-    if (!p.heightAt) continue;
+    if (!p.heightAt || (open && p.house)) continue;
     const h = p.heightAt(x, z, probe);
     if (h > hit.y && h <= probe) {
       hit.y = h;
@@ -119,12 +122,19 @@ export function addCylinder(c) {
 
 /** How much of the way from `a` to (x, y, z) a camera can back off before it hits a wall, 0..1. @param {{ x: number, y: number, z: number }} a */
 export function viewClear(a, x, y, z) {
-  const steps = Math.ceil(Math.hypot(x - a.x, y - a.y, z - a.z) / 1.5);
+  const far = Math.hypot(x - a.x, y - a.y, z - a.z);
+  const steps = Math.ceil(far / 1.5);
+  let best = 1;
+  for (const p of providers) {
+    const seen = p.sight?.(a, { x, y, z }) ?? 1;
+    // In front of the wall, not in it.
+    if (seen < 1) best = Math.min(best, Math.max(0.1, seen - 1.4 / far));
+  }
   for (let i = 2; i <= steps; i++) {
     const t = i / steps;
     for (const p of providers) {
-      if (p.blocks?.(a.x + (x - a.x) * t, a.y + (y - a.y) * t, a.z + (z - a.z) * t)) return (i - 1) / steps;
+      if (p.blocks?.(a.x + (x - a.x) * t, a.y + (y - a.y) * t, a.z + (z - a.z) * t)) return Math.min(best, (i - 1) / steps);
     }
   }
-  return 1;
+  return best;
 }

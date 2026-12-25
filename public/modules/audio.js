@@ -67,6 +67,9 @@ let glideTime = 0;
 
 // -- Graph --
 
+/** Where other modules plug in sounds that go on and on; null until the first gesture. */
+export const audioBus = () => (engine ? { ctx: engine.ctx, out: engine.dry } : null);
+
 /** Shared by the live engine and offline level checks. @param {BaseAudioContext} ctx */
 export function buildGraph(ctx) {
   const master = ctx.createGain();

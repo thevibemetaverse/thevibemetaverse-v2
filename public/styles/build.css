@@ -1,0 +1,85 @@
+/* Building: one quiet strip, there only while you build. */
+.build {
+  position: fixed; z-index: 16; left: 50%; bottom: calc(18px + var(--safe-b)); transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 8px; max-width: min(880px, 94vw);
+  color: var(--text); animation: calm-in .25s ease; pointer-events: none; user-select: none;
+}
+.build[hidden] { display: none; }
+.build > * { pointer-events: auto; }
+.build button { font: 400 14px/1 var(--font); color: inherit; cursor: pointer; }
+.build__kinds { display: flex; gap: 2px; }
+.build__kind { min-height: 34px; padding: 0 12px; border: 0; background: none; color: var(--text-dim); text-shadow: 0 1px 8px #000c; }
+.build__kind:hover, .build__kind[aria-selected='true'] { color: var(--text); }
+.build__kind[aria-selected='true'] { box-shadow: inset 0 -1.5px 0 var(--accent); }
+.build__pieces {
+  display: flex; gap: 2px; max-width: 100%; padding: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain;
+  border-radius: 6px; background: #0c0e13c7;
+}
+.build__pieces::-webkit-scrollbar { display: none; }
+.build__piece { position: relative; flex: none; width: 60px; height: 60px; padding: 4px; border: 0; border-radius: 4px; background: none; opacity: .72; transition: opacity .12s, background .12s; }
+.build__piece img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.build__piece img:not([src]) { visibility: hidden; }
+.build__piece kbd { position: absolute; left: 3px; top: 3px; min-width: 0; height: auto; padding: 0; border: 0; background: none; font: 400 10px/1 var(--font); color: var(--text-dim); }
+.build__piece:hover { opacity: 1; }
+.build__piece[aria-pressed='true'] { opacity: 1; background: #ece6da24; box-shadow: inset 0 0 0 1px #ece6da66; }
+.build__foot { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 16px; }
+.build__name { margin: 0; font-size: 14px; text-shadow: 0 1px 8px #000c; }
+.build__made, .build__paint { display: flex; align-items: center; gap: 1px; }
+.build__paint[hidden] { display: none; }
+.build__swatch { position: relative; width: 26px; height: 28px; padding: 0; border: 0; background: none; }
+.build__swatch::before { content: ''; position: absolute; inset: 5px 4px; border-radius: 50%; background: var(--dye); box-shadow: 0 0 0 1px #0008, inset 0 0 0 1px #fff3; }
+.build__paint .build__swatch { width: 21px; }
+.build__paint .build__swatch::before { inset: 7px 3.5px; border-radius: 2px; }
+.build__swatch[aria-pressed='true']::after { content: ''; position: absolute; left: 50%; bottom: -1px; width: 10px; height: 1.5px; transform: translateX(-50%); background: var(--accent); }
+.build__brush { min-height: 28px; margin-left: 6px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 4px; background: #0c0e1380; }
+.build__brush[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink) !important; border-color: transparent; }
+.build__friend { min-height: 40px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 4px; background: #0c0e13c7; }
+.build__friend[hidden] { display: none; }
+.build__hands, .build__touch--close { display: none; }
+
+body.is-building #interact-prompt, body.is-building #hold-prompt { display: none; }
+
+@media (hover: hover) {
+  .build__kinds, .build__foot, .build__pieces { transition: opacity .5s; }
+  .build.is-quiet:not(:hover, :focus-within) :is(.build__kinds, .build__foot) { opacity: 0; }
+  .build.is-quiet:not(:hover, :focus-within) .build__pieces { opacity: .45; }
+}
+
+@media (pointer: coarse) {
+  .build { left: 0; right: 0; bottom: calc(6px + var(--safe-b)); transform: none; max-width: none; gap: 4px; padding: 0 6px; }
+  .build__kind { min-height: 44px; padding: 0 9px; }
+  .build__piece { width: 56px; height: 56px; }
+  .build__piece kbd { display: none; }
+  .build__foot { flex-wrap: nowrap; justify-content: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 10px; }
+  .build__made, .build__paint { flex: none; }
+  .build__swatch, .build__paint .build__swatch { width: 40px; height: 44px; }
+  .build__swatch::before { inset: 11px 9px; }
+  .build__paint .build__swatch::before { inset: 13px 10px; }
+  .build__brush { min-height: 44px; }
+  .build__hands {
+    position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(196px + var(--safe-b));
+    display: grid; grid-template-columns: repeat(2, 52px); gap: 8px; justify-items: end;
+  }
+  .build__touch { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid #ece6da40; border-radius: 50%; background: #0c0e13a6; }
+  .build__touch svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .build__touch--put { grid-column: 1 / -1; width: 72px; height: 72px; background: var(--accent); color: var(--accent-ink) !important; border: 0; }
+  .build__touch--close { display: grid; position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(66px + var(--safe-t)); }
+  .build.is-free .build__touch--free { background: #ece6da; color: #0c0e13; }
+  body.is-building #mobile-controls .touch-btn, body.is-building .menu-open { display: none; }
+  body.is-building #joystick-zone { bottom: calc(190px + var(--safe-b)); }
+}
+@media (pointer: coarse) and (max-height: 480px) {
+  .build__foot { display: none; }
+  .build__hands { bottom: calc(118px + var(--safe-b)); grid-template-columns: repeat(5, 48px); align-items: end; }
+  .build__touch { width: 48px; height: 48px; }
+  .build__touch--put { grid-column: auto; width: 60px; height: 60px; }
+  body.is-building #joystick-zone { bottom: calc(116px + var(--safe-b)); }
+}
+@media (prefers-reduced-motion: reduce) { .build { animation: none; } }
+
+.build-line {
+  position: fixed; z-index: 15; left: 50%; bottom: calc(196px + var(--safe-b)); transform: translateX(-50%); margin: 0; width: max-content; max-width: 88vw; text-align: center;
+  color: var(--text); font: 400 16px/1.3 var(--font); text-shadow: 0 1px 12px #000c, 0 0 2px #0008; pointer-events: none; animation: calm-in .5s ease;
+}
+.build-line[hidden] { display: none; }
+@media (pointer: coarse) { .build-line { bottom: auto; top: calc(18vh + var(--safe-t)); } }

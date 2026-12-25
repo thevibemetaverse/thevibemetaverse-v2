@@ -1,0 +1,298 @@
+// @ts-check
+/** The one strip along the bottom while you build: kinds, pieces, what they're made of, paint. */
+import * as THREE from 'three';
+import { state } from './state.js';
+import { on } from './bus.js';
+import { el, onKey } from './ui.js';
+import { pieceGeometry } from './build-mesh.js';
+import { hand, place, setFree, stop, take, takeAway, turnHand, undoLast } from './build-mode.js';
+import { crews, letIn } from './build-store.js';
+import { home } from './land.js';
+import { MATERIALS, PIECES, TINTS } from '../shared/pieces.js';
+
+const GROUPS = [['floor', 'Ground'], ['wall', 'Walls'], ['frame', 'Frame'], ['roof', 'Roof'], ['stairs', 'Stairs'], ['inside', 'Living'], ['power', 'Power']];
+/** More of the kit turns up as you build. Pieces standing on the lot → tier. */
+const TIERS = [0, 9, 36];
+const ICON = 96;
+const NEAR_FRIEND = 50;
+/** Leave the choice alone this long and the strip steps back. */
+const QUIET_AFTER = 4;
+
+/** @type {HTMLElement | null} */
+let root = null;
+/** @type {Record<string, HTMLElement>} */
+let part = {};
+let group = 'floor';
+/** @type {import('./build-house.js').House | null} */
+let house = null;
+let drawn = '';
+let best = 0;
+/** Seconds since you last changed what's in your hand. */
+let still = 0;
+let quiet = false;
+
+/** Counts only ever up within a visit, so nothing disappears from the strip under your hand. @param {import('./build-house.js').House} h */
+export function tierOf(h) {
+  best = Math.max(best, h.structure.count);
+  return TIERS.findLastIndex((n) => best >= n);
+}
+
+const groups = () => GROUPS.filter(([g]) => Object.values(PIECES).some((d) => d.group === g && d.tier <= (house ? tierOf(house) : 0)));
+const list = () => Object.values(PIECES).filter((d) => d.group === group && d.tier <= (house ? tierOf(house) : 0));
+
+/** @param {string} name @param {string} label @param {string} icon @param {() => void} act */
+function touchButton(name, label, icon, act) {
+  const b = /** @type {HTMLButtonElement} */ (el('button', `build__touch build__touch--${name}`));
+  b.type = 'button';
+  b.setAttribute('aria-label', label);
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+  b.addEventListener('click', act);
+  return b;
+}
+
+function build() {
+  root = el('section', 'build');
+  root.setAttribute('aria-label', 'Building');
+  root.hidden = true;
+  part = { kinds: el('div', 'build__kinds'), pieces: el('div', 'build__pieces'), made: el('div', 'build__made'), paint: el('div', 'build__paint'), name: el('p', 'build__name'), friend: el('button', 'build__friend') };
+  part.kinds.setAttribute('role', 'tablist');
+  const foot = el('div', 'build__foot');
+  foot.append(part.name, part.made, part.paint);
+  const touch = el('div', 'build__hands');
+  touch.append(
+    touchButton('undo', 'Undo', '<path d="M9 7 4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-3"/>', undoLast),
+    touchButton('away', 'Take away', '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13"/>', takeAway),
+    touchButton('free', 'Place freely', '<path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/>', () => setFree(!hand.free)),
+    touchButton('turn', 'Turn', '<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 2.5v4.3h-4.3"/>', () => turnHand(1)),
+    touchButton('put', 'Place', '<path d="m5 12.5 4.5 4.5L19 7.5"/>', place),
+  );
+  const close = touchButton('close', 'Stop building', '<path d="m6 6 12 12M18 6 6 18"/>', stop);
+  /** @type {HTMLButtonElement} */ (part.friend).type = 'button';
+  part.friend.hidden = true;
+  root.append(part.friend, touch, close, part.kinds, part.pieces, foot);
+  document.body.append(root);
+  for (let i = 0; i < 9; i++) {
+    onKey(`Digit${i + 1}`, () => {
+      if (!state.buildMode) return;
+      const d = list()[i];
+      if (d) take({ t: d.id });
+    });
+  }
+  onKey('KeyQ', () => { if (state.buildMode) show(nextGroup(-1)); });
+  window.addEventListener('keydown', (e) => {
+    if (!state.buildMode || e.code !== 'Tab') return;
+    e.preventDefault();
+    show(nextGroup(e.shiftKey ? -1 : 1));
+  });
+}
+
+function nextGroup(/** @type {number} */ by) {
+  const shown = groups().map(([g]) => g);
+  return shown[(shown.indexOf(group) + by + shown.length) % shown.length];
+}
+
+/** @param {string} g */
+function show(g) {
+  group = g;
+  const first = list()[0];
+  if (first && PIECES[hand.t].group !== g) take({ t: first.id });
+  else refreshStrip();
+}
+
+/** @param {import('./build-house.js').House} h */
+export function openStrip(h) {
+  if (!root) build();
+  house = h;
+  if (root) root.hidden = false;
+  drawn = '';
+  refreshStrip();
+}
+export function closeStrip() {
+  if (root) root.hidden = true;
+  house = null;
+}
+
+export function refreshStrip() {
+  if (!root || root.hidden || !house) return;
+  group = PIECES[hand.t].group;
+  const pieces = list();
+  const d = PIECES[hand.t];
+  const key = `${group}|${pieces.length}|${hand.t}|${hand.m}|${hand.tint}|${hand.free}|${hand.brush}`;
+  if (key === drawn) return;
+  const samePieces = drawn.split('|').slice(0, 2).join('|') === `${group}|${pieces.length}`;
+  drawn = key;
+  still = 0;
+  part.kinds.replaceChildren(...groups().map(([id, label]) => {
+    const b = /** @type {HTMLButtonElement} */ (el('button', 'build__kind', label));
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(id === group));
+    b.addEventListener('click', () => { b.blur(); show(id); });
+    return b;
+  }));
+  if (!samePieces) {
+    part.pieces.replaceChildren(...pieces.map((p, i) => {
+      const b = /** @type {HTMLButtonElement} */ (el('button', 'build__piece'));
+      b.type = 'button';
+      b.dataset.id = String(p.id);
+      b.setAttribute('aria-label', p.name);
+      if (i < 9) b.append(el('kbd', '', String(i + 1)));
+      icon(p.id, p.mats[0], b);
+      b.addEventListener('click', () => { b.blur(); take({ t: p.id }); });
+      return b;
+    }));
+  }
+  for (const b of /** @type {Iterable<HTMLElement>} */ (part.pieces.children)) {
+    const mine = b.dataset.id === String(hand.t);
+    b.setAttribute('aria-pressed', String(mine));
+    if (mine) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  part.name.textContent = d.name;
+  const { tier } = { tier: tierOf(house) };
+  const mats = d.mats.filter((m, i) => !i || MATERIALS[m].tier <= tier);
+  part.made.replaceChildren(...mats.map((m) => swatch(MATERIALS[m].name, MATERIALS[m].color, m === hand.m, () => take({ t: hand.t, m }))));
+  part.paint.hidden = tier < 1;
+  part.paint.replaceChildren(...TINTS.map((c, i) => swatch(i ? `Paint ${i}` : 'Bare', c || 'transparent', i === hand.tint, () => {
+    hand.tint = i;
+    drawn = '';
+    refreshStrip();
+  })), brush());
+  root.classList.toggle('is-free', hand.free);
+}
+
+function brush() {
+  const b = /** @type {HTMLButtonElement} */ (el('button', 'build__brush', 'Brush'));
+  b.type = 'button';
+  b.setAttribute('aria-pressed', String(hand.brush));
+  b.addEventListener('click', () => {
+    b.blur();
+    hand.brush = !hand.brush;
+    refreshStrip();
+  });
+  return b;
+}
+
+/** @param {string} label @param {string} color @param {boolean} on_ @param {() => void} act */
+function swatch(label, color, on_, act) {
+  const b = /** @type {HTMLButtonElement} */ (el('button', 'build__swatch'));
+  b.type = 'button';
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  b.setAttribute('aria-pressed', String(on_));
+  b.style.setProperty('--dye', color);
+  b.addEventListener('click', () => { b.blur(); act(); });
+  return b;
+}
+
+// ── Pictures of the pieces ────────────────────────────────────
+
+/** @type {Map<string, string>} */
+const pictures = new Map();
+/** @type {Array<{ t: number, m: number, into: HTMLElement }>} */
+const queue = [];
+/** @type {{ target: THREE.WebGLRenderTarget, scene: THREE.Scene, mesh: THREE.Mesh, camera: THREE.OrthographicCamera, canvas: HTMLCanvasElement, pixels: Uint8Array } | null} */
+let studio = null;
+
+/** @param {number} t @param {number} m @param {HTMLElement} into */
+function icon(t, m, into) {
+  const img = document.createElement('img');
+  img.alt = '';
+  img.draggable = false;
+  into.prepend(img);
+  const known = pictures.get(`${t}:${m}`);
+  if (known) img.src = known;
+  else queue.push({ t, m, into: img });
+}
+
+/** One a frame, with the game's own renderer. */
+export function updateStrip(/** @type {number} */ delta) {
+  if (!house) return;
+  still += delta;
+  if (quiet !== still > QUIET_AFTER) {
+    quiet = !quiet;
+    root?.classList.toggle('is-quiet', quiet);
+  }
+  friend();
+  const job = queue.shift();
+  const { renderer } = state;
+  if (!job || !renderer) return;
+  if (!studio) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color() } },
+      vertexShader: 'attribute vec4 aColor; varying vec3 vN; varying vec3 vC; void main() { vN = normal; vC = aColor.rgb; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uColor; varying vec3 vN; varying vec3 vC; void main() {
+        float shade = 0.42 + 0.5 * max(0.0, dot(normalize(vN), normalize(vec3(0.35, 0.85, 0.6)))) + 0.12 * vN.x;
+        vec3 c = mix(uColor, vC, step(0.6, abs(max(vC.r, max(vC.g, vC.b)) - 1.05))) * shade;
+        gl_FragColor = vec4(pow(max(c, vec3(0.012)) * 1.35, vec3(0.4545)), 1.0); }`,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    const scene = new THREE.Scene();
+    scene.add(mesh);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = ICON;
+    studio = { target: new THREE.WebGLRenderTarget(ICON, ICON, { samples: 4 }), scene, mesh, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400), canvas, pixels: new Uint8Array(ICON * ICON * 4) };
+  }
+  const { target, scene, mesh, camera, canvas, pixels } = studio;
+  const g = pieceGeometry(job.t, job.m);
+  g.computeBoundingSphere();
+  const s = /** @type {THREE.Sphere} */ (g.boundingSphere);
+  mesh.geometry = g;
+  /** @type {THREE.ShaderMaterial} */ (mesh.material).uniforms.uColor.value.set(MATERIALS[job.m].color);
+  const r = s.radius * 1.02;
+  Object.assign(camera, { left: -r, right: r, top: r, bottom: -r });
+  camera.position.set(s.center.x + 60, s.center.y + 52, s.center.z + 96);
+  camera.lookAt(s.center);
+  camera.updateProjectionMatrix();
+  const before = renderer.getRenderTarget();
+  const clear = renderer.getClearAlpha();
+  const auto = renderer.shadowMap.autoUpdate;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(target);
+  renderer.setClearAlpha(0);
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.readRenderTargetPixels(target, 0, 0, ICON, ICON, pixels);
+  renderer.setRenderTarget(before);
+  renderer.setClearAlpha(clear);
+  renderer.shadowMap.autoUpdate = auto;
+  g.dispose();
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+  const out = ctx.createImageData(ICON, ICON);
+  for (let y = 0; y < ICON; y++) out.data.set(pixels.subarray((ICON - 1 - y) * ICON * 4, (ICON - y) * ICON * 4), y * ICON * 4);
+  ctx.putImageData(out, 0, 0);
+  const url = canvas.toDataURL();
+  pictures.set(`${job.t}:${job.m}`, url);
+  /** @type {HTMLImageElement} */ (job.into).src = url;
+}
+
+// ── Building together ─────────────────────────────────────────
+
+let since = 0;
+let offered = '';
+/** Someone's standing on your lot while you build: one line lets them join in. */
+function friend() {
+  if (++since < 30 || !house || !state.player) return;
+  since = 0;
+  const p = state.player.position;
+  let who = null;
+  if (house.lot === home.lot) {
+    const crew = new Set((crews.get(house.lot) ?? []).map(([pid]) => pid));
+    for (const r of state.remotePlayers.values()) {
+      if (crew.has(r.pid) || r.group.position.distanceTo(p) > NEAR_FRIEND) continue;
+      who = r;
+      break;
+    }
+  }
+  const id = who?.id ?? '';
+  if (id === offered) return;
+  offered = id;
+  part.friend.hidden = !who;
+  if (!who) return;
+  part.friend.textContent = `Let ${who.name} build here`;
+  part.friend.onclick = () => {
+    letIn(id);
+    part.friend.hidden = true;
+  };
+}
+on('net:close', () => { offered = ''; });

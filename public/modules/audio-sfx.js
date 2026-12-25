@@ -173,6 +173,14 @@ export const SFX = {
       hiss(o, { f: 700, to: 1800, q: 0.8, gain: 0.14, attack: 0.03, decay: 0.025 });
     },
   },
+  door: {
+    seconds: 0.7, gain: 0.34, send: 0.1, jitter: 0.05,
+    make(o) {
+      hiss(o, { f: 2400, q: 2, gain: 0.3, decay: 0.01 });
+      sing(o, { f: 170, to: 215, glide: 0.24, at: 0.04, attack: 0.09, gain: 0.16, decay: 0.1, harmonics: [1, 0.5, 0.3] });
+      sing(o, { f: 96, to: 70, glide: 0.06, at: 0.3, attack: 0.005, gain: 0.7, decay: 0.05 });
+    },
+  },
   shutter: {
     seconds: 0.32, gain: 0.4, send: 0.03,
     make(o) {

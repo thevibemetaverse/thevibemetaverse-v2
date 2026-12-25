@@ -10,6 +10,7 @@ import { state } from './state.js';
 import { env } from './env.js';
 import { TERRAIN_GLSL, terrainUniforms } from './terrain.js';
 import { seededRandom } from './utils.js';
+import { COVER_GLSL, coverUniforms } from './build-cover.js';
 import { WIND_GLSL, weatherUniforms } from './weather.js';
 import { keyDir, palette } from './sky.js';
 
@@ -112,9 +113,9 @@ function scatter(geo, count, seed) {
 function createMeadowMaterial(plantGlsl) {
   const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, terrainUniforms(), uniforms, { uWind: weatherUniforms.uWind });
+    Object.assign(shader.uniforms, terrainUniforms(), uniforms, coverUniforms, { uWind: weatherUniforms.uWind });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${TERRAIN_GLSL}\n${WIND_GLSL}\n${PLACEMENT_GLSL}\n${plantGlsl}`)
+      .replace('#include <common>', `#include <common>\n${TERRAIN_GLSL}\n${COVER_GLSL}\n${WIND_GLSL}\n${PLACEMENT_GLSL}\n${plantGlsl}`)
       .replace('#include <beginnormal_vertex>', 'Plant plant = grow();\nvec3 objectNormal = plant.normal;')
       .replace('#include <begin_vertex>', 'vec3 transformed = plant.position;\nvTone = plant.color;\nvThin = plant.thin;')
       .replace(
@@ -186,6 +187,7 @@ const BLADE_GLSL = /* glsl */ `
   Plant grow() {
     vec3 spot = wrapToView(aTile.x);
     vec4 land = terrainAt(spot.xy);
+    land.b *= uncovered(spot.xy);
     // Two scales of clump: whole swathes grow tall, and within them single tufts.
     float swathe = textureLod(uNoiseMap, spot.xy / 83.0, 1.0).a;
     float clump = textureLod(uNoiseMap, spot.xy / 19.0, 0.0).g;
@@ -233,6 +235,7 @@ const FLOWER_GLSL = /* glsl */ `
   Plant grow() {
     vec3 spot = wrapToView(${FLOWER_TILE.toFixed(1)});
     vec4 land = terrainAt(spot.xy);
+    land.b *= uncovered(spot.xy);
     // Flowers gather in drifts instead of an even sprinkle.
     float drift = smoothstep(0.5, 0.66, textureLod(uNoiseMap, spot.xy / 75.0 + 0.4, 1.0).g);
     float size = spot.z * step(0.9, land.b) * step(aSeed.z, 0.02 + drift);
