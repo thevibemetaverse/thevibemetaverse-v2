@@ -2,15 +2,22 @@
 
 Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 
-- [x] Sample save from the previous version: `tools/fixtures/v1` (tokens are `fixture-ada-` and `fixture-bo-`, padded with 0 to 32)
-- [x] Plan and contracts
-- [ ] **M1 the slice, in progress**
-  - [ ] Calm screen: strip the HUD, one menu
-  - [ ] World: 3,000 limit, no sea, unloaded plain, `load-field.js`, land and lots on the server
-  - [ ] Opening: core, lamp, T-pose, load-in
-  - [ ] Building with pieces, support, saving
-  - [ ] First component, cable, Mika's windows
-  - [ ] Two browsers: fingertip link
-- [ ] M2 to M7: see the brief, section 10
+**Done and checked in a real browser**
+- Calm screen: no dock, pills, banners or tutorial; one menu (Tab or Esc)
+- World 6,000 each way, the sea is gone, the unloaded plain, `load-field.js`, land and lots on the server
+- Opening: carry the light, fit it, hold T, the street loads in with the sky; name on the post; saved
+- Growing the world: signals at the edge load ground; two linked browsers load four times as much
+- `tools/play.mjs` drives the real game on its own clock; server checks per feature in `tools/smoke/`
 
-Known broken: nothing yet.
+**First wave, running in worktrees `/home/user/studio/*`, branches `studio/*`**
+- `build` building kit and power · `look` art direction, weather, the Green · `people` characters, story, neighbors
+- `ward` Neon Ward, club, ramen · `cold` Cold Storage, Chip Mesa, the Head
+
+**Second wave, after merging those**
+- `home`: accounts, crews, converting old homes, wardrobe without levels or currency
+- `play`: fishing, racing, tiny toys · `surprise`: surprise and delight only · `default`: the Default region and the ending
+- `design`: restraint; plays as a stranger, may cut anything
+- Then the critic loop, the video, docs (README, ARCHITECTURE, CLAUDE.md), handoff
+
+Known broken: old plots, fishing, race, whale, Pulse, stardust and levels are switched off in the client; their server
+halves still run so old saves stay safe.
