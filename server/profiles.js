@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { publicName } from './names.js';
 import { openStore } from './store.js';
 
 /**
@@ -31,7 +32,7 @@ for (const [key, p] of Object.entries(store.data.profiles)) {
   const now = Date.now();
   const number = (v, other) => (Number.isFinite(v) ? v : other);
   Object.assign(p, {
-    pid: key.slice(0, 10), name: typeof p.name === 'string' ? p.name : '', dust: number(p.dust, 0), xp: number(p.xp, 0),
+    pid: key.slice(0, 10), name: typeof p.name === 'string' ? publicName(p.name, 20) ?? '' : '', dust: number(p.dust, 0), xp: number(p.xp, 0),
     createdAt: number(p.createdAt, now), lastSeen: number(p.lastSeen, now), ext: p.ext && typeof p.ext === 'object' && !Array.isArray(p.ext) ? p.ext : {},
   });
   // Whoever has a home from before is kept for good, however long they stay away.

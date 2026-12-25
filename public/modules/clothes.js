@@ -209,6 +209,10 @@ let facingYou = false;
 export function initClothes() {
   addDockButton({ id: 'wardrobe', icon: '', label: 'Name and clothes', onClick: openWardrobe });
   onKey('KeyC', openWardrobe);
+  on('name:no', ({ name }) => {
+    const field = /** @type {HTMLInputElement | null} */ (document.querySelector('.clothes__field'));
+    if (field) field.value = name;
+  });
   on('local:model', () => dress(state.playerModel, mine));
   // Done looking at yourself: the view is free to go back behind you.
   on('panel', (id) => {
