@@ -5,7 +5,7 @@
  *
  * <frames dir> holds one folder per shot, as film.mjs leaves them.
  */
-import { spawn, execFileSync } from 'child_process';
+import { spawn, spawnSync, execFileSync } from 'child_process';
 import { createRequire } from 'module';
 import { existsSync, mkdtempSync, readdirSync, symlinkSync, writeFileSync, mkdirSync } from 'fs';
 import { tmpdir } from 'os';
@@ -166,16 +166,16 @@ async function score(/** @type {{ timeline: any[], total: number }} */ { timelin
   c.room.value = 0.12;
   c.level.setValueAtTime(0, 0);
   c.level.setValueAtTime(0, alley.t);
-  c.level.linearRampToValueAtTime(1.5, alley.t + 0.6);
-  c.level.setValueAtTime(1.5, club.t - 0.02);
-  c.level.linearRampToValueAtTime(0.85, club.t);
+  c.level.linearRampToValueAtTime(0.5, alley.t + 0.6);
+  c.level.setValueAtTime(0.5, club.t - 0.02);
+  c.level.linearRampToValueAtTime(1.15, club.t);
   c.wall.setValueAtTime(170, 0);
   c.wall.setValueAtTime(260, club.t - 0.02);
   c.wall.linearRampToValueAtTime(15000, club.t + 0.02);
   // Outside again, over the roofs, it's a long way down.
   c.wall.setValueAtTime(15000, club.t + club.dur);
   c.wall.linearRampToValueAtTime(1100, club.t + club.dur + 0.5);
-  c.level.setValueAtTime(0.85, over - 0.9);
+  c.level.setValueAtTime(1, over - 0.9);
   c.level.linearRampToValueAtTime(0, over + 0.7);
   hit('rise', drop - 2.05, 0.5);
   const first = Math.ceil((alley.t - drop) / 0.125);
@@ -222,7 +222,10 @@ try {
   await page.route('**/modules/game.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'export const init = async () => {};' }));
   await page.goto(`http://localhost:${PORT}/`);
   writeFileSync(join(work, 'sound.raw'), Buffer.from(await page.evaluate(score, { timeline, total }), 'base64'));
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', join(work, 'sound.raw'), '-af', 'loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000', join(work, 'sound.wav')]);
+const raw = ['-f', 's16le', '-ar', '48000', '-ac', '2', '-i', join(work, 'sound.raw')];
+  // One gain for the whole piece, so the quiet parts stay quiet.
+  const heard = Number(/I:\s+(-?[\d.]+) LUFS\s+Threshold/.exec(spawnSync('ffmpeg', ['-hide_banner', ...raw, '-af', 'ebur128', '-f', 'null', '-']).stderr.toString())?.[1]);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', ...raw, '-af', `volume=${(-15 - heard).toFixed(1)}dB,alimiter=limit=0.84:level=false`, join(work, 'sound.wav')]);
 
   // Words, in the game's own type.
   const size = tall ? 84 : 62;

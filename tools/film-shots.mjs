@@ -82,7 +82,7 @@ export const shots = {
       return [at.x, 0, at.z];
     },
     cam: [[0, -58, 26, 118, 4, 15, 0, 42], [8, 74, 40, 118, 4, 18, -4, 42]],
-    camTall: [[0, -46, 34, 150, 4, 22, 0, 46], [8, 56, 48, 150, 4, 22, -4, 46]],
+    camTall: [[0, -46, 38, 168, 4, 24, 0, 54], [8, 58, 52, 168, 4, 24, -4, 54]],
     each: async (g, i) => { if (i > 14) await g.eval((n) => window.__raise(n), i < 60 ? 1 : i < 200 ? 3 : 8); },
   },
   /** The same home at night: the cables go in, one after another. */
@@ -120,7 +120,7 @@ export const shots = {
   links: (() => {
     /** @type {any} */ let b;
     return {
-      query: 'ref=x&time=0.66&weather=clear', token: 'a'.repeat(32), name: 'Ada', seconds: 5,
+      query: 'ref=x&time=0.66&weather=clear', token: 'q'.repeat(32), name: 'Ada', seconds: 5,
       setup: async (/** @type {any} */ g) => {
         b = await open({ port: g.port, quality: 'low', size: [320, 180], query: 'ref=x&time=0.66&weather=clear', settle: 0.5, token: 'b'.repeat(32), name: 'Bo', browser: g.browser });
         const both = async (/** @type {number} */ s) => { for (let t = 0; t < s; t += 0.1) { await g.run(0.1, 1 / 30, 'none'); await b.run(0.1, 1 / 30, 'none'); await g.wait(30); } };
@@ -162,7 +162,7 @@ export const shots = {
   /** Off the roof, over the street. */
   glide: {
     query: 'ref=x&time=0.7', seconds: 5,
-    setup: async (g) => { await ward(g, 1500, 130, 120); await g.look(0, 0.1); await g.page.keyboard.down('Space'); await g.page.keyboard.down('KeyW'); await g.run(1, 1 / 30, 'none'); },
+    setup: async (g) => { await ward(g, 1500, 190, 120); await g.look(0, 0.1); await g.page.keyboard.down('Space'); await g.page.keyboard.down('KeyW'); await g.run(1, 1 / 30, 'none'); },
     each: async (g) => g.look(0.15, 0.22),
   },
   lake: {
@@ -179,8 +179,8 @@ export const shots = {
   /** How big he is. */
   head: {
     query: 'ref=x&time=0.72&weather=clear', seconds: 6,
-    setup: async (g) => { await g.tp(0, 1, -1330, Math.PI); await g.run(3, 1 / 30, 'none'); await g.wait(3000); await g.run(2, 1 / 30, 'none'); await g.look(0, 0.05); await g.page.keyboard.down('KeyW'); await g.run(0.5, 1 / 30, 'none'); },
-    cam: [[0, 0, 7, -1312, 0, 12, -1500, 50], [2.5, 0, 9, -1316, 0, 60, -1600, 54], [6, 0, 14, -1322, 0, 210, -1850, 62]],
+    setup: async (g) => { await g.tp(0, 1, -1352, Math.PI); await g.run(3, 1 / 30, 'none'); await g.wait(3000); await g.run(2, 1 / 30, 'none'); await g.look(0, 0.05); await g.page.keyboard.down('KeyW'); await g.run(0.5, 1 / 30, 'none'); },
+    cam: [[0, 0, 7, -1334, 0, 12, -1500, 50], [2.5, 0, 9, -1338, 0, 60, -1600, 54], [6, 0, 14, -1344, 0, 210, -1850, 62]],
     each: async (g) => g.look(0, 0.05),
   },
   /** Everything at once, across the unloaded plain. */

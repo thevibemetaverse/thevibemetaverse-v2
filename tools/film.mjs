@@ -31,7 +31,7 @@ const server = spawn('node', [new URL('../server.js', import.meta.url).pathname]
 await new Promise((ok) => setTimeout(ok, 1500));
 let g;
 try {
-  g = await open({ port, size, quality: opt('quality', 'high'), query: shot.query ?? 'ref=x', token: shot.token, name: shot.name, settle: shot.settle ?? 1 });
+  g = await open({ port, size, quality: opt('quality', 'high'), query: shot.query ?? 'ref=x', token: shot.token ?? 'q'.repeat(32), name: shot.name, settle: shot.settle ?? 1 });
   g.wait = (/** @type {number} */ ms) => new Promise((ok) => setTimeout(ok, ms));
   g.tp = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, yaw = 0) => g.eval(async ([x, y, z, yaw]) => {
     const m = await import('/modules/player.js');
