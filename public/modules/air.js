@@ -11,14 +11,14 @@ import * as THREE from 'three';
  */
 export const air = new Float32Array(16);
 
-const DECLARE = 'uniform vec4 uAir[4];';
+const DECLARE = 'uniform vec4 uAtmos[4];';
 
 for (const name of /** @type {const} */ (['basic', 'lambert', 'phong', 'standard', 'toon', 'matcap', 'points', 'dashed', 'sprite', 'physical'])) {
   // A typed array is shared by reference when three clones uniforms, so one write reaches every material.
   const lib = /** @type {any} */ (THREE.ShaderLib)[name];
-  if (lib) lib.uniforms.uAir = { value: air };
+  if (lib) lib.uniforms.uAtmos = { value: air };
 }
-/** @type {any} */ (THREE.UniformsLib.fog).uAir = { value: air };
+/** @type {any} */ (THREE.UniformsLib.fog).uAtmos = { value: air };
 
 THREE.ShaderChunk.fog_pars_vertex = /* glsl */ `
 #ifdef USE_FOG
@@ -34,21 +34,21 @@ THREE.ShaderChunk.fog_vertex = /* glsl */ `
 /** `airAmount(ray)` 0..1, `airColor(dir)`. For shaders that do their own mixing. */
 export const AIR_GLSL = /* glsl */ `
   vec3 airColor(vec3 dir) {
-    float around = dot(normalize(dir.xz + 1e-5), normalize(uAir[2].xz + 1e-5)) * 0.5 + 0.5;
-    float near = max(dot(dir, uAir[2].xyz), 0.0);
-    float k = around * around * around * 0.9 * exp(-max(dir.y, 0.0) * 4.5) + near * near * near * near * uAir[1].w;
-    return mix(uAir[0].rgb, uAir[1].rgb, min(k, 1.0));
+    float around = dot(normalize(dir.xz + 1e-5), normalize(uAtmos[2].xz + 1e-5)) * 0.5 + 0.5;
+    float near = max(dot(dir, uAtmos[2].xyz), 0.0);
+    float k = around * around * around * 0.9 * exp(-max(dir.y, 0.0) * 4.5) + near * near * near * near * uAtmos[1].w;
+    return mix(uAtmos[0].rgb, uAtmos[1].rgb, min(k, 1.0));
   }
   float airAmount(vec3 ray) {
     float d = length(ray);
-    float k = uAir[3].y;
+    float k = uAtmos[3].y;
     float rise = ray.y * k;
-    float eye = exp(-max(cameraPosition.y - uAir[3].w, -4.0) * k);
+    float eye = exp(-max(cameraPosition.y - uAtmos[3].w, -4.0) * k);
     float through = abs(rise) < 0.01 ? 1.0 : (1.0 - exp(-clamp(rise, -12.0, 12.0))) / rise;
     vec2 at = cameraPosition.xz + ray.xz;
-    float drift = 0.7 + 0.3 * sin(at.x * 0.021 + uAir[3].z * 0.05) * sin(at.y * 0.027 - uAir[3].z * 0.037 + at.x * 0.008);
-    float mist = min(uAir[3].x * d * eye * through * drift, 1.6);
-    return 1.0 - exp(-uAir[2].w * d - mist);
+    float drift = 0.7 + 0.3 * sin(at.x * 0.021 + uAtmos[3].z * 0.05) * sin(at.y * 0.027 - uAtmos[3].z * 0.037 + at.x * 0.008);
+    float mist = min(uAtmos[3].x * d * eye * through * drift, 1.6);
+    return 1.0 - exp(-uAtmos[2].w * d - mist);
   }
 `;
 
@@ -68,7 +68,7 @@ THREE.ShaderChunk.fog_pars_fragment = /* glsl */ `
 #endif`;
 THREE.ShaderChunk.fog_fragment = /* glsl */ `
 #ifdef USE_FOG
-  if (uAir[0].w > 0.5) {
+  if (uAtmos[0].w > 0.5) {
     gl_FragColor.rgb = mix(gl_FragColor.rgb, airColor(normalize(vAir)), airAmount(vAir));
   } else {
     #ifdef FOG_EXP2

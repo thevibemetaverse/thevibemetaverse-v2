@@ -96,54 +96,30 @@ function mood(sky, light, levels) {
   };
 }
 
-const LOOKS = {
-  // Silver: high overcast, no hard edges, everything a breath away from grey.
-  silver: {
-    grade: { saturation: 0.8, contrast: 0.1, vignette: 0.25, shadows: '#0a1014', lights: '#050403' },
-    grass: ['#39463a', '#6c7862', '#a3a187'],
-    dawn: mood('8b98a6 bbb9b9 dfd0c4 f0d9c2 f0e2d6 a3a4ac', 'ffe0c4 b9bfc8 77756d', [1.4, 2.4, 0.0022, 0.02, 0.25, 1.05]),
-    day: mood('8da0ab b4c0c4 d8dbd7 ece9dd eef0ee a9b3b9', 'fff6e6 bccad2 7f8076', [1.7, 2.5, 0.0016, 0.008, 0.2, 1]),
-    golden: mood('7f8c9a b3adae dcc3b2 f0ceae ecd6c6 9797a2', 'ffd2a4 b2b8c4 746e68', [1.9, 2.2, 0.002, 0.014, 0.4, 1.05]),
-    dusk: mood('4d5a6c 7f8190 b59f9d d3a792 ab9ea2 646a7c', 'e6ab94 97a1b6 5e5c62', [0.8, 1.9, 0.0022, 0.02, 0.2, 1.05]),
-    blue: mood('27323f 48535f 75777f 8f8584 6c727c 38424e', '9aa4b8 7e8da2 474c56', [0, 1.6, 0.0022, 0.02, 0, 1.1]),
-    night: mood('10171e 1c262f 36434d 495863 46525c 1b242c', 'a9bbcc 6d8093 333c45', [0.6, 1.1, 0.0018, 0.014, 0.1, 1.15]),
-  },
-  // Late light: a clear blue noon, then a sun that is always on its way somewhere. Straw and slate.
-  late: {
-    grade: { saturation: 0.96, contrast: 0.2, vignette: 0.28, shadows: '#060d12', lights: '#0a0602' },
-    grass: ['#36401f', '#737a3c', '#b79c5a'],
-    dawn: mood('5a7186 a3a59f e6bf98 ffd59c ffdcb4 878792', 'ffb878 9fb0c2 6a5d4e', [4.2, 1.2, 0.0016, 0.026, 0.9, 1]),
-    day: mood('3b80c6 7fb3de c9dfe4 eaefdf f5f6f1 a4b7c6', 'fff2dc b2cee2 7b8468', [3.9, 1.5, 0.0007, 0.002, 0.22, 0.95]),
-    golden: mood('45607b 97a09b e2ba86 ffcd82 ffd6a2 787a86', 'ffa95c 8ea2b8 6a5945', [5.2, 1.15, 0.0014, 0.012, 1, 0.98]),
-    dusk: mood('22344d 586274 c78a6a f5954f d59274 454c60', 'ff8648 7f90ac 4f464a', [1.7, 1.15, 0.0016, 0.018, 0.6, 1.05]),
-    blue: mood('131f33 2f3f56 77666d ab7466 5f5a68 222c3e', 'a08aa0 64789a 383a48', [0, 1.05, 0.0016, 0.018, 0, 1.1]),
-    night: mood('060b15 0d1828 213346 334d66 384a5e 0f1826', '9dbadf 56749c 222c3b', [0.95, 0.75, 0.0012, 0.01, 0.12, 1.12]),
-  },
-  // Ink: a storm just gone or just coming. Deep teal, copper, very little fill.
-  ink: {
-    grade: { saturation: 0.9, contrast: 0.45, vignette: 0.42, shadows: '#02090b', lights: '#0b0500' },
-    grass: ['#15251c', '#34492f', '#7d7240'],
-    dawn: mood('28404f 6f8385 cfa582 f7bf83 e6bd97 4d5c66', 'ffab6a 7f99a8 4d463d', [4.4, 0.8, 0.002, 0.03, 1, 1]),
-    day: mood('1f4157 4f7a88 a7b7ab e2d8b0 dfe0d4 566b76', 'ffe9c0 7fa0ae 4c4f40', [5.2, 0.8, 0.0013, 0.008, 0.6, 0.95]),
-    golden: mood('1b3445 5c7476 d29b62 ffb45c f0b67c 435059', 'ff9846 6c8c9c 4e4132', [5.6, 0.72, 0.0018, 0.016, 1.2, 0.98]),
-    dusk: mood('0c1c2a 2c4350 a45f42 e87a36 a3624a 23313c', 'ff7434 567385 382f30', [1.8, 0.75, 0.002, 0.022, 0.7, 1.05]),
-    blue: mood('07121c 17303c 4f4a4c 85564a 3b444c 111d27', '80909c 41606f 23292f', [0, 0.75, 0.002, 0.02, 0, 1.1]),
-    night: mood('02060b 07131b 16282f 24414a 22343c 070f16', '8fb7c9 34535f 141d22', [0.9, 0.5, 0.0014, 0.012, 0.1, 1.15]),
-  },
-};
-const look = LOOKS[/** @type {keyof typeof LOOKS} */ (new URLSearchParams(location.search).get('look') ?? 'late')] ?? LOOKS.late;
+/**
+ * Late light: a clear blue noon, then a sun that is always on its way somewhere, straw and slate, and a night
+ * dark enough for lamps to matter. Why this one: docs/next/ART.md.
+ */
+const DAWN = mood('58708a a7aba9 e3c3a0 fbd3a0 fbdab8 858995', 'ffc08a a3b4c8 6a6252', [3.8, 1.3, 0.0013, 0.016, 0.8, 1]);
+const DAY = mood('2f78c4 74b0e2 c4e0e6 e6efe2 f6f7f3 a9bccb', 'fff2dc b4d2e6 82906e', [3.7, 1.65, 0.0005, 0.0012, 0.16, 0.95]);
+const GOLDEN = mood('41668c 8fa3a8 dfc096 fbcf8c fbd9ac 7a8290', 'ffb26a 93abc8 6a6250', [4.9, 1.35, 0.001, 0.006, 0.75, 0.98]);
+const DUSK = mood('22365a 59657e bd8a74 ef9a60 cf9480 454d66', 'ff8c54 8297ba 4f4a50', [1.5, 1.3, 0.0011, 0.009, 0.5, 1.06]);
+const BLUE = mood('121f36 2b3d58 6a6474 9c7470 595a6c 202b3e', 'a08aa0 6880a4 383c4a', [0, 1.15, 0.0011, 0.011, 0, 1.12]);
+const NIGHT = mood('060b16 0c1829 1d3044 2f4a63 34475c 0e1826', '9dbadf 587aa4 222c3b', [1.0, 0.8, 0.0009, 0.007, 0.12, 1.12]);
+/** The opening picture: flat, clear and cheerful, before anything has gone wrong. */
+const PICTURE = mood('2476d6 59a8ec b0dcf4 dff0f4 ffffff c8dcea', 'fff0d6 b6d8f2 8b9a6c', [3.5, 1.5, 0.00008, 0, 0, 1]);
 
 /** Key light is off at 0.525 and 0.975: that is where it swaps between sun and moon. */
 const DAY_KEYS = [
-  { at: 0.0, ...look.dawn },
-  { at: 0.09, ...look.day },
-  { at: 0.38, ...look.day },
-  { at: 0.465, ...look.golden },
-  { at: 0.505, ...look.dusk },
-  { at: 0.525, ...look.blue },
-  { at: 0.57, ...look.night },
-  { at: 0.93, ...look.night },
-  { at: 0.975, ...look.blue },
+  { at: 0.0, ...DAWN },
+  { at: 0.09, ...DAY },
+  { at: 0.38, ...DAY },
+  { at: 0.465, ...GOLDEN },
+  { at: 0.505, ...DUSK },
+  { at: 0.525, ...BLUE },
+  { at: 0.57, ...NIGHT },
+  { at: 0.93, ...NIGHT },
+  { at: 0.975, ...BLUE },
 ];
 
 /**
@@ -169,14 +145,14 @@ export const palette = {
   mist: 0,
   shafts: 0,
   exposure: 1,
-  saturation: look.grade.saturation,
-  contrast: look.grade.contrast,
-  vignette: look.grade.vignette,
-  shadows: new THREE.Color(look.grade.shadows).convertLinearToSRGB(),
-  lights: new THREE.Color(look.grade.lights).convertLinearToSRGB(),
+  saturation: 0.96,
+  contrast: 0.2,
+  vignette: 0.26,
+  shadows: new THREE.Color('#060d12').convertLinearToSRGB(),
+  lights: new THREE.Color('#0a0602').convertLinearToSRGB(),
 };
 /** Grass albedo: in hollows, in the open, and where it has gone to straw. */
-export const GRASS_TONES = look.grass.map((hex) => new THREE.Color(hex));
+export const GRASS_TONES = ['#36401f', '#737a3c', '#b79c5a'].map((hex) => new THREE.Color(hex));
 
 /** Direction toward whichever of sun and moon lights the scene. */
 export const keyDir = new THREE.Vector3(0, 1, 0);
@@ -196,11 +172,38 @@ function updatePalette() {
   for (const name of LIGHT_TINTS) palette[name].lerpColors(from.colors[name], to.colors[name], t);
   LEVELS.forEach((name, i) => { palette[name] = THREE.MathUtils.lerp(from.levels[i], to.levels[i], t); });
   keyDir.copy(phase > 0.525 && phase < 0.975 ? env.moonDir : env.sunDir);
+  overcast(skyWeather.gloom);
+  blend(PICTURE, env.staged);
+  palette.saturation = 0.96 + env.staged * 0.1;
+  palette.vignette = 0.26 - env.staged * 0.14;
   // Where the world hasn't loaded, neither has the sky.
-  const gone = env.unloaded;
-  if (gone < 0.001) return;
-  for (const name of [...SKY_TINTS, ...LIGHT_TINTS]) palette[name].lerp(VOID.colors[name], gone);
-  LEVELS.forEach((name, i) => { palette[name] = THREE.MathUtils.lerp(palette[name], VOID.levels[i], gone); });
+  blend(VOID, env.unloaded);
+}
+
+function blend(/** @type {ReturnType<typeof mood>} */ to, /** @type {number} */ k) {
+  if (k < 0.001) return;
+  for (const name of [...SKY_TINTS, ...LIGHT_TINTS]) palette[name].lerp(to.colors[name], k);
+  LEVELS.forEach((name, i) => { palette[name] = THREE.MathUtils.lerp(palette[name], to.levels[i], k); });
+}
+
+/** weather.js writes it: 0 fair, 1 a sky shut by rain. */
+export const skyWeather = { gloom: 0 };
+const grey = new THREE.Color();
+
+/** Clouds take the color out of the sky and the edge off the sun. */
+function overcast(/** @type {number} */ k) {
+  if (k < 0.001) return;
+  const { horizon } = palette;
+  const l = horizon.r * 0.3 + horizon.g * 0.5 + horizon.b * 0.2;
+  grey.setRGB(l * 0.5, l * 0.58, l * 0.64);
+  for (const name of /** @type {const} */ (['zenith', 'mid', 'horizon', 'glow'])) palette[name].lerp(grey, k * (name === 'zenith' ? 0.6 : 0.8));
+  palette.cloudLit.lerp(grey, k * 0.7);
+  palette.cloudShade.multiplyScalar(1 - k * 0.55);
+  palette.keyPower *= 1 - k * 0.8;
+  palette.hemiPower *= 1 - k * 0.12;
+  palette.haze *= 1 + k * 1.6;
+  palette.mist += k * 0.004;
+  palette.shafts *= 1 - k;
 }
 
 /**

@@ -146,7 +146,9 @@ export const LOAD_GLSL = /* glsl */ `
     float d = uWaves[w - 1].z - distance(xz, uWaves[w - 1].xy);
     return exp(-abs(d) / 9.0);
   }
-  const vec3 WIRE = vec3(0.16, 0.62, 0.78);
+  // What hasn't loaded is drawn, not built: pale survey ink. The front that builds it carries the lamp's warmth.
+  const vec3 WIRE = vec3(0.30, 0.50, 0.60);
+  const vec3 FRONT = vec3(1.0, 0.66, 0.36);
   #endif
 `;
 
@@ -190,14 +192,15 @@ export function patchLoad(material) {
         float solid = loadedAt(vLoad.xz);
         float front = waveGlow(vLoad.xz);
         if (solid < 0.0) {
-          vec3 q = abs(fract(vLoad / 4.0 - 0.5) - 0.5) * 4.0;
+          vec3 span = vec3(8.0, 1.6, 8.0);
+          vec3 q = abs(fract(vLoad / span - 0.5) - 0.5) * span;
           vec3 qw = fwidth(vLoad) * 1.1 + 0.02;
           vec3 ql = 1.0 - smoothstep(vec3(0.0), qw, q);
-          if (max(ql.y, max(ql.x, ql.z) * 0.8) < 0.5) discard;
+          if (max(ql.y * step(qw.y, 0.8), max(ql.x, ql.z)) < 0.5) discard;
         }`)
       .replace('#include <opaque_fragment>', /* glsl */ `
-        if (solid < 0.0) outgoingLight = WIRE * 0.55;
-        outgoingLight += WIRE * front * 2.2;
+        if (solid < 0.0) outgoingLight = WIRE * 0.5;
+        outgoingLight += FRONT * front * front * 1.7;
         #include <opaque_fragment>`);
   };
   const key = material.customProgramCacheKey?.bind(material);
