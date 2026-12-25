@@ -48,6 +48,11 @@ import { initBuild, updateBuild } from './build.js';
 import { initGreen, updateGreen } from './green.js';
 import { initWeather, updateWeather } from './weather.js';
 import { initStory } from './story.js';
+import { initQuests } from './quests.js';
+import { initQuestSteps, updateQuestSteps } from './quest-steps.js';
+import { initPocket, updatePocket } from './pocket.js';
+import { initStreet, updateStreet } from './street.js';
+import { initNotebook } from './notebook.js';
 import { initSay, updateSay } from './say.js';
 import { initNpcs, updateNpcs } from './npc.js';
 import { initNeighbors, updateNeighbors } from './neighbors.js';
@@ -78,6 +83,7 @@ function guard(name, fn, arg) {
 const FEATURES = [
   ['land', initLand, updateLand],
   ['regions', initRegions, updateRegions],
+  ['quests', initQuests, () => {}], // before story: what you've answered is part of what's true
   ['story', initStory, () => {}],
   ['say', initSay, updateSay], // before carry: while someone talks, E belongs to them
   ['carry', initCarry, updateCarry],
@@ -92,6 +98,10 @@ const FEATURES = [
   ['evening', initEvening, updateEvening],
   ['green-folk', initGreenFolk, updateGreenFolk],
   ['npcs', initNpcs, updateNpcs],
+  ['pocket', initPocket, updatePocket],
+  ['quest-steps', initQuestSteps, updateQuestSteps], // after pocket: the key asks it what's missing
+  ['street', initStreet, updateStreet],
+  ['notebook', initNotebook, () => {}],
   ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
   ['wonder', initWonder, updateWonder], // after land, before weather
   ['night', initNight, updateNight], // after opening and green-folk: it follows the one and borrows the other

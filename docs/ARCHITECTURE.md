@@ -57,6 +57,8 @@ Prefer the bus, the network and the services below to importing another feature.
 | `lamp:seated` / `lamp:lit` | your light is in its post / it's on |
 | `build:mode` / `build:site` / `build:changed` / `build:wired` / `build:refused` / `crew` / `power:changed` | building, see `build-store.js` |
 | `story:ready` / `story:beat` | saved flags arrived / one changed |
+| `quests` / `quests:given` | what you've said or done for people changed / you were given `{items}` |
+| `street` | what shows on somebody's street changed, `{lot}` |
 | `panel` | open panel's id or `null` |
 | `relations` | friends or mutes changed |
 | `invite:settled` | `{ found }` |
@@ -75,6 +77,7 @@ Prefer the bus, the network and the services below to importing another feature.
 | Avatars and clothes | `character` `avatar-*` `emotes` `nametag` `clothes` `mirror` |
 | Other people | `multiplayer` `social` `chat` `bubbles` `people` `relations` `invite` `account` |
 | Neighbors and story | `npc*` `neighbors*` `story` `say` |
+| Choices and quests | `quests` `quest-steps` `pocket` `lost-things` `street` `notebook` `trinkets` `worn` `build-keepsakes`, rules in `shared/quests.js` and `shared/unlocks.js` |
 | Building | `build*` (what's placed is in `build-store`), `components*` (machines, cables, power) |
 | Far places | `regions` and `regions/*` |
 | Things to do | `play`, which fetches `lake/*`, `run/*` and `toys/*` when they could matter; `photo-*` |
@@ -113,7 +116,7 @@ Everything is JSON in `DATA_DIR`:
 
 | File | What |
 |---|---|
-| `profiles.json` | Everyone, under a hash of their token (the token itself is never written). Name, clothes, friends, story |
+| `profiles.json` | Everyone, under a hash of their token (the token itself is never written). Name, clothes, friends, story, choices and what they unlocked |
 | `accounts.json` | Names and scrambled passwords for those who made one |
 | `land.json` | Loaded ground, and whose lot is whose |
 | `lots/<n>.json` | What stands on lot `n`, its cables and its crew |

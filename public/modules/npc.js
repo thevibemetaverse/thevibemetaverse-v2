@@ -13,6 +13,7 @@ import { CAST } from './npc-cast.js';
 import { say } from './say.js';
 import { carrying } from './carry.js';
 import { finishTalk, holds, nextTalk } from './story.js';
+import { questSmallTalk, questTalk } from './quests.js';
 
 /**
  * Residents. They live in each player's own browser: nobody else sees yours move. They keep a routine by the shared
@@ -107,6 +108,8 @@ export class Npc {
     this.props = [];
     /** @type {{ x: number, z: number, y?: number, done?: () => void, running?: boolean } | null} */
     this.goal = null;
+    /** Where the music is. @type {Spot | null} */
+    this.source = null;
     /** @type {Stop | null} */
     this.stop = null;
     this.leg = 0;
@@ -118,6 +121,10 @@ export class Npc {
     this.glances = true;
     this.owed = 0;
     this.said = 0;
+    /** Seconds left of standing still because there's music. */
+    this.hearing = 0;
+    /** Every other time they've nothing new to say, it's about what you're doing for them. */
+    this.reminded = false;
     this.talking = false;
     this.small = Math.floor(Math.random() * 7);
     this.loading = false;
@@ -186,8 +193,41 @@ export class Npc {
 
   // -- Small talk --
 
+  /** Stop and look over, for as long as it lasts. @param {number} seconds @param {Spot} at */
+  listen(seconds, at) {
+    if (this.busy || this.restPose === 'sleep') return;
+    this.hearing = seconds;
+    this.source = at;
+  }
+
+  /** Something from quests.js: said, then answered, then perhaps said some more. @param {import('./quests.js').Talk} q */
+  #ask(q) {
+    this.talking = true;
+    const over = () => { this.talking = false; };
+    this.say(q.lines, {
+      answers: q.answers,
+      onAnswer: (id) => {
+        const reply = q.onAnswer?.(id);
+        if (reply) this.#ask(reply);
+        else over();
+      },
+      onDone: () => { over(); q.onDone?.(); },
+      onLeave: over,
+    });
+  }
+
   /** The next thing they have to say to the player. */
   chat() {
+    const quest = this.id ? questTalk(this.id) : null;
+    if (quest) return this.#ask(quest);
+    if (this.id && !this.reminded && !(this.said < PER_VISIT && nextTalk(this.talk))) {
+      const small = questSmallTalk(this.id);
+      if (small) {
+        this.reminded = true;
+        return this.#ask(small);
+      }
+    }
+    this.reminded = false;
     const t = this.said < PER_VISIT ? nextTalk(this.talk) : this.talk.find((x) => x.again && holds(x));
     const lines = t ? t.lines : this.idle.length ? [this.idle[this.small++ % this.idle.length]] : null;
     if (!lines) return;
@@ -210,18 +250,21 @@ export class Npc {
     if (!this.avatar) return;
     this.live(delta);
     this.onUpdate?.(this, delta, this.distance);
-    const speed = this.#walk(delta);
+    this.hearing = Math.max(0, this.hearing - delta);
+    const hears = this.hearing > 0 && !this.talking && !this.busy;
+    const speed = hears ? 0 : this.#walk(delta);
     const player = state.player?.position;
     const near = this.distance < NOTICE;
     const attending = this.talking || (this.busy && this.watching);
     let want = this.restHeading;
     if (speed) want = this.heading;
     else if (this.talking && player && !SEATED.has(this.restPose)) want = Math.atan2(player.x - group.position.x, player.z - group.position.z);
+    else if (hears && this.source && !SEATED.has(this.restPose)) want = Math.atan2(this.source.x - group.position.x, this.source.z - group.position.z);
     const turn = wrap(want - this.heading);
     if (!speed && Math.abs(turn) > 0.02) this.heading = wrap(this.heading + clamp(turn, -1, 1) * Math.min(1, delta * TURN));
     group.rotation.y = this.heading;
 
-    const pose = speed ? '' : this.talking && TALKS_IN.has(this.restPose) ? 'stand' : this.restPose;
+    const pose = speed ? '' : (this.talking || hears) && (TALKS_IN.has(this.restPose) || this.goal) ? 'stand' : this.restPose;
     if (pose !== this.poseName) {
       this.poseName = pose;
       if (pose) this.avatar.playEmote(NPC_POSES[pose] ? `npc:${pose}` : pose);
@@ -234,7 +277,7 @@ export class Npc {
     m.speed = speed;
     m.turn = 0;
     this.avatar.update(delta);
-    if (this.distance < DROWSY) this.#gaze(delta, this.watching ?? (near && this.glances ? player : null), attending ? 1 : 0.85);
+    if (this.distance < DROWSY) this.#gaze(delta, this.watching ?? (hears ? this.source : near && this.glances ? player : null), attending ? 1 : 0.85);
   }
 
   /** @returns {number} speed */

@@ -206,7 +206,7 @@ class Batch {
   }
 }
 
-const SLIM = new Set(['frame', 'stairs', 'inside', 'power']);
+const SLIM = new Set(['frame', 'stairs', 'inside', 'power', 'gift']);
 
 /** How light this vertex was baked compared with the brightest of its part. @param {Packed & { top?: number }} t @param {number} k */
 function shadeOf(t, k) {

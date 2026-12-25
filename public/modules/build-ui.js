@@ -11,8 +11,10 @@ import { home } from './land.js';
 import { purse } from './tokens.js';
 import { MATERIALS, PIECES, TINTS } from '../shared/pieces.js';
 import { priceOf } from '../shared/tokens.js';
+import { ITEMS, PAINT_ITEM } from '../shared/unlocks.js';
+import { has } from './quests.js';
 
-const GROUPS = [['floor', 'Ground'], ['wall', 'Walls'], ['frame', 'Frame'], ['roof', 'Roof'], ['stairs', 'Stairs'], ['inside', 'Living'], ['power', 'Power']];
+const GROUPS = [['floor', 'Ground'], ['wall', 'Walls'], ['frame', 'Frame'], ['roof', 'Roof'], ['stairs', 'Stairs'], ['inside', 'Living'], ['power', 'Power'], ['gift', 'Yours']];
 /** More of the kit turns up as you build. Pieces standing on the lot → tier. */
 const TIERS = [0, 9, 36];
 const ICON = 96;
@@ -41,8 +43,10 @@ export function tierOf(h) {
   return TIERS.findLastIndex((n) => best >= n);
 }
 
-const groups = () => GROUPS.filter(([g]) => Object.values(PIECES).some((d) => d.group === g && d.tier <= (house ? tierOf(house) : 0)));
-const list = () => Object.values(PIECES).filter((d) => d.group === group && d.tier <= (house ? tierOf(house) : 0));
+/** Everything you've built enough for, and everything you've been given. @param {import('../shared/pieces.js').PieceDef} d */
+const inKit = (d) => d.tier <= (house ? tierOf(house) : 0) && (d.group !== 'gift' || has(d.key));
+const groups = () => GROUPS.filter(([g]) => Object.values(PIECES).some((d) => d.group === g && inKit(d)));
+const list = () => Object.values(PIECES).filter((d) => d.group === group && inKit(d));
 
 /** @param {string} name @param {string} label @param {string} icon @param {() => void} act */
 function touchButton(name, label, icon, act) {
@@ -157,7 +161,7 @@ export function refreshStrip() {
   }));
   const tier = tierOf(house);
   if (hand.brush) {
-    part.pieces.replaceChildren(...TINTS.map((c, i) => swatch(i ? `Paint ${i}` : 'Bare', c || 'transparent', i === hand.tint, () => {
+    part.pieces.replaceChildren(...TINTS.map((c, i) => ({ c, i })).filter(({ i }) => !PAINT_ITEM[i] || has(PAINT_ITEM[i])).map(({ c, i }) => swatch(PAINT_ITEM[i] ? ITEMS[PAINT_ITEM[i]].name : i ? `Paint ${i}` : 'Bare', c || 'transparent', i === hand.tint, () => {
       hand.tint = i;
       refreshStrip();
     })));
@@ -184,7 +188,7 @@ export function refreshStrip() {
   const mats = hand.brush ? [] : d.mats.filter((m, i) => !i || MATERIALS[m].tier <= tier);
   part.made.replaceChildren(
     ...(mats.length > 1 ? mats.map((m) => swatch(MATERIALS[m].name, MATERIALS[m].color, m === hand.m, () => take({ t: hand.t, m }))) : []),
-    ...(tier ? [brush()] : []),
+    ...(tier || Object.values(PAINT_ITEM).some(has) ? [brush()] : []),
   );
 }
 

@@ -10,10 +10,11 @@ import { addBroadcastTarget } from './broadcast.js';
 import { playSfx } from './audio.js';
 import { SFX } from './audio-sfx.js';
 import { hiss, strike } from './audio-synth.js';
-import { blanket, mikaHouse, oldDoor, ozHouse, perfectDoor } from './neighbors-houses.js';
+import { blanket, doorBell, madeDoor, mikaHouse, oldDoor, ozHouse, perfectDoor, quilt } from './neighbors-houses.js';
 import { createNpc } from './npc.js';
 import { CAST, SCENES } from './npc-cast.js';
 import { ending, flag, setFlag } from './story.js';
+import { streetAt } from './quests.js';
 import { LOTS } from '../shared/land.js';
 
 /**
@@ -46,6 +47,7 @@ const BOTH = /** @type {Who[]} */ (['mika', 'oz']);
  * @property {import('./neighbors-houses.js').House} plan
  * @property {THREE.InstancedMesh[]} shells
  * @property {THREE.InstancedMesh} panes
+ * @property {THREE.InstancedMesh[]} grays - the same house after somebody else has seen to it
  * @property {THREE.InstancedMesh} doors - everyone else's
  * @property {THREE.Mesh} door - yours
  * @property {THREE.PointLight} light
@@ -58,6 +60,20 @@ const BOTH = /** @type {Who[]} */ (['mika', 'oz']);
  */
 /** @type {Record<Who, Home>} */
 const homes = /** @type {any} */ ({});
+
+/**
+ * What hangs in Mika's doorway once someone has done something about the draft, by answer (shared/quests.js).
+ * `over`: hung beside the blanket, not in place of it.
+ * @typedef {{ geometry: THREE.BufferGeometry, material: THREE.Material, cloth: boolean, over?: boolean, elsewhere: THREE.InstancedMesh }} Leaf
+ * @type {Record<string, Leaf>}
+ */
+const leaves = {};
+/** The blanket, whatever has happened to it since. @type {{ geometry: THREE.BufferGeometry, material: THREE.Material }} */
+let first;
+/** Your Mika's bell. @type {THREE.Mesh} */
+let ringer;
+/** Whether what's in her doorway is cloth, and is drawn aside, or swings. */
+let cloths = true;
 
 let sinceSort = 1;
 let sinceHint = 0;
@@ -171,8 +187,10 @@ export function initNeighbors() {
     door.visible = false;
     const light = new THREE.PointLight(WARM, 0, 60, 1.7);
     state.scene?.add(door, light);
+    // One gray, for everything there was. Nothing's broken.
+    const even = patchLoad(new THREE.MeshStandardMaterial({ color: 0xaeb2b6, roughness: 0.55, side: THREE.DoubleSide }));
     homes[who] = {
-      plan, shells, door, light, panes: stamp(glass, pane, MAX_LOTS * plan.windows.length), doors: stamp(leaf, skin, MAX_LOTS),
+      plan, shells, door, grays: plan.parts.map(({ geometry }) => stamp(geometry, even, MAX_LOTS)), light, panes: stamp(glass, pane, MAX_LOTS * plan.windows.length), doors: stamp(leaf, skin, MAX_LOTS),
       glow: plan.windows.map(() => 0), goal: plan.windows.map(() => 0), ajar: 0, ajarGoal: 0, figure: NaN, person: null,
     };
     homes[who].panes.castShadow = false;
@@ -181,6 +199,21 @@ export function initNeighbors() {
       radius: 34, label: 'Hold', enabled: () => dark(who) && !playing, onDone: () => {},
     });
   }
+  {
+    const { w, h } = homes.mika.plan.door;
+    first = { geometry: homes.mika.door.geometry, material: cloth };
+    const leaf = (/** @type {THREE.BufferGeometry} */ geometry, /** @type {THREE.Material} */ skin, /** @type {boolean} */ hangs, over = false) =>
+      ({ geometry, material: skin, cloth: hangs, over, elsewhere: stamp(geometry, skin, MAX_LOTS) });
+    leaves.blanket = leaf(quilt(w + 0.2, h + 0.1), cloth, true);
+    leaves.door = leaf(madeDoor(w, h - 0.1), cloth, false);
+    leaves.bell = leaf(doorBell(w, h), gloss, true, true);
+    leaves.free = leaf(perfectDoor(w, h - 0.1), gloss, false);
+    ringer = new THREE.Mesh(leaves.bell.geometry, gloss);
+    ringer.visible = false;
+    ringer.castShadow = true;
+    state.scene?.add(ringer);
+  }
+  for (const e of ['quests', 'street']) on(e, () => { if (home.lot >= 0) hangDoor(); sinceSort = 1; });
   // Anywhere near enough counts, wherever you were standing and whatever else it did.
   on('broadcast:done', ({ x, z }) => {
     if (!home.lit || playing) return;
@@ -231,9 +264,29 @@ function settle() {
       moveIn(who);
     }
   }
+  hangDoor();
   // He never sleeps, so one of his windows was on all along.
   if (home.lit) homes.oz.goal[5] = Math.max(homes.oz.goal[5], 0.3);
   if (ending()) afterwards();
+}
+
+/** What you did about her door. After the ending the story has the last word on doors. */
+function hangDoor() {
+  const { door } = homes.mika;
+  const how = ending();
+  const leaf = leaves[streetAt(home.lot).door ?? ''];
+  if (!how) {
+    const { geometry, material } = leaf && !leaf.over ? leaf : first;
+    door.geometry = geometry;
+    door.material = material;
+    cloths = !leaf || leaf.cloth;
+    door.scale.set(1, 1, 1);
+    door.rotation.set(0, 0, 0);
+  } else cloths = false;
+  ringer.visible = home.lit && how !== 'finish' && !!leaf?.over;
+  const { x, z } = at('mika');
+  const { door: frame } = homes.mika.plan;
+  ringer.position.set(x + frame.x - frame.w / 2, frame.y, z + frame.z + 0.2);
 }
 
 /** Over the front door, once it works. */
@@ -424,8 +477,8 @@ function afterwards() {
     }
   } else {
     const old = oldDoor(mika.plan.door.w, mika.plan.door.h - 0.1);
-    oz.door.geometry = mika.door.geometry;
-    oz.door.material = mika.door.material;
+    oz.door.geometry = first.geometry;
+    oz.door.material = first.material;
     mika.door.geometry = old.geometry;
     mika.door.material = old.material;
   }
@@ -454,29 +507,57 @@ function place() {
     const h = homes[who];
     const { windows, door, solid: walls } = h.plan;
     let leaf = 0;
+    let bright = 0;
+    let gone = 0;
+    /** @type {Record<string, number>} */
+    const hung = {};
     shown.forEach((i, n) => {
+      const street = streetAt(i);
+      // Free things take from Oz's side first. He'd say that's about right.
+      const gray = (street.gray ?? 0) > (who === 'oz' ? 0 : 1);
       const { x, z } = at(who, i);
       m.makeTranslation(x, 0, z);
       // Same plans, different paint: the owner's street keeps the original.
       const r = Math.sin(i * 12.9898 + (who === 'oz' ? 4 : 0)) * 0.5 + 0.5;
       tint.setHSL(0.07 + r * 0.5, i === home.lot ? 0 : 0.12, i === home.lot ? 1 : 0.82 + r * 0.14);
-      for (const s of h.shells) {
-        s.setMatrixAt(n, m);
-        s.setColorAt(n, tint);
+      if (gray) {
+        for (const s of h.grays) s.setMatrixAt(gone, m);
+        gone++;
+      } else {
+        for (const s of h.shells) {
+          s.setMatrixAt(bright, m);
+          s.setColorAt(bright, tint);
+        }
+        bright++;
       }
       windows.forEach((w, k) => {
         m.compose(_v.set(x + w.x, w.y, z + w.z), q.setFromAxisAngle(UP, w.turn ?? 0), _s.set(w.w, w.h, 1));
         h.panes.setMatrixAt(n * windows.length + k, m);
       });
-      if (i !== home.lot) h.doors.setMatrixAt(leaf++, m.makeTranslation(x + door.x - door.w / 2, door.y, z + door.z + (who === 'mika' ? 0.45 : -0.15)));
+      if (i !== home.lot) {
+        m.makeTranslation(x + door.x - door.w / 2, door.y, z + door.z + (who === 'mika' ? 0.45 : -0.15));
+        const own = who === 'mika' ? leaves[street.door ?? ''] : undefined;
+        if (own) own.elsewhere.setMatrixAt((hung[street.door ?? ''] = (hung[street.door ?? ''] ?? 0) + 1) - 1, m);
+        if (!own || own.over) h.doors.setMatrixAt(leaf++, m);
+      }
       if (solid.has(i * 2 + (who === 'oz' ? 1 : 0))) return;
       solid.add(i * 2 + (who === 'oz' ? 1 : 0));
       for (const b of walls) addBox({ minX: x + b.minX, maxX: x + b.maxX, minZ: z + b.minZ, maxZ: z + b.maxZ, minY: -1, maxY: b.maxY });
     });
     for (const s of h.shells) {
-      s.count = shown.length;
+      s.count = bright;
       s.instanceMatrix.needsUpdate = true;
       if (s.instanceColor) s.instanceColor.needsUpdate = true;
+    }
+    for (const s of h.grays) {
+      s.count = gone;
+      s.instanceMatrix.needsUpdate = true;
+    }
+    if (who === 'mika') {
+      for (const [answer, { elsewhere }] of Object.entries(leaves)) {
+        elsewhere.count = hung[answer] ?? 0;
+        elsewhere.instanceMatrix.needsUpdate = true;
+      }
     }
     h.panes.count = shown.length * windows.length;
     h.panes.instanceMatrix.needsUpdate = true;
@@ -516,7 +597,7 @@ function glowUp(/** @type {number} */ delta) {
     const lit = flag(`${who}_lit`) ? h.glow.reduce((a, b) => a + b, 0) / h.glow.length : 0;
     h.light.intensity = PORCH_LIGHT[who] * lit ** 2 * dusk;
     h.ajar += (h.ajarGoal - h.ajar) * (1 - Math.exp(-delta * 3.4));
-    const cloth = (who === 'mika') === (ending() === '' );
+    const cloth = ending() === '' ? who === 'mika' && cloths : who === 'oz';
     if (cloth && !same) {
       h.door.scale.x = 1 - h.ajar * 0.74;
       h.door.scale.z = 1 + h.ajar * 1.4;

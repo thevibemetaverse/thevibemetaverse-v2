@@ -63,7 +63,9 @@ export const MATERIALS = Object.freeze({
 
 /** Paint. 0 leaves the material as it is. */
 export const TINTS = Object.freeze(['', '#ece7dc', '#cfc4ae', '#b9a27c', '#a8673f', '#7c3426', '#5b2a2a', '#6e7350', '#4a5a41', '#2f4238',
-  '#33525a', '#4e6470', '#7d919b', '#2c3a50', '#4a4c53', '#202126', '#96948f', '#c08b3e', '#a77f78', '#5a4458']);
+  '#33525a', '#4e6470', '#7d919b', '#2c3a50', '#4a4c53', '#202126', '#96948f', '#c08b3e', '#a77f78', '#5a4458',
+  // Given to you, not found in a tin (shared/unlocks.js).
+  '#4f86c6', '#3f7d5c', '#e0b62e']);
 
 /** @type {Record<number, PieceDef>} */
 export const PIECES = {};
@@ -292,6 +294,30 @@ def(116, 'picture', 'Picture', 'inside', 1, METAL, [[-2.4, 5, 0, 2.4, 12, 0.3]],
 thing(117, 'lounger', 'Lounger', 2, [TIMBER, IRON], 2.2, 2, 5.4);
 thing(118, 'coffee-table', 'Low table', 1, [TIMBER, CONCRETE, BRASS], 3.6, 2, 2.2);
 thing(119, 'mirror', 'Mirror', 1, [TIMBER, BRASS, IRON], 2.5, 12.4, 0.8);
+
+// ── Things people gave you. Each needs its item (shared/unlocks.js, same key) ──
+/** @type {(id: number, key: string, name: string, mats: number[], solid: Solid, extra?: Partial<PieceDef>) => void} */
+const gift = (id, key, name, mats, solid, extra = {}) =>
+  def(id, key, name, 'gift', 0, mats, [solid], [[0, 0, 0, 'f']], { bears: false, loose: true, ...extra });
+gift(120, 'mug', 'Mika’s spare mug', [PLASTER, BRASS], [-0.6, 0, -0.45, 0.45, 0.95, 0.45]);
+gift(121, 'small-radio', 'Small radio', [TIMBER, IRON], [-1.3, 0, -0.55, 1.3, 1.7, 0.6]);
+gift(122, 'photo-street', 'Photograph of a street', METAL, [-1.5, 6.4, 0, 1.5, 8.6, 0.25]);
+gift(123, 'curtain', 'Patchwork curtain', [BRASS, IRON, TIMBER], [-5.6, 1, 0.7, 5.6, 15.6, 1.4, 'glass']);
+def(124, 'odd-door', 'Odd door', 'gift', 0, [TIMBER, BRASS], [[0.1, 0, -0.35, 7.9, 13.9, 0.35]], [[0, 0, 0, 'd']], { door: 'swing', bears: false });
+gift(125, 'bell', 'Door bell', [BRASS, IRON], [-0.7, 9.4, 0, 0.7, 12, 1.7, 'glass']);
+def(126, 'free-door', 'Free door', 'gift', 0, [PLASTER], [[0.1, 0, -0.35, 7.9, 13.9, 0.35]], [[0, 0, 0, 'd']], { door: 'swing', bears: false });
+gift(127, 'goodnight-radio', 'Radio that says goodnight', [TIMBER, BRASS], [-1.9, 0, -0.8, 1.9, 3.1, 0.9]);
+gift(128, 'tape-deck', 'Tape of the street', [IRON, PLASTER, TIMBER], [-1.7, 0, -1.1, 1.7, 0.95, 1.1]);
+gift(129, 'bakery', 'Bakery sign', [TIMBER, IRON], [-0.5, 0, -0.5, 0.5, 15, 0.5]);
+gift(130, 'elm', 'Young elm', [CONCRETE, TIMBER, BRASS], [-1.7, 0, -1.7, 1.7, 3, 1.7]);
+gift(131, 'corner', 'Street corner', [CONCRETE, BRICK], [-3.2, 0, -3.2, 3.2, 0.7, 3.2]);
+gift(132, 'photo-elbow', 'Half a photograph', METAL, [-1.1, 6.2, 0, 1.1, 8.8, 0.25]);
+gift(133, 'folding-chair', 'Folding chair', [TIMBER, IRON], [-1.5, 0, -1.7, 1.5, 3, 1.6]);
+gift(134, 'free-chair', 'Free chair', [PLASTER], [-1.5, 0, -1.6, 1.5, 3, 1.6]);
+gift(135, 'rocker', 'Rocking chair', [TIMBER], [-1.7, 0, -2.2, 1.7, 3.1, 2]);
+gift(136, 'lake-jar', 'Jar of lake light', [BRASS, IRON], [-0.75, 0, -0.75, 0.75, 2.3, 0.75, 'glass']);
+gift(137, 'paper-boat', 'Paper boat', [PLASTER], [-1.4, 0, -0.6, 1.4, 1.5, 0.6]);
+gift(138, 'letterbox', 'Letterbox', [IRON, BRASS, TIMBER], [-1, 0, -0.8, 1, 7.6, 1.2]);
 
 // ── Components: things that run on power. The rules are in power.js ──
 /** @type {(id: number, key: string, name: string, tier: number, mats: number[], solid: Solid) => void} */

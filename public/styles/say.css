@@ -18,3 +18,34 @@ body:has(#interact-prompt:not([hidden])) #say:not(.is-asking) { bottom: calc(max
 @keyframes say-more { 50% { opacity: .12; } }
 @media (prefers-reduced-motion: reduce) { .say__text span, .say__more { animation-duration: .01s; } }
 .say__name:empty { display: none; }
+
+/* Your turn. The same quiet hand as the line above it; the number is a key. */
+.say__answers { display: none; justify-items: center; gap: 2px; margin-top: 14px; }
+.has-answers .say__answers { display: grid; }
+.has-answers .say__more { display: none; }
+.say__answer {
+  display: inline-flex; align-items: baseline; gap: 12px; min-height: 40px; padding: 8px 16px; border: 0; border-radius: 4px; background: none;
+  color: var(--text); font: 400 clamp(17px, 1.45vw, 20px)/1.3 var(--font); text-shadow: 0 1px 12px #000e, 0 0 3px #000a; text-align: left; cursor: pointer;
+  opacity: .78; transition: opacity .15s, background .15s; animation: say-word .34s ease both;
+}
+.say__answer:nth-child(2) { animation-delay: .07s; }
+.say__answer:nth-child(3) { animation-delay: .14s; }
+.say__answer:nth-child(4) { animation-delay: .21s; }
+.say__answer:is(:hover, :focus-visible, .is-leaning) { opacity: 1; background: #ece6da1f; outline: 0; }
+.say__answer kbd { min-width: 24px; padding: 3px 0; border: 1px solid #ece6da80; border-radius: 4px; background: #0c0e1366; font: 500 12px/1.2 var(--font); text-align: center; }
+@media (hover: none), (pointer: coarse) {
+  .say__answer { min-height: 48px; width: 100%; justify-content: center; text-align: center; border: 1px solid #ece6da4d; background: #0c0e138c; opacity: 1; }
+  .say__answers { gap: 8px; justify-items: stretch; }
+  .say__answer kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .say__answer { animation-duration: .01s; animation-delay: 0s; } }
+
+/* What you've taken on, and what you said. */
+.book { display: grid; gap: 22px; max-width: 34em; }
+.book__part { display: grid; gap: 12px; }
+.book__head { margin: 0; font-weight: 500; font-size: 14px; color: var(--text-dim); }
+.book__entry { display: grid; gap: 3px; }
+.book__name { font-weight: 500; }
+.book__entry p { margin: 0; line-height: 1.45; color: var(--text-dim); }
+.book__does { margin: 0; line-height: 1.5; color: var(--text-dim); }
+.book__act { justify-self: start; min-height: 40px; padding: 0; border: 0; background: none; color: var(--accent); font: 400 15px var(--font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }

@@ -7,6 +7,8 @@ import {
 import { scorePower } from '../../public/shared/power.js';
 import { LOTS, lampOf } from '../../public/shared/land.js';
 import { priceOf, rateOf, roomIn } from '../../public/shared/tokens.js';
+import { findProfileByPid } from '../profiles.js';
+import { itemsFor } from '../../public/shared/unlocks.js';
 
 /**
  * What people have built. One save per lot: DATA_DIR/lots/<n>.json.
@@ -159,6 +161,10 @@ export function register(hub) {
   /** They have already drawn it: show them how it really stands. */
   const again = (client, n) => { client.again ??= n; };
 
+  /** Some things have to be given to you first. Once somebody has one, their crew can move it about. */
+  const given = (client, owner, t, tint) => itemsFor(PIECES[t], tint)
+    .every((item) => hub.quests.has(client.profile, item) || (owner && hub.quests.has(findProfileByPid(owner) ?? client.profile, item)));
+
   hub.on('piece_add', (client, msg) => {
     const k = Number.isInteger(msg.k) ? msg.k : 0;
     const no = (why) => hub.send(client, { type: 'piece_no', k, why });
@@ -188,6 +194,7 @@ export function register(hub) {
       if (!validPiece(raw)) { why = 'shape'; return; }
       const p = quantize(raw);
       if (s.structure.count >= MAX_PIECES || (isComponent(p.t) && s.components >= MAX_COMPONENTS)) { why = 'full'; return; }
+      if (!given(client, owner, p.t, p.tint)) { why = 'locked'; return; }
       if (!hub.land.mayBuild(owner, LOTS[n].x + p.x, LOTS[n].z + p.z)) { why = 'lot'; return; }
       if (!within(client, n, p, REACH)) { why = 'far'; return; }
       if (who !== 'owner' && !onLot(p)) { why = 'lot'; return; }
@@ -275,7 +282,7 @@ export function register(hub) {
       return;
     }
     // A new material can be weaker than the old one; only colour changes are always safe.
-    if (msg.m !== p.m) return;
+    if (msg.m !== p.m || !given(client, ownerOf(n), 0, msg.tint)) return;
     p.tint = msg.tint;
     touch(s);
     tell(n, { type: 'piece_paint', by: client.id, id: msg.id, m: p.m, tint: p.tint });

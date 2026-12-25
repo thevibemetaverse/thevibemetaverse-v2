@@ -66,6 +66,7 @@ export function register(hub) {
     lots[i] = { i, owner: pid, name, at: Date.now() };
     store.save();
     hub.broadcast({ type: 'lot', lot: lots[i] });
+    hub.quests?.show(i, pid);
     return lots[i];
   }
 

@@ -1,18 +1,20 @@
 import { CAST, HEAD, SCENES, VOICES } from '../../public/modules/npc-cast.js';
 import { FLAGS, mayRaise } from '../../public/shared/story.js';
+import { KNOWN, QUESTS } from '../../public/shared/quests.js';
 import { inSync } from '../script.mjs';
 
 /** The script holds together, and the server keeps each player's own place in it. */
 export async function run(check, { join, sleep, restart }) {
   // -- The writing --
   const entries = [...Object.values(CAST).flatMap((p) => p.talk), ...Object.values(HEAD).flat()].filter((t) => t.lines);
-  const unknown = entries.flatMap((t) => [...(t.needs ?? []), ...(t.not ?? [])]).filter((id) => !FLAGS.has(id));
+  const unknown = entries.flatMap((t) => [...(t.needs ?? []), ...(t.not ?? [])]).filter((id) => !FLAGS.has(id) && !KNOWN.has(id));
   check('every condition in the script is a real flag', unknown.length === 0, unknown);
 
   // Play every road through it: whatever can be raised, is.
   const reachable = new Set();
   for (const end of ['end_open', 'end_finish', 'end_ask']) {
-    const has = new Set(['lamp_lit', 'mika_lit', 'oz_lit']);
+    // Any answer to any quest can be given, once they'd ask it (tools/smoke/quests.mjs plays them all).
+    const has = new Set(['lamp_lit', 'mika_lit', 'oz_lit', ...KNOWN, ...QUESTS.flatMap((q) => q.sets ?? [])]);
     for (let grew = true; grew;) {
       grew = false;
       const open = entries.filter((t) => (t.needs ?? []).every((id) => has.has(id)));

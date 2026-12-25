@@ -137,3 +137,15 @@
   world keeps its streak. If two or more held and lost, it falls to the last multiple of five.
 - **The day is 12 minutes, not 20,** so nobody waits long for the next one.
 - **Updates say so.** The server tells everyone before it goes, and their page comes back by itself where they stood.
+
+## Choices and the notebook
+
+- **People ask, and you answer.** This reverses "there are no dialog choices anywhere". The owner asked for choices, with
+  plenty of them near the start.
+- **A small notebook in the menu (J)** says what you promised, where to look and what you said. This reverses "no quest
+  log". There are still no arrows, markers or exclamation marks in the world.
+- **Final answers, but nothing locked by them.** Whichever item you pocket, every quest is open to you.
+- **Nothing anyone could already use was taken away.** Only new pieces, clothes and paints have to be given to you. The
+  server refuses the ones you haven't been given; the owner's crew may use the owner's.
+- **Free has a price you can see.** Same reward, no work, and your street goes gray where visitors can see it. It can be undone.
+- **People who already have a home** find the four things by their lamp on their next visit, and keep all they had.
