@@ -101,6 +101,9 @@ export async function run(check, { join, sleep, restart }) {
   add(bo, [{ ...ground, x: lamp.x - l.x, z: 56 }], 21);
   await sleep(120);
   check('or crowd the lamp', bo.last('piece_no')?.k === 21 && bo.last('piece_no').why === 'way');
+  add(bo, [{ ...ground, x: -4, y: 4, z: -8 }], 30);
+  await sleep(120);
+  check('or bury your things', bo.last('piece_no')?.k === 30 && bo.last('piece_no').why === 'way');
   add(bo, [{ ...ground, x: 80 }], 22);
   await sleep(120);
   check('or build off the lot', bo.last('piece_no')?.k === 22 && bo.last('piece_no').why === 'lot');

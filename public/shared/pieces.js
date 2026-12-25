@@ -707,7 +707,7 @@ export const onLot = (p) => Math.abs(p.x) <= LOT / 2 && Math.abs(p.z) <= LOT / 2
 
 /** Ways in and out, and how wide: door leaves hang from their edge. @type {Record<string, [number, number]>} */
 const WAYS = { doorway: [-4, 4], archway: [-5.5, 5.5], opening: [-7.2, 7.2], door: [0, 8], 'door-glass': [0, 8], 'door-slide': [-7.8, 7.8] };
-/** Whether a guest's piece would stand in a way through, or against the lamp. @param {Structure} s @param {Piece} p @param {{ x: number, z: number }} lamp in lot axes */
+/** Whether a guest's piece would stand in a way through, against the lamp, or over something that's already there. @param {Structure} s @param {Piece} p @param {{ x: number, z: number }} lamp in lot axes */
 export function inTheWay(s, p, lamp) {
   const { centre: c, half: h } = PIECES[p.t];
   /** @type {number[][]} */
@@ -717,8 +717,15 @@ export function inTheWay(s, p, lamp) {
   const [x, z] = [span(corners, 0), span(corners, 2)];
   if (Math.hypot(Math.max(x[0] - lamp.x, 0, lamp.x - x[1]), Math.max(z[0] - lamp.z, 0, lamp.z - z[1])) < GUEST.lamp) return true;
   return s.pieces.some((q) => {
-    const way = q && WAYS[PIECES[q.t].key];
-    if (!q || !way || Math.hypot(q.x - p.x, q.z - p.z) > 48) return false;
+    if (!q) return false;
+    const thing = PIECES[q.t];
+    if (thing.loose || thing.component) {
+      const [a, b, d] = rotate(q.turn, thing.centre[0], thing.centre[1], thing.centre[2]);
+      const [u, v, w] = unrotate(p.turn, q.x + a - p.x, q.y + b - p.y, q.z + d - p.z);
+      if (Math.abs(u - c[0]) < h[0] && Math.abs(v - c[1]) < h[1] && Math.abs(w - c[2]) < h[2]) return true;
+    }
+    const way = WAYS[thing.key];
+    if (!way || Math.hypot(q.x - p.x, q.z - p.z) > 48) return false;
     const own = corners.map((v) => [...unrotate(q.turn, v[0] - q.x, v[1] - q.y, v[2] - q.z)]);
     const [a, b, d] = [span(own, 0), span(own, 1), span(own, 2)];
     return a[1] > way[0] + 0.1 && a[0] < way[1] - 0.1 && b[1] > 0.5 && b[0] < 11 && d[1] > -DOORSTEP && d[0] < DOORSTEP;

@@ -23,7 +23,7 @@
 - **An invite link leads to the lamp of whoever sent it,** in or not. The visitor is lent the nearest free lot.
 - **Your crew can edit what you build, strangers can only add** (the owner's rule). Letting someone in is one-way and enough:
   they may add, change and take away anything on your lot. Anyone else may add up to 24 pieces to a lot, 4 of them machines,
-  120 from all strangers together, never in a doorway or against the lamp, and take back only their own, and only if nothing
+  120 from all strangers together, never in a doorway, against the lamp or over something that's there, and take back only their own, and only if nothing
   of anyone else's comes down with it. Their cables join only their own machines. The owner and crew can take any addition
   away, one at a time or all of that person's at once; what's cleared away still counts toward that person's 24, so nobody has to keep
   clearing. Undo brings it back.
