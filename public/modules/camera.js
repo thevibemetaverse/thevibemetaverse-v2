@@ -1,7 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { state } from './state.js';
-import { surfaceBelow } from './physics.js';
+import { surfaceBelow, viewClear } from './physics.js';
 import { MOVE_FLAGS } from './net.js';
 import { openPanelId } from './ui.js';
 import {
@@ -42,7 +42,7 @@ const damp = (/** @type {number} */ rate, /** @type {number} */ dt) => 1 - Math.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const focus = new THREE.Vector3();
-const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, tilt: CAMERA_SKY_TILT };
+const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, clear: 1, tilt: CAMERA_SKY_TILT };
 let trauma = 0;
 let settled = false;
 
@@ -178,7 +178,11 @@ function skyTilt() {
 
 /** @param {THREE.PerspectiveCamera} camera */
 function placeCamera(camera) {
-  const d = view.distance * (1 + view.pull);
+  let d = view.distance * (1 + view.pull);
+  // Walls push the camera in at once and let it out slowly.
+  const clear = viewClear(focus, focus.x + Math.sin(view.yaw) * Math.cos(view.pitch) * d, focus.y + Math.sin(view.pitch) * d, focus.z + Math.cos(view.yaw) * Math.cos(view.pitch) * d);
+  view.clear = Math.min(clear, view.clear + (1 - view.clear) * 0.06);
+  d *= view.clear;
   const flat = Math.cos(view.pitch) * d;
   const x = focus.x + Math.sin(view.yaw) * flat;
   const z = focus.z + Math.cos(view.yaw) * flat;

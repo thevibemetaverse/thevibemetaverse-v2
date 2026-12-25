@@ -46,8 +46,8 @@ export function rng(/** @type {number} */ seed) {
 }
 
 /**
- * @typedef {Rect & { y0: number, h: number, style: number, seed: number, lit: number, taper?: number, crown?: number, street?: boolean, name?: string }} Building
- * style 0 flats · 1 offices · 2 megastructure · 3 blank wall
+ * @typedef {Rect & { y0: number, h: number, style: number, seed: number, lit: number, taper?: number, crown?: number, street?: boolean, ad?: boolean, name?: string }} Building
+ * style 0 flats · 1 offices · 2 megastructure · 3 blank wall · 4 a wall-sized screen
  */
 
 /** Buildings with a job. */
@@ -69,10 +69,10 @@ const NAMED = /** @type {Building[]} */ ([
   { ...R(16, 50, -300, -156), y0: 0, h: 50, style: 0, seed: 34, lit: 0.3 },
   { ...R(16, 50, -460, -300), y0: 0, h: 44, style: 0, seed: 35, lit: 0.3 },
   // The two shapes people see from the Green.
-  { ...R(226, 296, -330, -260), y0: 0, h: 390, style: 1, seed: 40, lit: 0.42, taper: 0.03 },
-  { ...R(238, 284, -318, -272), y0: 390, h: 560, style: 1, seed: 41, lit: 0.5, taper: 0.06 },
-  { ...R(249, 273, -307, -283), y0: 560, h: 690, style: 1, seed: 42, lit: 0.6, taper: 0.3, crown: 3 },
-  { ...R(226, 420, 188, 372), y0: 0, h: 330, style: 2, seed: 50, lit: 0.55, taper: 0.62, crown: 1 },
+  { ...R(226, 296, -330, -260), y0: 0, h: 470, style: 1, seed: 40, lit: 0.36, taper: 0.03 },
+  { ...R(236, 286, -320, -270), y0: 470, h: 690, style: 1, seed: 41, lit: 0.42, taper: 0.08 },
+  { ...R(247, 275, -309, -281), y0: 690, h: 850, style: 1, seed: 42, lit: 0.5, taper: 0.35, crown: 3 },
+  { ...R(226, 424, 184, 382), y0: 0, h: 420, style: 2, seed: 50, lit: 0.5, taper: 0.6, crown: 1 },
 ]);
 
 const BLOCKS = [
@@ -84,6 +84,8 @@ const BLOCKS = [
 
 const overlaps = (/** @type {Rect} */ a, /** @type {Rect} */ b, pad = 0) =>
   a.x0 < b.x1 + pad && a.x1 > b.x0 - pad && a.z0 < b.z1 + pad && a.z1 > b.z0 - pad;
+
+const smooth = (/** @type {number} */ x, /** @type {number} */ a, /** @type {number} */ b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 function cut(/** @type {Rect} */ r, /** @type {() => number} */ rand, /** @type {Rect[]} */ out) {
   const w = r.x1 - r.x0;
@@ -120,19 +122,26 @@ function grow() {
       const seed = Math.floor(rand() * 900) + 100;
       if (far > RADIUS - 26 || giants.some((g) => overlaps(p, g))) continue;
       const street = open.some((s) => overlaps(p, s, 1));
-      const swell = Math.exp(-(((cx - 170) / 210) ** 2) - ((cz + 170) / 200) ** 2) * 150 + Math.exp(-(((cx + 210) / 130) ** 2) - ((cz - 170) / 120) ** 2) * 70;
+      const swell = (x, z, w, tall) => Math.exp(-(((cx - x) / w) ** 2) - ((cz - z) / w) ** 2) * tall;
       const r = rand();
-      let h = street ? 62 + rand() * 88 : 95 + r * r * 190 + swell;
-      if (street && r > 0.8) h += 90;
-      h *= 1 - Math.max(0, far - 330) / 300;
-      const style = h > 150 ? (rand() < 0.62 ? 1 : 0) : 0;
-      const lit = 0.16 + rand() * 0.3;
+      // One great massif in the north-east, a lesser one south-west, foothills toward the edge.
+      let h = street ? 60 + rand() * 84 + (r > 0.75 ? 90 : 0) : 90 + r * r * 170 + swell(200, -230, 190, 330) + swell(-190, 170, 120, 150) + swell(330, 60, 120, 130) + swell(-200, -260, 110, 120);
+      h *= 1 - smooth(far, 290, 455) * 0.72;
+      const style = far < 260 && rand() < 0.7 && h < 170 ? 0 : 1;
+      const lit = 0.13 + rand() * 0.27;
       if (h > 170 && !street) {
         // Setbacks: slimmer as they climb, which is what makes a skyline read as one.
-        const inset = 5 + rand() * 7;
-        const step = h * (0.5 + rand() * 0.25);
-        out.push({ ...p, y0: 0, h: step, style, seed, lit });
-        out.push({ ...R(p.x0 + inset, p.x1 - inset, p.z0 + inset, p.z1 - inset), y0: step, h, style, seed: seed + 1, lit, crown: 1 + Math.floor(rand() * 3) });
+        const w = p.x1 - p.x0;
+        const d = p.z1 - p.z0;
+        let y = 0;
+        let box = { ...p };
+        const steps = h > 300 ? 3 : 2;
+        for (let i = 0; i < steps; i++) {
+          const top = i === steps - 1 ? h : y + (h - y) * (0.42 + rand() * 0.24);
+          out.push({ ...box, y0: y, h: top, style, seed: seed + i, lit, crown: i === steps - 1 ? 1 + Math.floor(rand() * 3) : 0, ad: i === steps - 1 && rand() < 0.2 });
+          y = top;
+          box = R(box.x0 + w * (0.06 + rand() * 0.12), box.x1 - w * (0.06 + rand() * 0.12), box.z0 + d * (0.06 + rand() * 0.12), box.z1 - d * (0.06 + rand() * 0.12));
+        }
       } else out.push({ ...p, y0: 0, h, style, seed, lit, street, crown: rand() < 0.5 ? 1 : 0 });
     }
   }
