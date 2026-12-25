@@ -108,7 +108,7 @@ export const LOST = Object.freeze([
 export const QUESTS = Object.freeze([
   {
     id: 'hello', who: 'mika', name: 'Next door', needs: ['mika_lit'], sets: ['mika_met'],
-    ask: ['Mika. Next door.', 'That was a field, last time I had a light to look at it by.', 'So. Who are you?'],
+    ask: ['Mika. Next door.', 'That was a field, last time I had a light to look at it by.', 'It says {name} on your lamp. So. Who are you?'],
     answers: [
       { id: 'woke', say: 'Did I wake you?', steps: [], gives: ['mug'], note: 'You asked if you’d woken Mika.', reply: ['You did. Eleven years. I feel terrible.', 'No, it’s good. Here, I’ve two of these. The other one was for if anybody came.'] },
       { id: 'live', say: 'I live here, I think.', steps: [], gives: ['small-radio'], note: 'You said you live here. You think.', reply: ['“I think.” That’s how I’d put it too.', 'Take this one. It only gets hiss, but it’s company while you find out.'] },

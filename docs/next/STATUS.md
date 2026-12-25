@@ -47,6 +47,7 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 
 - Choices, first part: four things in the grass, eight questions on the Green with 25 answers, 40 things to unlock for your
   house or yourself, the free way and its gray, a notebook (`tools/smoke/quests.mjs`)
+- The intro asks your name on the lamp's plate, then offers a look at yourself (`whoami.js`)
 
 **Still to do**
 - Choices, second part: Neon Ward, Cold Storage and Chip Mesa, gifts between friends, a night market, a vote on the tram.

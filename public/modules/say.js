@@ -86,6 +86,8 @@ const nameOf = (/** @type {string} */ who) => (CAST[who] ?? VOICES[who])?.name ?
 // -- The line --
 
 export const speaking = () => now?.who ?? '';
+/** Nobody is saying anything, and nothing is waiting to be said. */
+export const idle = () => now === null && next === null;
 /** Whoever the player is face to face with. @returns {SayOptions | null} */
 export const partner = () => (now && !now.o.auto && now.o.at && now.o.face ? now.o : null);
 

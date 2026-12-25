@@ -84,6 +84,29 @@
 .mirror .mirror__step { font-size: 26px; font-weight: 300; }
 .mirror__choice { width: 6.4em; text-align: center; }
 .mirror .mirror__done { margin-left: 10px; }
+.mirror__hint { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); width: min(88vw, 34em); margin: 0 0 6px; color: var(--text-dim); font-size: 16px; line-height: 1.4; text-align: center; white-space: normal; text-wrap: balance; }
+.mirror__hint[hidden] { display: none; }
+@media (max-width: 520px) {
+  .mirror { font-size: 17px; gap: 0; }
+  .mirror__garment { width: 5.4em; }
+  .mirror__choice { width: 7.4em; line-height: 1.2; white-space: normal; }
+  .mirror .mirror__done { margin-left: 4px; }
+}
+/* Up close with your name or your face, nothing else is on screen. */
+.is-close :is(#interact-prompt, #hold-prompt, #mobile-controls, .build-line, .menu-open, .tokens) { display: none; }
+
+/* Writing your name on the lamp: the plate shows it, this only takes it down. High enough to stay above a phone's keyboard. */
+.plate { position: fixed; left: 50%; bottom: calc(9vh + var(--safe-b)); transform: translateX(-50%); z-index: 17; display: grid; justify-items: center; gap: 14px; width: min(90vw, 560px); color: var(--text); font-family: var(--font); text-align: center; text-shadow: 0 1px 14px #000e, 0 0 3px #000a; animation: calm-in .8s ease .5s both; }
+.plate[hidden] { display: none; }
+.plate p { margin: 0; }
+.plate__line { font-size: clamp(19px, 1.75vw, 25px); line-height: 1.42; text-wrap: balance; }
+.plate__row { display: flex; align-items: center; gap: 8px; }
+.plate__name { width: min(58vw, 11em); padding: 8px 4px; border: 0; border-bottom: 1.5px solid #ece6da80; border-radius: 0; background: none; color: var(--text); font: 400 22px/1.2 var(--font); text-align: center; text-shadow: inherit; outline: 0; }
+.plate__name:focus { border-color: var(--accent); }
+.plate__name::placeholder { color: #ece6da66; }
+.plate__done { min-width: 64px; min-height: 48px; border: 0; background: none; color: var(--accent); font: 400 19px var(--font); text-shadow: inherit; cursor: pointer; }
+.plate__else { color: var(--text-dim); font-size: 15px; }
+@media (hover: none), (pointer: coarse) { .plate { top: calc(7vh + var(--safe-t, 0px)); bottom: auto; } }
 
 /* The night: one line at the top, louder once it's on. */
 .night { position: fixed; z-index: 15; left: 50%; top: calc(18px + var(--safe-t)); transform: translateX(-50%); width: min(86vw, 620px); display: grid; justify-items: center; gap: 6px;
