@@ -38,7 +38,7 @@ const SWING = 0.34;
 /** Landed when it's this close. */
 const HERE = 8.5;
 /** The line holds this long past its limit. */
-const LIMIT = 0.4;
+const LIMIT = 0.55;
 const SPOOK = 1.1;
 const REMOTE_RODS = 4;
 
@@ -265,7 +265,7 @@ function isNearWater() {
 // -- The fight --
 
 function hook(/** @type {{ pull: number, size: number, old?: boolean }} */ m) {
-  Object.assign(fight, { pull: m.pull, size: m.size, old: !!m.old, tired: 0, tension: 0.6, over: 0, lean: 0, leanGoal: 0, run: Math.random() < 0.5 ? -1 : 1, turnIn: 1.2, surge: 0.5, surgeIn: 2.5, reel: 0, sent: 0, landing: false, tick: 0, thrash: 0 });
+  Object.assign(fight, { pull: m.pull, size: m.size, old: !!m.old, tired: 0, tension: 0.35, over: 0, lean: 0, leanGoal: 0, run: Math.random() < 0.5 ? -1 : 1, turnIn: 1.2, surge: 0.25, surgeIn: 2.5, reel: 0, sent: 0, landing: false, tick: 0, thrash: 0 });
   helpers.clear();
   const dx = rod.to.x - body.pos.x;
   const dz = rod.to.z - body.pos.z;
@@ -456,6 +456,9 @@ function letGoOf(tell = true) {
   relax(state.avatar);
 }
 
+/** They've got their hands full: put their rod away. */
+export function restRod(/** @type {string} */ id) { const l = others.get(id); if (l) l.gone = 99; }
+
 /** Somebody close by who is losing. */
 function struggling() {
   for (const [id, l] of others) {
@@ -551,6 +554,7 @@ function surfaceElder(/** @type {number} */ x, /** @type {number} */ z) {
   if (elder) return;
   const fish = createFish('halfling', 3);
   fish.mesh.scale.set(30, 27, 30);
+  fish.mesh.material.userData.fish.uWire.value = 0.35;
   fish.mesh.frustumCulled = false;
   state.scene?.add(fish.mesh);
   elder = { fish, t: 0, x: lerp(x, LAKE.x, 0.55), z: lerp(z, LAKE.z, 0.55) };
@@ -701,7 +705,7 @@ export function initRod() {
     onInteract: () => { if (holding.prompt || performance.now() - promptAt < 500) return; press('key'); holding.key = eDown; if (!eDown) release(); },
   });
   addInteractable({
-    get position() { return needy?.r.group.position ?? waterside; }, radius: 13,
+    get position() { return body.pos; }, radius: 1, // before anything else in reach: it won't wait
     label: () => (helping ? '' : 'Take hold'),
     enabled: () => !hasRod() && !carrying() && !helping && !!needy,
     onInteract: () => {
@@ -777,4 +781,4 @@ export function updateRod(/** @type {number} */ delta) {
   updateSurface(delta);
 }
 /** For play tests. */
-export const debugRod = { rod, fight, others, holding };
+export const debugRod = { rod, fight, others, holding, elder: surfaceElder };

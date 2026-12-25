@@ -20,7 +20,7 @@ import { splash } from '../movement-fx.js';
 import { onNet, sendNet } from '../net.js';
 import { EMOTE_POSES, J, idlePose } from '../avatar-poses.js';
 import { KINDS, WATER_Y, breathes, isWater } from '../../shared/lake.js';
-import { countLanded, dropRod, hasRod, lineOut } from './rod.js';
+import { countLanded, dropRod, hasRod, lineOut, restRod } from './rod.js';
 import { createFish } from './creatures.js';
 import { createLost } from './lost.js';
 
@@ -159,7 +159,7 @@ function comeUp(/** @type {Thing} */ t, /** @type {boolean} */ mine) {
   splash(t.fly, WATER_Y, 22 + t.size * 5);
   playSfx('out-of-water', { position: t.fly });
   if (t.d.k === 'birthday') playSfx('birthday-hum', { position: t.fly });
-  if (!mine) return;
+  if (!mine) { restRod(t.d.held); return; }
   countLanded();
   showing = 1.6;
   const lines = /** @type {Record<string, string[]>} */ (SCENES)[`lake${t.d.k[0].toUpperCase()}${t.d.k.slice(1)}`];
@@ -288,7 +288,7 @@ function walkDog(/** @type {number} */ delta, /** @type {boolean} */ out) {
     const parts = [pad(0, -0.1, 0.24), pad(-0.27, 0.2, 0.11), pad(-0.1, 0.34, 0.11), pad(0.1, 0.34, 0.11), pad(0.27, 0.2, 0.11)];
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(parts.flatMap((p) => [.../** @type {THREE.BufferGeometry} */ (p.toNonIndexed()).attributes.position.array]), 3));
-    paws = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), PAWS);
+    paws = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -5000 /* over the grass */ }), PAWS);
     paws.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(PAWS * 3), 3);
     paws.frustumCulled = false; // follows the player
     paws.name = 'dog';
@@ -298,10 +298,10 @@ function walkDog(/** @type {number} */ delta, /** @type {boolean} */ out) {
   }
   let alive = false;
   for (let i = 0; i < PAWS; i++) {
-    const life = Math.max(0, dog.life[i] - delta / 5);
+    const life = Math.max(0, dog.life[i] - delta / 7);
     dog.life[i] = life;
     alive ||= life > 0;
-    const c = life * life * (0.25 + env.night * 0.9);
+    const c = life * (0.3 + env.night * 1.5);
     paws.instanceColor?.setXYZ(i, 0.3 * c, 0.5 * c, 0.6 * c);
   }
   if (paws.instanceColor) paws.instanceColor.needsUpdate = true;
@@ -439,6 +439,9 @@ function pose(/** @type {Thing} */ t, /** @type {number} */ delta) {
   const { d, inner } = t;
   if (!t.fish) {
     t.lost?.update?.(delta, env.shaderTime + d.id, env.night);
+    // Up in your hands, and turned so you can see it yourself.
+    inner.position.y = d.held && /** @type {import('./lost.js').Lost} */ (t.lost).height < 3 ? 1.2 : 0;
+    inner.rotation.y = d.held && ['letter', 'photo'].includes(d.k) ? Math.PI : 0;
     inner.rotation.x = d.held || (d.k === 'photo' && d.on) || !['letter', 'photo'].includes(d.k) ? 0 : -0.28;
     return;
   }
@@ -446,7 +449,7 @@ function pose(/** @type {Thing} */ t, /** @type {number} */ delta) {
   const wet = !!t.tank;
   if (d.held) {
     // Across your arms, and it doesn't like it. Then it settles.
-    inner.position.set(0, 0, 0);
+    inner.position.set(0, 0.8, 0);
     inner.rotation.set(0.35, 0.75, Math.sin(t.t * 9) * 0.12 * Math.exp(-t.t * 0.4));
     const kick = Math.sin(t.t * 1.3 + d.id) > 0.93 ? 1 : 0;
     t.fish.swim(delta, 0.9 * Math.exp(-t.t * 0.9) + kick * 0.7 + 0.08, 0.35);
@@ -474,4 +477,4 @@ function finish(/** @type {number} */ delta) {
   }
 }
 /** For play tests. */
-export const debugThings = things;
+export const debugThings = { things, apply };

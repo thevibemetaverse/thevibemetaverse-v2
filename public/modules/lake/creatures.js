@@ -269,7 +269,7 @@ export function fishGeometry(id, seed) {
  */
 export function fishMaterial({ cut = 1, water = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: water ? 0.04 : 0.34, metalness: water ? 0 : 0.18, side: THREE.DoubleSide, transparent: water, depthWrite: !water });
-  const uniforms = { uCut: { value: cut * 1.2 - 0.1 }, uWag: { value: 0.2 }, uBeat: { value: 0 }, uBend: { value: 0 }, uNight: { value: 0 } };
+  const uniforms = { uCut: { value: cut * 1.2 - 0.1 }, uWag: { value: 0.2 }, uBeat: { value: 0 }, uBend: { value: 0 }, uNight: { value: 0 }, uWire: { value: 1 } };
   if (water) m.defines = { ...m.defines, OF_RAIN: 1 };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -285,7 +285,7 @@ export function fishMaterial({ cut = 1, water = false } = {}) {
         transformed.z += sin(uBeat - along * 5.0) * uWag * (0.04 + 0.2 * along * along) + uBend * along * along * 0.4;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uCut, uBeat, uNight;
+        uniform float uCut, uBeat, uNight, uWire;
         varying vec2 vGrid;
         varying float vAlong;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -295,11 +295,13 @@ export function fishMaterial({ cut = 1, water = false } = {}) {
           vec2 g = abs(fract(vGrid - 0.5) - 0.5);
           if (min(g.x / gw.x, g.y / gw.y) > 1.0) discard;
         }
+        // Too small to tell line from gap: draw the average instead.
+        float dense = past > 0.0 ? smoothstep(0.12, 0.45, max(fwidth(vGrid.x), fwidth(vGrid.y))) : 0.0;
         #ifdef OF_RAIN
           diffuseColor.rgb = vec3(0.32, 0.42, 0.46);
         #endif`)
       .replace('#include <opaque_fragment>', `
-        if (past > 0.0) outgoingLight = vec3(0.30, 0.50, 0.60) * (0.9 + 0.5 * uNight) * (0.8 + 0.2 * sin(uBeat * 0.7 - vAlong * 9.0));
+        if (past > 0.0) outgoingLight = vec3(0.30, 0.50, 0.60) * uWire * (1.0 - 0.62 * dense) * (0.9 + 0.5 * uNight) * (0.8 + 0.2 * sin(uBeat * 0.7 - vAlong * 9.0));
         outgoingLight += vec3(1.0, 0.56, 0.24) * exp(-abs(past) * 60.0) * step(0.02, uCut) * step(uCut, 1.02) * 1.6;
         #ifdef OF_RAIN
           float rim = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
