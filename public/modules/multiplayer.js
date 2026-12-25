@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { state } from './state.js';
 import { emit, on } from './bus.js';
+import { env } from './env.js';
 import { connectNet, MOVE_FLAGS, onNet, sendNet } from './net.js';
 import {
   MULTIPLAYER_SEND_INTERVAL_MS,
@@ -314,6 +315,7 @@ export function updateMultiplayer(delta) {
     const before = r.flags;
     const vy = r.velocity.y;
     interpolate(r, delta);
+    r.group.visible = !env.staged; // the opening picture has one person in it
     if (!r.avatar) continue;
     remoteEffects(r, before, vy, delta);
     r.skippedDelta += delta;

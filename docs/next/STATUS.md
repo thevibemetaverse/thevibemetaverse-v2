@@ -23,9 +23,9 @@ video are safe; fewer regions is the agreed cut.
 - `build` building kit and power
 - `default` the Default region and what each ending does to it
 
-**Second wave** (`play` and `surprise` have started; `home` waits for `build`)
+**Second wave** (`play` is running; `home` waits for `build`)
 - `home`: accounts, crews, converting old homes, wardrobe without levels or currency
-- `play`: fishing, racing, tiny toys · `surprise`: surprise and delight only
+- `play`: fishing, racing, tiny toys (the surprises are in: `SECRETS.md`, spoilers)
 - `design`: restraint; plays as a stranger, may cut anything
 - Then the critic loop, the video, docs (README, ARCHITECTURE, CLAUDE.md), handoff
 
