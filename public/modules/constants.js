@@ -80,7 +80,8 @@ export const PORTAL_GLOBAL_X_OFFSET = -25;
  * on +Z and looks toward −Z; −X is left on screen. Negative values shift portals left.
  */
 export const PORTAL_VIEW_LEFT_BIAS_X = -45;
-export const PORTAL_ROW_Z = -31.5;
+/** The portals keep to themselves, south of the plaza and out of the famous view. */
+export const PORTAL_ROW_Z = 214;
 /** Horizontal gap between portal slots (wider = clearer of avatar arms in T-pose). */
 export const PORTAL_ROW_SPACING = 40;
 /** Shift the whole row in +X (negative = left on screen) so the right portal clears the Jam widget. */
@@ -125,10 +126,10 @@ export const PORTAL_RETURN_Z = PLAYER_SPAWN_Z + PORTAL_RETURN_BEHIND_SPAWN;
 export const PORTAL_SCALE = 1;
 /** Half-width (±X) of the scatter band from spawn. */
 export const PORTAL_SCATTER_HALF_WIDTH = 95;
-/** Nearest −Z offset (distance in front of spawn) for scatter placement. */
-export const PORTAL_SCATTER_FRONT_MIN = 45;
+/** Nearest −Z offset from spawn for scatter placement; negative is behind it, to the south. */
+export const PORTAL_SCATTER_FRONT_MIN = -150;
 /** Farthest −Z offset for scatter placement. */
-export const PORTAL_SCATTER_FRONT_MAX = 135;
+export const PORTAL_SCATTER_FRONT_MAX = -60;
 /** Minimum horizontal (XZ) distance between placed portal centers. */
 export const PORTAL_SCATTER_MIN_SEPARATION = 34;
 /**

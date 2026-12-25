@@ -31,9 +31,8 @@ const GREENS = [0x5d9a2e, 0x76ad36, 0x4b8a34, 0x8fb53a];
 const BLOSSOMS = [0xff9ec4, 0xffb7d2, 0xffb09a];
 /** Places without wild trees, as [minX, maxX, minZ, maxZ]. */
 const CLEARINGS = [
-  [-145, 84, -48, 64], // portal field
-  [-58, 62, -140, -40], // tower and its launch pad
-  [-52, 52, 40, 152], // spawn lawn: keep the plaza, islands and neighborhood in view
+  [-230, 230, -260, 40], // the lawn in front of the tower
+  [-52, 52, 40, 152],
 ];
 
 const wind = {
@@ -47,7 +46,6 @@ export function updateTrees() {
 
 export function createTrees() {
   createRocks();
-  createPalms();
   growForest().catch((err) => console.error('[trees] could not grow the forest:', err));
 }
 
@@ -243,76 +241,6 @@ function leafMaterial(source) {
       );
   };
   return sharedLeaves;
-}
-
-// -- Beach palms --
-
-const PALMS = 34;
-
-function createPalms() {
-  const rand = seededRandom(77);
-  /** @type {Spot[]} */
-  const spots = [];
-  for (let tries = 0; spots.length < PALMS && tries < 900; tries++) {
-    const a = rand() * Math.PI * 2;
-    const d = 285 + rand() * 16;
-    const x = Math.cos(a) * d;
-    const z = Math.sin(a) * d;
-    if (terrainHeight(x, z) < SEA_LEVEL + 2 || coastDistance(x, z) < -27) continue;
-    if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 7)) continue;
-    spots.push({ x, z, scale: 0.8 + rand() * 0.55, yaw: rand() * Math.PI * 2, tint: new THREE.Color(0xffffff) });
-  }
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const palms = instanced(createPalmGeometry(), material, spots);
-  palms.name = 'palms';
-  state.scene?.add(palms);
-  for (const s of spots) {
-    addCylinder({ x: s.x, z: s.z, r: 1, minY: -20, maxY: terrainHeight(s.x, s.z) + 20 * s.scale });
-  }
-}
-
-/** A leaning trunk under a crown of folded, drooping fronds. */
-function createPalmGeometry() {
-  const height = 22;
-  const lean = (t) => t * t * 5;
-  const trunk = new THREE.CylinderGeometry(0.5, 0.95, height, 6, 7, true).toNonIndexed().translate(0, height / 2, 0);
-  trunk.deleteAttribute('uv');
-  const p = trunk.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + lean(p.getY(i) / height));
-  paint(trunk, (y) => new THREE.Color(0x7a5a3c).lerp(new THREE.Color(0xb08d62), y / height));
-  trunk.computeVertexNormals();
-
-  const parts = [trunk];
-  for (let i = 0; i < 11; i++) {
-    parts.push(createFrond(10 + (i % 3) * 1.4, 0.5 - (i % 3) * 0.32)
-      .rotateY((i / 11) * Math.PI * 2 + (i % 2) * 0.2)
-      .translate(lean(1), height, 0));
-  }
-  return /** @type {THREE.BufferGeometry} */ (mergeGeometries(parts));
-}
-
-/** Leaflets are zigzag notches along both edges of an arcing spine. */
-function createFrond(length, rise) {
-  const steps = 9;
-  const position = [];
-  const spine = (t) => [length * t, Math.sin(t * 1.9 + rise) * 3.2 - Math.sin(rise) * 3.2 - t * t * 5.5];
-  for (let i = 0; i < steps; i++) {
-    const t0 = i / steps;
-    const t1 = (i + 1) / steps;
-    const [x0, y0] = spine(t0);
-    const [x1, y1] = spine(t1);
-    const w = 2.9 * Math.sin(Math.PI * Math.min(1, t0 * 0.85 + 0.12));
-    for (const side of [-1, 1]) {
-      position.push(x0, y0, 0, x1, y1, 0, x1 + 1.3, (y0 + y1) / 2 - w * 0.42, side * w);
-      position.push(x0 - 0.6, y0, 0, x1, y1, 0, x0 + 1.5, y0 - w * 0.3, side * w * 0.8);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  // Up-facing normals keep the crown sunny instead of half of it going black.
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  paint(geo, (_, i) => new THREE.Color(i % 3 === 2 ? 0x86b83c : 0x3f7d2c));
-  return geo;
 }
 
 function paint(geometry, colorAt) {

@@ -37,9 +37,15 @@ export const CELL_Z = 160;
 const TILES_X = CELL_X / TILE;
 const TILES_Z = CELL_Z / TILE;
 
+/** The great hills north of the Green: [x, z, radius, height]. */
+export const DOMES = Object.freeze([
+  [-318, -262, 96, 84], [-214, -326, 128, 128], [-64, -352, 128, 156], [86, -372, 146, 192], [236, -330, 120, 150], [330, -262, 92, 92],
+]);
+
 export const tileOf = (/** @type {number} */ v) => Math.floor(v / TILE);
 export const tileKey = (/** @type {number} */ tx, /** @type {number} */ tz) => `${tx},${tz}`;
-export const inGreen = (/** @type {number} */ x, /** @type {number} */ z) => x * x + z * z < GREEN_RADIUS * GREEN_RADIUS;
+export const inGreen = (/** @type {number} */ x, /** @type {number} */ z) => x * x + z * z < GREEN_RADIUS * GREEN_RADIUS
+  || DOMES.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 < (r + TILE) ** 2);
 
 /** The region holding (x, z), if any. @param {number} x @param {number} z */
 export function regionAt(x, z, margin = 0) {
