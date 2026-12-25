@@ -66,9 +66,18 @@ function seedPlots() {
 
 export function register(hub) {
   const store = hub.openStore('plots', { plots: /** @type {Plot[]} */ ([]) });
-  if (store.data.plots.length !== PLOT_COUNT) {
-    store.data.plots = seedPlots();
+  const saved = store.data.plots;
+  if (saved.length !== PLOT_COUNT || saved.some((plot) => !plot || typeof plot !== 'object')) {
+    // Whatever is damaged starts fresh; every plot that still makes sense keeps its place.
+    const isPlot = (plot) => plot && typeof plot === 'object' && !Array.isArray(plot);
+    store.data.plots = seedPlots().map((fresh, p) => (isPlot(saved[p]) ? { ...emptyPlot(), ...saved[p] } : fresh));
     store.save();
+  }
+  for (const plot of store.data.plots) {
+    const fresh = emptyPlot();
+    for (const key of Object.keys(fresh)) if (plot[key] == null || typeof plot[key] !== typeof fresh[key] && key !== 'owner') plot[key] = fresh[key];
+    if (!Array.isArray(plot.by)) plot.by = [];
+    if (typeof plot.owner !== 'string') plot.owner = null;
   }
   const { plots } = store.data;
   const grids = plots.map((plot) => decodeGrid(plot.blocks));

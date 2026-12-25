@@ -55,5 +55,29 @@
 .clothes__options { display: flex; flex-wrap: wrap; gap: 8px; }
 .clothes__options button { min-width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 4px; background: var(--dye, transparent); color: var(--text-dim); font: 400 14px var(--font); cursor: pointer; }
 .clothes__cut { padding: 0 11px; }
+@media (pointer: fine) { .clothes__options .clothes__color { min-width: 28px; width: 28px; height: 28px; } }
 .clothes__options button[aria-checked='true'] { color: var(--text); outline: 1.5px solid var(--text); outline-offset: 2px; }
 @media (pointer: coarse) { .clothes__options button { min-width: 44px; height: 44px; } }
+
+/* People, in the same quiet hand as the rest. */
+.people { display: grid; gap: 4px; }
+.people__heading { margin: 18px 0 2px; font-weight: 500; }
+.people__name { font-weight: 500; }
+.people__row { min-height: 52px; }
+.people__face { background: none !important; border: 1px solid var(--line-strong); color: var(--text); font-weight: 400; width: 34px; height: 34px; }
+.people__note { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-dim); text-wrap: pretty; }
+.people__more { flex-wrap: wrap; padding-left: 44px; }
+.btn--small { white-space: nowrap; }
+.clothes__field { width: 100%; }
+.people__name { font-size: 16px; }
+.chat:not(.is-open) .chat__line--quiet { display: none; }
+
+/* At the mirror: one line. */
+.mirror { position: fixed; left: 50%; bottom: calc(7vh + var(--safe-b)); transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 4px; color: var(--text); font: 400 19px/1 var(--font); text-shadow: 0 1px 12px #000c, 0 0 2px #0008; white-space: nowrap; animation: calm-in .5s ease; }
+.mirror[hidden] { display: none; }
+.mirror button { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--text-dim); font: inherit; text-shadow: inherit; cursor: pointer; transition: color .15s; }
+.mirror button:hover, .mirror button:focus-visible { color: var(--text); outline: 0; }
+.mirror__garment { width: 6.2em; text-align: right; }
+.mirror .mirror__step { font-size: 26px; font-weight: 300; }
+.mirror__choice { width: 6.4em; text-align: center; }
+.mirror .mirror__done { margin-left: 10px; }

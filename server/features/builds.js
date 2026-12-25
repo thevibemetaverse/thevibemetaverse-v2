@@ -18,7 +18,7 @@ import { LOTS, lampOf } from '../../public/shared/land.js';
  *   piece_add {lot, k, by, ids, ps} · piece_del {lot, by, ids, fell} · piece_no {k, why} · … the others echo as sent
  *
  * The owner of a lot builds there, on it and on ground they loaded. Crew they let in may add, and take back only
- * what they added themselves since joining. Everyone else may open the doors.
+ * what they added themselves since joining, unless the letting in is mutual: then they share both. Everyone else may open the doors.
  */
 
 const NEAR = 420;
@@ -93,7 +93,10 @@ export function register(hub) {
     const owner = ownerOf(n);
     if (!owner) return '';
     if (owner === pid) return 'owner';
-    return sites.has(n) && Object.hasOwn(site(n).crew, pid) ? 'crew' : '';
+    if (!sites.has(n) || !Object.hasOwn(site(n).crew, pid)) return '';
+    // Two people who have each let the other in share both houses: either may change anything.
+    const own = hub.land.lotOf(pid);
+    return own && Object.hasOwn(site(own.i).crew, owner) ? 'owner' : 'crew';
   }
   const tell = (n, msg) => { for (const c of hub.clients.values()) if (c.builds?.has(n)) hub.send(c, { lot: n, ...msg }); };
   const within = (client, n, p, reach) => Math.hypot(LOTS[n].x + p.x - client.x, LOTS[n].z + p.z - client.z) <= reach;
@@ -288,6 +291,14 @@ export function register(hub) {
   // Nothing built in the last two seconds is lost to a deploy.
   for (const signal of ['SIGTERM', 'SIGINT']) process.prependListener(signal, settleSaves);
 
+  /** Put a finished house on an empty lot. */
+  function furnish(n, { pieces, wires, crew }) {
+    const s = site(n);
+    s.structure = new Structure(pieces);
+    Object.assign(s, { wires: [...wires], crew, components: pieces.filter((p) => p && isComponent(p.t)).length });
+    touch(s);
+  }
+
   /** For other features: what stands on a lot. */
-  hub.builds = { site, take, touch, tell, role };
+  hub.builds = { site, furnish, take, touch, tell, role };
 }

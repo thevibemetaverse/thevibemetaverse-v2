@@ -286,6 +286,7 @@ thing(115, 'cabinet', 'Cabinet', 1, [TIMBER, PLASTER, IRON], 4.4, 4, 1.7);
 def(116, 'picture', 'Picture', 'inside', 1, METAL, [[-2.4, 5, 0, 2.4, 12, 0.3]], [[0, 0, 0, 'f']], { bears: false, loose: true });
 thing(117, 'lounger', 'Lounger', 2, [TIMBER, IRON], 2.2, 2, 5.4);
 thing(118, 'coffee-table', 'Low table', 1, [TIMBER, CONCRETE, BRASS], 3.6, 2, 2.2);
+thing(119, 'mirror', 'Mirror', 1, [TIMBER, BRASS, IRON], 2.5, 12.4, 0.8);
 
 // ── Components: things that run on power. The rules are in power.js ──
 /** @type {(id: number, key: string, name: string, tier: number, mats: number[], solid: Solid) => void} */

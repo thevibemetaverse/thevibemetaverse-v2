@@ -140,7 +140,8 @@ async function feature(name) {
   try {
     await run(check, {
       join: join_, sleep, port: PORT, dataDir: dir,
-      restart: async () => { await stopServer(server); server = await startServer(); },
+      /** `between` runs while nothing is, to put other files in place. */
+      restart: async (between) => { await stopServer(server); await between?.(); server = await startServer(); },
     });
   } finally {
     await stopServer(server);

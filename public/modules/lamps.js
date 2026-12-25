@@ -40,6 +40,10 @@ let core;
 let plate;
 let seated = false;
 let flare = 0;
+/** A lamp that warms for a moment because someone came to it: which one, and how long ago. */
+const swell = { lot: -1, t: 0 };
+const SWELL_SECONDS = 7;
+export function warmLamp(/** @type {number} */ lot) { Object.assign(swell, { lot, t: 0 }); }
 let sinceSort = 1;
 /** @type {Set<number>} */
 const solid = new Set();
@@ -202,20 +206,23 @@ export function updateLamps(/** @type {number} */ delta) {
     near = sort();
   }
   flare = Math.max(0, flare - delta * 0.7);
+  swell.t += delta;
+  const warmth = swell.t < SWELL_SECONDS ? Math.sin((swell.t / SWELL_SECONDS) * Math.PI) ** 2 : 0;
   const dusk = Math.max(env.night, env.unloaded, env.golden * 0.6);
   near.forEach(({ i }, n) => {
     const mine = i === home.lot;
     const lit = mine ? home.lit : lots.has(i);
     // Fitted but not broadcasting yet: it hums and stutters, waiting for you.
     const waiting = mine && seated && !lit ? 0.4 + 0.22 * Math.sin(performance.now() / 90) * Math.sin(performance.now() / 370) : 0;
-    const power = lit ? 1.1 + dusk * 2.4 + (mine ? flare * 5 : 0) : waiting;
+    const power = lit ? 1.1 + dusk * 2.4 + (mine ? flare * 5 : 0) + (i === swell.lot ? warmth * 3 : 0) : waiting;
     bulbs.setColorAt(n, color.copy(WARM).multiplyScalar(power).addScalar(0.02));
   });
   if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true;
   const first = near.find(({ i }) => (i === home.lot ? home.lit : lots.has(i)));
   const lit = first ? lampOf(first.i) : null;
   if (lit) light.position.set(lit.x + ARM, HEIGHT - 1, lit.z);
-  light.intensity = lit ? 900 * dusk + flare * 5000 : 0;
+  const warm = first && first.i === swell.lot ? warmth : 0;
+  light.intensity = lit ? 900 * dusk + flare * 5000 + warm * 1400 : 0;
   if (!lit && core.visible) {
     // Until there's a lamp, the light you carry is the only one there is.
     // Held a little high and fading gently, so it finds the grass around you without bleaching your hands.
@@ -226,6 +233,6 @@ export function updateLamps(/** @type {number} */ delta) {
   light.distance = lit ? 95 : 46;
   halo.visible = !!lit;
   if (lit) halo.position.set(lit.x + ARM, HEIGHT + 0.4, lit.z);
-  /** @type {THREE.ShaderMaterial} */ (halo.material).uniforms.uPower.value = 0.25 + dusk * 0.8 + flare * 3;
+  /** @type {THREE.ShaderMaterial} */ (halo.material).uniforms.uPower.value = 0.25 + dusk * 0.8 + flare * 3 + warm * 1.1;
   if (core.visible) core.children[1].scale.setScalar(1 + Math.sin(performance.now() / 420) * 0.12);
 }

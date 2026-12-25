@@ -95,7 +95,7 @@ export async function open({ port, quality = 'medium', size = [1280, 720], scale
   const q = new URLSearchParams(query);
   q.set('quality', quality);
   await page.goto(`http://localhost:${port}/?${q}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__vibe?.state?.renderer);
+  await page.waitForFunction(() => window.__vibe?.state?.renderer, null, { polling: 40 });
 
   const run = (seconds, dt, draw) => page.evaluate(([s, d, w]) => window.__clock.run(s, d, w), [seconds, dt, draw]);
   const at = () => page.evaluate(() => { const p = window.__vibe.state.player.position; return { x: p.x, y: p.y, z: p.z }; });
@@ -149,7 +149,7 @@ export async function open({ port, quality = 'medium', size = [1280, 720], scale
     },
   };
   if (settle) {
-    await page.waitForFunction(() => window.__vibe.state.localPlayerId);
+    await page.waitForFunction(() => window.__vibe.state.localPlayerId, null, { polling: 40 }); // frames, and timers from 60 ms up, only move when we say so
     await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
     await run(settle, 1 / 30, 'none');
   }

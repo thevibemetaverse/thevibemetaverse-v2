@@ -201,6 +201,15 @@ function startingName() {
   return fresh;
 }
 
+/** @type {(name: string) => void} */
+let onRename = () => {};
+/** Change your name, here and for everyone. @param {string} name */
+export function rename(name) {
+  const input = /** @type {HTMLInputElement | null} */ (document.getElementById('player-name-input'));
+  if (input) input.value = name;
+  onRename(name);
+}
+
 /**
  * @param {object} opts
  * @param {() => void} opts.onNameChanged - called when the local player name changes (debounced)
@@ -217,8 +226,8 @@ export function initNametag({ onNameChanged }) {
 
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let debounce;
-  input.addEventListener('input', () => {
-    const name = input.value.trim();
+  onRename = (typed) => {
+    const name = typed.trim();
     state.localPlayerName = name;
     if (localNametag) updateNametagText(localNametag, name);
     localShownUntil = performance.now() + LOCAL_TAG_MS;
@@ -227,7 +236,8 @@ export function initNametag({ onNameChanged }) {
       rememberName(name);
       onNameChanged();
     }, NAME_BROADCAST_DEBOUNCE_MS);
-  });
+  };
+  input.addEventListener('input', () => onRename(input.value));
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') input.blur();
   });
