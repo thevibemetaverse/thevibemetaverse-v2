@@ -132,6 +132,17 @@ function nameField() {
   return wrap;
 }
 
+export const myLook = () => mine;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let telling;
+/** Put something on. Others hear about it once you've stopped flicking through. @param {number} part @param {number} option */
+export function wear(part, option) {
+  mine = mine.with(part, option);
+  dress(state.playerModel, mine);
+  clearTimeout(telling);
+  telling = setTimeout(() => sendNet({ type: 'wear', look: mine }), 250);
+}
+
 /** Everything is yours from the start: this is who you are, not a shop. */
 function openWardrobe() {
   const root = el('div', 'clothes');
@@ -149,11 +160,9 @@ function openWardrobe() {
       b.setAttribute('aria-checked', String(mine[part] === i));
       if (option.color !== undefined) b.style.setProperty('--dye', `#${option.color.toString(16).padStart(6, '0')}`);
       b.addEventListener('click', () => {
-        mine = mine.with(part, i);
+        wear(part, i);
         buttons.forEach((other, n) => other.setAttribute('aria-checked', String(n === i)));
         say();
-        dress(state.playerModel, mine);
-        sendNet({ type: 'wear', look: mine });
       });
       return b;
     });

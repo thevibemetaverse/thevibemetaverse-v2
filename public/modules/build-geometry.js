@@ -1110,6 +1110,17 @@ const SHAPES = {
     g.use('rust');
     g.at(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0.4, 9.3, 0.36), () => g.drum(0, -0.02, 0, 0.95, 0.02, 20, 0.01));
   },
+  /** Taller than you, on two feet. Stand at it to change clothes. */
+  mirror: (g) => {
+    for (const s of [-1, 1]) {
+      g.box(s * 2.3 - 0.2, 0.3, -0.25, s * 2.3 + 0.2, 12.4, 0.25, 0.07);
+      g.box(s * 2.3 - 0.22, 0, -0.8, s * 2.3 + 0.22, 0.35, 0.8, 0.06);
+    }
+    for (const y of [0.9, 12]) g.box(-2.2, y, -0.22, 2.2, y + 0.4, 0.22, 0.06);
+    g.box(-2.15, 1.2, -0.18, 2.15, 12.1, 0.02, 0);
+    g.use('steel', 1.5);
+    g.box(-2.1, 1.3, 0, 2.1, 12, 0.08, 0);
+  },
   lounger: (g) => {
     for (const x of [-2, 2]) g.box(x - 0.18, 1.1, -5.4, x + 0.18, 1.5, 5.4, 0.05);
     legs(g, 1.9, 1.2, 4.4, 0.16);

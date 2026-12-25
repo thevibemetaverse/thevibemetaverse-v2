@@ -78,6 +78,7 @@ export function rebuild(blocks) {
   halves();
   garden(greenery);
   const wires = lights();
+  mirror();
   return hold({ pieces: b.pieces, wires });
 
   /** Blocks could leave a course open where thin walls can't: under the eaves, and around a half block in a wall. */
@@ -538,6 +539,24 @@ export function rebuild(blocks) {
         b.put(flowers ? 'planter' : 'hedge', at(x) + dx * 4, h, at(z) + dz * 4, { yaw });
       } else b.put(flowers ? 'plant' : 'tree', at(x), h, at(z), { m: CONCRETE });
     });
+  }
+
+  /** Somewhere to change clothes: against a plain wall indoors, with room to stand in front of it. */
+  function mirror() {
+    const free = (x, z) => inGrid(x, 3, z) && isSolid(cell(x, 0, z)) && [1, 2, 3].every((y) => !cell(x, y, z));
+    const indoors = (x, z) => { for (let y = 4; y < HEIGHT; y++) if (cell(x, y, z)) return true; return false; };
+    for (let z = 0; z < SIZE; z++) {
+      for (let x = 0; x < SIZE; x++) {
+        for (const [yaw, dx, dz] of [[0, 0, 1], [1, 1, 0], [2, 0, -1], [3, -1, 0]]) {
+          const wall = [1, 2, 3].every((y) => isSolid(cell(x - dx, y, z - dz)) && !isGlass(cell(x - dx, y, z - dz)));
+          if (!wall || !free(x, z) || !free(x + dx, z + dz) || !indoors(x, z)) continue;
+          const [px, pz] = [at(x - dx) + dx * 1.8, at(z - dz) + dz * 1.8];
+          if (b.pieces.some((p) => p && (PIECES[p.t].group === 'inside' || PIECES[p.t].component) && Math.hypot(p.x - px, p.z - pz) < 7)) continue;
+          b.put('mirror', px, GROUND, pz, { yaw, m: BRASS });
+          return;
+        }
+      }
+    }
   }
 
   /** The old lanterns, as lamps, and something behind the house to run them. */

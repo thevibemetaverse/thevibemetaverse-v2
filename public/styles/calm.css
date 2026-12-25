@@ -71,3 +71,13 @@
 .clothes__field { width: 100%; }
 .people__name { font-size: 16px; }
 .chat:not(.is-open) .chat__line--quiet { display: none; }
+
+/* At the mirror: one line. */
+.mirror { position: fixed; left: 50%; bottom: calc(7vh + var(--safe-b)); transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 4px; color: var(--text); font: 400 19px/1 var(--font); text-shadow: 0 1px 12px #000c, 0 0 2px #0008; white-space: nowrap; animation: calm-in .5s ease; }
+.mirror[hidden] { display: none; }
+.mirror button { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--text-dim); font: inherit; text-shadow: inherit; cursor: pointer; transition: color .15s; }
+.mirror button:hover, .mirror button:focus-visible { color: var(--text); outline: 0; }
+.mirror__garment { width: 6.2em; text-align: right; }
+.mirror .mirror__step { font-size: 26px; font-weight: 300; }
+.mirror__choice { width: 6.4em; text-align: center; }
+.mirror .mirror__done { margin-left: 10px; }

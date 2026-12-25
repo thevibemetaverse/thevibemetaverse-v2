@@ -5,7 +5,8 @@ import { state } from './state.js';
 import { env } from './env.js';
 import { arrive } from './player.js';
 import { home } from './land.js';
-import { sendNet } from './net.js';
+import { onNet, sendNet } from './net.js';
+import { whisper } from './say.js';
 import { setNametagsHidden } from './nametag.js';
 import { setUnload } from './load-field.js';
 import { onVista } from './vista.js';
@@ -31,6 +32,8 @@ const lower = () => veil?.classList.remove('is-up');
 let stage = 'waiting';
 let since = 0;
 let ground = 0;
+/** Their home from the first version was moved here just now. */
+let returned = false;
 const eye = new THREE.Vector3();
 const look = new THREE.Vector3();
 
@@ -95,6 +98,7 @@ function goHome() {
   state.gameState = 'EXPLORING';
   sendNet({ type: 'emote', id: 'rest' });
   setTimeout(lift, 120);
+  if (returned) setTimeout(() => whisper('Your old house. It has a street now.'), 2600);
 }
 
 export function initOpening() {
@@ -116,6 +120,7 @@ export function initOpening() {
     if (stage === 'picture') state.avatar?.playEmote('selfie');
   });
   on('land:ready', () => { known = true; });
+  onNet('welcome', (msg) => { returned ||= msg.returned === true; });
   let ready = false;
   onVista(() => { ready = true; setTimeout(start, 60); });
   on('invite:settled', ({ found }) => {
