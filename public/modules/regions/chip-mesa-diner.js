@@ -8,7 +8,7 @@ import { createNpc } from '../npc.js';
 import { HEAD as SOL } from '../npc-cast.js';
 import { finishTalk, nextTalk } from '../story.js';
 import { say } from '../say.js';
-import { isSitting, sitOn } from './cold-storage-seat.js';
+import { isSitting, sitOn, updateSeat } from './cold-storage-seat.js';
 import { addInteractable } from '../interact.js';
 import { addCarryable, carrying } from '../carry.js';
 import { material } from '../materials.js';
@@ -236,11 +236,11 @@ export async function buildDiner(solids, group, ground) {
   pourCoffee(group);
 
   // Vic, on the fourth stool, and the small gray one beside the pie.
-  createNpc({ id: 'vic', position: { x: vicSeat.x, y: vicSeat.y, z: vicSeat.z }, heading: vicSeat.heading, pose: 'counter' });
+  createNpc({ id: 'vic', position: { x: vicSeat.x, y: F + 0.1, z: vicSeat.z }, heading: vicSeat.heading, pose: 'counter' });
   const geo = await headGeometry();
   if (!geo) return;
   const small = new THREE.Mesh(geo, material('plaster', { local: true, tint: 0xa9acb0 }));
-  small.position.set(X - 7.2, F + 4.65 + 1.05, Z - 6.2);
+  small.position.set(X - 1.5, F + 4.65 + 1.05, Z - 6.2);
   small.scale.setScalar(1.05);
   small.rotation.y = -0.35;
   small.name = 'diner-head';
@@ -248,7 +248,7 @@ export async function buildDiner(solids, group, ground) {
   group.add(small);
   let talking = false;
   addInteractable({
-    position: small.position, radius: 8, label: 'Talk', enabled: () => !talking && !carrying(),
+    position: { x: small.position.x, y: F + 3.1, z: Z - 2.6 }, radius: 4, label: 'Talk', enabled: () => !talking && !carrying(),
     onInteract: () => {
       const talk = nextTalk(SOL.diner) ?? SOL.idle[0];
       talking = true;
@@ -266,7 +266,7 @@ function pourCoffee(/** @type {THREE.Group} */ group) {
   const brew = new THREE.CircleGeometry(0.58, 16).rotateX(-Math.PI / 2).translate(0, 1.0, 0);
   const china = material('paint', { local: true, tint: 0xf0e6d2, side: THREE.DoubleSide, vertexColors: true });
   const coffee = new THREE.MeshStandardMaterial({ color: 0x1c0d06, roughness: 0.12 });
-  [-19, -9, 1].forEach((x, i) => {
+  [-24.6, -21, -17.6].forEach((x, i) => {
     const mug = new THREE.Group();
     mug.add(new THREE.Mesh(cup, china), new THREE.Mesh(brew, coffee));
     mug.position.set(X + x, F + 4.66, Z - 5);
@@ -332,6 +332,7 @@ function signTexture() {
 }
 
 export function updateDiner(/** @type {number} */ delta) {
+  updateSeat();
   const p = state.player?.position;
   if (!p) return;
   const inside = Math.abs(p.x - X) < W + 0.5 && Math.abs(p.z - Z) < D + 0.5 && p.y > F - 2 && p.y < F + H;

@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { state } from '../state.js';
 import { env } from '../env.js';
 import { on } from '../bus.js';
-import { addCarryable } from '../carry.js';
+import { addCarryable, carrying } from '../carry.js';
+import { addInteractable } from '../interact.js';
+import { isSitting, sitOn } from './cold-storage-seat.js';
 import { material } from '../materials.js';
 import { BIOME } from '../../shared/land.js';
 import { Mesher } from './cold-storage-mesher.js';
@@ -68,15 +70,17 @@ function buildSpire(/** @type {any} */ solids, /** @type {THREE.Group} */ group,
   /** @type {number[][]} */
   const way = [];
   const steps = Math.ceil(m.h / RISE);
+  // Clear of the widest bit of rock between one pin and the next.
+  const clear = (/** @type {number} */ a, /** @type {number} */ y) => Math.max(...[-0.2, -0.1, 0, 0.1, 0.2].map((d) => mesaEdge(m, a + d, y)));
   for (let i = 0; i <= steps + 2; i++) {
     const a = -Math.PI * 0.5 + i * 0.235;
     const y = 1.6 + i * RISE;
     const top = y >= m.h;
-    const r = top ? Math.max(4, mesaEdge(m, a, m.h - 1) - 1.5 - (i - steps) * 3) : mesaEdge(m, a, Math.min(m.h - 0.5, y)) + 2.6;
+    const r = top ? Math.max(4, mesaEdge(m, a, m.h - 1) - 1.5 - (i - steps) * 3) : clear(a, Math.min(m.h - 0.5, y)) + 2.6;
     const x = CX + m.u + Math.cos(a) * r;
     const z = CZ + m.v + Math.sin(a) * r;
     way.push([x, Math.min(y, m.h + 1), z]);
-    if (!top) pins.at(x, y - 0.4, z, Math.PI / 2 - a).box(0, 0, -1.4, 1.9, 0.4, 6.6, 1).box(0, -1.3, 1.75, 1.9, 1.4, 0.36, 0.9);
+    if (!top) pins.at(x, y - 0.4, z, Math.PI / 2 - a).box(0, 0, -1.4, 3.4, 0.4, 6.6, 1).box(0, -0.7, 1.75, 3.4, 0.8, 0.36, 0.9);
   }
   const [bx, , bz] = way[0];
   way.unshift([bx - 3, ground(bx, bz), bz - 2]);
@@ -95,6 +99,9 @@ function buildSpire(/** @type {any} */ solids, /** @type {THREE.Group} */ group,
   seat.name = 'spire-chair';
   seat.castShadow = true;
   group.add(steel, seat);
+  const top = { x: CX + m.u, y: m.h + 3.5, z: CZ + m.v, heading: Math.PI + 0.15 };
+  solids.box({ x: top.x, z: top.z, w: 3, d: 2.8, minY: m.h, maxY: top.y - 0.1 });
+  addInteractable({ position: top, radius: 5.5, label: 'Sit', enabled: () => !isSitting() && !carrying(), onInteract: () => sitOn(top) });
 }
 
 function buildSeeds(/** @type {THREE.Group} */ group, /** @type {(x: number, z: number) => number} */ ground) {

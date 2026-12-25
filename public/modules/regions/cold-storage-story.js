@@ -12,7 +12,7 @@ import { mayRaise } from '../../shared/story.js';
 import { stirHead } from '../horizon.js';
 import { surge, tidy } from './cold-storage-look.js';
 import { air } from './cold-storage-air.js';
-import { isSitting, sitOn } from './cold-storage-seat.js';
+import { isSitting, sitOn, updateSeat } from './cold-storage-seat.js';
 import { CHAIR, DESK, GAP, SWITCH, clearDesk, inside, keep, lightRing, ringRunning, runRing } from './cold-storage-inside.js';
 import { CX, CZ, EAR, FLOOR, GATE, STACKS, coldHeight, wz } from './cold-storage-plan.js';
 
@@ -118,6 +118,7 @@ function settle() {
 
 export function updateStory(/** @type {number} */ delta) {
   quiet -= delta;
+  updateSeat();
   const p = state.player?.position;
   if (!p) return;
   if (!talking && quiet < 0 && !speaking() && air.indoors < 0.1) {
