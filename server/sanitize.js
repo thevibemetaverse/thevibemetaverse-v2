@@ -38,13 +38,19 @@ export function cleanPublicText(value, maxLength) {
   return maskProfanity(cleanText(value, maxLength));
 }
 
-/** Bundled model path or an https .glb/.gltf URL; anything else becomes '' (default avatar). */
+/**
+ * Sites whose models everyone's browser may be told to fetch, e.g. `models.example.com`. Empty by default: otherwise one
+ * visitor could make everybody else download anything, from a server that then knows all their addresses.
+ */
+const AVATAR_HOSTS = new Set((process.env.AVATAR_HOSTS ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean));
+
+/** Bundled model path or a .glb/.gltf on one of AVATAR_HOSTS; anything else becomes '' (default avatar). */
 export function cleanAvatarUrl(value) {
   if (typeof value !== 'string' || value.length > 400) return '';
   if (/^assets\/models\/[\w.-]+\.glb$/.test(value)) return value;
   try {
     const u = new URL(value);
-    if (u.protocol === 'https:' && /\.(glb|gltf)$/i.test(u.pathname)) return u.href;
+    if (u.protocol === 'https:' && AVATAR_HOSTS.has(u.host) && /\.(glb|gltf)$/i.test(u.pathname)) return u.href;
   } catch {
     /* fall through */
   }

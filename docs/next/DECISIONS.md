@@ -1,0 +1,91 @@
+# Decisions made while the owner slept
+
+- **The sea is replaced by the unloaded plain.** The island's edge is now where loading stops, which is the whole premise.
+- **Every player gets a real lot on a shared street,** and Mika and Oz live beside each player's own lot. The world stays
+  shared and permanent without one player's story breaking another's.
+- **Lots are 128 units wide** (they were 24), limit 4,000 pieces.
+- **Hold T to broadcast.** The T-pose run stays as it is.
+- **The world is 6,000 units each way, not 3,000,** so there are 2,593 lots before anyone is turned away.
+- **The studio fanned out once the opening worked,** before building did. The regions don't depend on building.
+- **Levels, stardust, streaks and the journal are off.** Counters are what made the last version feel like a toy. What
+  you've done shows in the world instead.
+- **Floating islands, the whale, fireworks and the plaza's crystal are off.** They were the "flying things".
+- **Loading ground is `3 × people²` tiles.** You can always do it alone; together is plainly better, and nobody says so.
+- **New players get a plain name** (Wren, Ash, Juno), because it's engraved on a lamp.
+- **Accounts are a name and a password, no email.** Offered in the menu only once your lamp is lit. No reset exists,
+  and the panel says so. Adding email later means picking a mail service, which costs money, so that's yours to decide.
+- **The party-hat wardrobe goes.** Real clothes and colors replace it.
+- **The game opens on the famous picture** (asked for by the owner): tower, cathedral, mint hills, blue sky, you up
+  close. It holds until you touch something, so it can always be screenshotted. New players then watch it unload;
+  returning players go home. The Head is hidden by day and in the opening.
+- **Homes from the first version come back as real houses,** rebuilt from the new pieces on a lot of their own, once, the
+  first time their owner returns. The old saves are copied to `DATA_DIR/v1` before anything is written and never touched.
+- **An invite link leads to the lamp of whoever sent it,** in or not. The visitor is lent the nearest free lot.
+- **Your crew can edit what you build, strangers can only add** (the owner's rule). Letting someone in is one-way and enough:
+  they may add, change and take away anything on your lot. Anyone else may add up to 24 pieces to a lot, 4 of them machines,
+  120 from all strangers together, never in a doorway, against the lamp or over something that's there, and take back only their own, and only if nothing
+  of anyone else's comes down with it. Their cables join only their own machines. The owner and crew can take any addition
+  away, one at a time or all of that person's at once; what's cleared away still counts toward that person's 24, so nobody has to keep
+  clearing. Undo brings it back.
+- **Clothes are changed at a mirror,** a piece like any other. The menu has the same choices, and your name.
+
+## Restraint pass
+
+- **Portals wait to be chosen.** They stood glowing on the horizon in every direction and took you away if you brushed
+  one. Now they're a row of thin dark rings off the path, and leaving takes a press of E.
+- **The hoverboard is put away.** Nobody found it or earned it: it was a button. The riding code stays, so it can come
+  back as something you're given. The glider stays because you only meet it by falling.
+- **Nothing sits over the opening picture on a phone,** and afterward the stick and the jump button are outlines.
+- **Nobody "walked in".** You see them walk in. Only friends are still announced.
+- **The light you carry is a light.** On the first night it's the only one, so it shows in your hands and on the grass.
+- **One hint that the world grows.** Whoever has woken a neighbor and stops at the edge of loaded ground sees the prompt
+  that lit the lamp, until the first time it works. After that it's theirs to remember.
+- **Neon Ward keeps its weather to itself by day.** From the Green it's a hazy skyline, not a hole in the sky.
+- **Talking is a shot of two people.** The camera steps to one side, and gives itself back the moment you look around.
+
+## Second restraint pass
+
+- **Walls hold the camera, small things open.** Only walls, floors, hills and towers stop it. A post, a
+  lamp, a crate or a trunk between you and it opens around you. With nowhere to stand back it goes over your shoulder,
+  and if you leave it alone it drifts round to where there's room. People never dissolve.
+- **You walk round narrow things.** Running straight at a post or a crate takes you past it. A wall still stops you.
+- **The canal in Neon Ward is a way in.** Its low footbridge was a wall to anyone running straight from the Green, so
+  both bridges are high now.
+- **One window next door keeps trying.** After your lamp it's Mika's, on the side that faces you; after Mika, one of
+  Oz's. No marker, no text. It lights the grass, you can hear it, and it does better the nearer you are.
+- **The tram stop keeps its light on.** At night it's the one warm place on the Green. It uses the streetlights' own
+  light, which goes to whichever lamp you're nearest, so it costs nothing.
+- **Three lots are never given out.** Numbers 3, 6 and 7 ran into the great hills, so the fourth, seventh and eighth
+  people to arrive would have found a house half buried. The numbers stay, so nobody else moves.
+- **The drawn ball is only there when you're near it,** unless it's lit.
+
+## Third restraint pass
+
+- **A first house is a fixed walk of fourteen clicks.** Ground, walls, a window, a way in, a roof, a generator, a lamp,
+  one line at a time. The view tips down over the lot when you start, walls go to the edge you point at, and roof
+  slopes lean inward, so the first try comes out as a house.
+- **Indoors the camera stays in the room you're in** and follows you through a door instead of backing out of one.
+- **Talking comes in close.** Near enough for a face. A hand resting on the mouse doesn't end it; looking round does.
+  A friend standing with you is kept out of the lens.
+- **Thirteen people, thirteen faces.** Shape, eyebrows, eyes, lips, lines and freckles are set by hand for each of the
+  cast and drawn over the one head we have. All invented.
+- **E is for the person you came to.** The high five waits until nothing else is in reach.
+- **A crowd thins out in front of you.** Named people never dissolve; strangers between the lens and you do.
+- **Whoever is talking has a little light on their face,** only as much as the place is short of. It's a term in the
+  people's own material, not a lamp, and by day it does nothing.
+- **The ice at the gate offers the hold key** to someone who has stood there seven seconds, and not before.
+- **Players aren't handed a name that one of the cast has.**
+
+## The first lamp
+
+- **Your first lit lamp brings the evening.** Building the room ended on a lamp switched on in daylight, where a lamp does nothing. Now dusk comes over ten seconds, stays for about a minute, and gives way to the shared time over three more. Only that player sees it, and only once in their life.
+- **It is one player's view and nothing else.** Solar panels, fish and storms still go by the shared clock (`env.clockNight`), so nobody's power or luck changes. It lives in memory, so leaving or reloading halfway simply comes back to the shared sky, and it doesn't play again.
+- **When in doubt, nothing.** A home that already had light when it loaded, a lamp somebody else connected while the owner was away, or one lit during the opening all count as had. If it's already dark, the sky is left alone.
+- **Mika says one line, about tea.** Only awake, unoccupied and within earshot; otherwise silence. No message or sound, since the light is the reward.
+
+## Opening it to the public
+
+- **Other players see only the game's own avatars.** Anyone could make everybody's browser download any file by naming it
+  as their avatar. Visitors who bring a model through a portal see it themselves; others see the usual body. List sites
+  you trust in `AVATAR_HOSTS` to show theirs.
+- **Changing your password signs out every other browser,** because the usual reason to change it is that someone else is in.

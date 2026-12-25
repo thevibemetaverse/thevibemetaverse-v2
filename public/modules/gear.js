@@ -19,8 +19,9 @@ export const GRIP_HALF_WIDTH = 2.5;
 
 const INK = new THREE.Color(0x1b1430);
 const NOSE_GLOW = new THREE.Color(0x35d6ff);
-const TAIL_GLOW = new THREE.Color(0x8a4dff);
-const SUNRISE = [0xffc46b, 0xff8d5c, 0xf2557f, 0x7b4dff].map((c) => new THREE.Color(c));
+const TAIL_GLOW = new THREE.Color(0xffd9a0);
+/** Sailcloth: unbleached in the middle, weathered toward the tips. */
+const CANVAS = [0xc9bfa8, 0xc2b69c, 0xb0a386, 0x94876c].map((c) => new THREE.Color(c));
 
 const _c = new THREE.Color();
 
@@ -73,7 +74,7 @@ function buildBoard() {
     const top = Math.sin(a) > 0.2;
     c.copy(INK).lerp(_c.set(0x4a3a86), top ? 0.55 : 0.1);
     // Racing stripe down the middle of the grip.
-    if (top && Math.abs(p.x) < 0.42) c.copy(SUNRISE[1]).lerp(SUNRISE[2], u);
+    if (top && Math.abs(p.x) < 0.42) c.copy(CANVAS[1]).lerp(CANVAS[2], u);
   });
 
   const glowAt = (/** @type {number} */ u, /** @type {THREE.Color} */ c, /** @type {number} */ k) =>
@@ -131,11 +132,11 @@ function canopySurface(/** @type {number} */ thickness) {
   return grid(CANOPY_CELLS * perCell, 8, (u, v, p, c) => {
     canopyPoint(u * 2 - 1, v, thickness, p);
     const cell = Math.min(CANOPY_CELLS - 1, Math.floor(u * CANOPY_CELLS));
-    const out = Math.abs((cell + 0.5) / CANOPY_CELLS - 0.5) * 2 * (SUNRISE.length - 1);
-    const i = Math.min(SUNRISE.length - 2, Math.floor(out));
-    c.copy(SUNRISE[i]).lerp(SUNRISE[i + 1], out - i);
+    const out = Math.abs((cell + 0.5) / CANOPY_CELLS - 0.5) * 2 * (CANVAS.length - 1);
+    const i = Math.min(CANVAS.length - 2, Math.floor(out));
+    c.copy(CANVAS[i]).lerp(CANVAS[i + 1], out - i);
     if (cell % 2) c.multiplyScalar(0.84);
-    if (v < 0.13) c.lerp(_c.set(0xfff6ee), 0.75);
+    if (v < 0.13) c.lerp(_c.set(0x6f6552), 0.8);
   });
 }
 
@@ -165,7 +166,7 @@ function buildGlider() {
   canopyMat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
-      'totalEmissiveRadiance += diffuseColor.rgb * 0.3;'
+      'totalEmissiveRadiance += diffuseColor.rgb * 0.08;'
     );
   };
   gliderParts = {

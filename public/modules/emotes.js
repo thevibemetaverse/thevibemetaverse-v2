@@ -62,6 +62,7 @@ function announce(id, target, avatar) {
 /** @param {{ id: string, emote: string }} msg */
 function onRemoteEmote({ id, emote }) {
   const r = state.remotePlayers.get(id);
+  if (emote === 'rest') return void r?.avatar?.stopEmote();
   if (!r?.avatar || (r.avatar.emote?.id === emote && isLoop(emote))) return;
   if (r.avatar.playEmote(emote)) announce(emote, r, r.avatar);
 }

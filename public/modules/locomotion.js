@@ -76,8 +76,6 @@ function probe(/** @type {number} */ y) {
   const { LAKE } = C.ZONES;
   if (floor < C.LAKE_LEVEL && (pos.x - LAKE.x) ** 2 + (pos.z - LAKE.z) ** 2 < LAKE.r * LAKE.r) {
     body.water = C.LAKE_LEVEL;
-  } else if (floor < C.SEA_LEVEL && Math.hypot(pos.x, pos.z) > C.ISLAND_RADIUS - 60) {
-    body.water = C.SEA_LEVEL;
   }
   // The board skims over water as if it were ground.
   if (body.boarding && body.water > floor) {
@@ -320,19 +318,54 @@ function moveSwimming(/** @type {MoveInput} */ input, /** @type {number} */ dt) 
   body.vel.y += (lift - body.vel.y * 6.5) * dt;
 }
 
-/** The world has no wall: past the edge the wind simply turns you round. */
-function edgeWind(/** @type {number} */ dt) {
-  const { pos, vel } = body;
-  const d = Math.hypot(pos.x, pos.z);
-  if (d <= C.WIND_EDGE_RADIUS) return;
-  const push = clamp((d - C.WIND_EDGE_RADIUS) / 26, 0, 1.6) * C.WIND_EDGE_ACCEL * dt;
-  vel.x -= (pos.x / d) * push;
-  vel.z -= (pos.z / d) * push;
-}
-
 // -- Integration --
 
-function moveHorizontally(/** @type {number} */ dt) {
+const aside = { side: 0, left: 0, blocked: 0 };
+const feeler = new THREE.Vector3();
+const fits = () => {
+  const { x, z } = feeler;
+  resolveWalls(feeler, C.PLAYER_RADIUS, BODY_HEIGHT);
+  return Math.hypot(feeler.x - x, feeler.z - z) < 0.05;
+};
+
+/**
+ * Walking straight at a post, a crate or a cart takes you round it, by the nearer side, if there is one within a few
+ * steps. A wall stays a wall. `into`: how much of the wish the obstacle took, 0..1.
+ */
+function goRound(/** @type {MoveInput} */ input, /** @type {number} */ into, /** @type {number} */ dt) {
+  const wish = Math.hypot(input.x, input.z);
+  if (wish < 0.4 || body.mode !== 'ground') { aside.left = aside.blocked = 0; return; }
+  const fx = input.x / wish;
+  const fz = input.z / wish;
+  if (into > 0.8) {
+    aside.blocked += dt;
+    if (aside.left <= 0 && aside.blocked > C.GO_ROUND_AFTER) {
+      aside.blocked = 0;
+      search: for (let s = 1.5; s <= C.GO_ROUND_REACH; s += 1.3) {
+        for (const side of SIDES) {
+          feeler.copy(body.pos);
+          feeler.x += fz * s * side;
+          feeler.z -= fx * s * side;
+          if (!fits()) continue;
+          feeler.x += fx * 2.4;
+          feeler.z += fz * 2.4;
+          if (!fits()) continue;
+          aside.side = side;
+          aside.left = 0.45;
+          break search;
+        }
+      }
+    }
+  } else if (aside.left <= 0) aside.blocked = 0;
+  if (aside.left <= 0) return;
+  aside.left -= dt;
+  if (into < 0.3) return;
+  body.vel.x += (fz * aside.side * C.GO_ROUND_SPEED - body.vel.x) * damp(12, dt);
+  body.vel.z += (-fx * aside.side * C.GO_ROUND_SPEED - body.vel.z) * damp(12, dt);
+}
+const SIDES = [1, -1];
+
+function moveHorizontally(/** @type {MoveInput} */ input, /** @type {number} */ dt) {
   const { pos, vel } = body;
   pos.x += vel.x * dt;
   pos.z += vel.z * dt;
@@ -342,6 +375,7 @@ function moveHorizontally(/** @type {number} */ dt) {
   const nx = pos.x - x;
   const nz = pos.z - z;
   const n = Math.hypot(nx, nz);
+  goRound(input, n > 1e-5 ? -(input.x * nx + input.z * nz) / (n * Math.max(0.01, Math.hypot(input.x, input.z))) : 0, dt);
   if (n > 1e-5) {
     const into = (vel.x * nx + vel.z * nz) / n;
     if (into < 0) {
@@ -427,8 +461,7 @@ function step(/** @type {MoveInput} */ input, /** @type {number} */ dt) {
   else if (body.boarding) moveOnBoard(input, dt);
   else if (body.mode === 'ground') moveOnFoot(input, dt);
   else moveInAir(input, dt);
-  edgeWind(dt);
-  moveHorizontally(dt);
+  moveHorizontally(input, dt);
 
   if (body.mode === 'ground') {
     followGround(dt);

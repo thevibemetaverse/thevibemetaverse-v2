@@ -1,4 +1,4 @@
-import { allProfiles, findProfileByPid, levelForXp } from '../profiles.js';
+import { findProfileByPid, levelForXp } from '../profiles.js';
 import { cleanMessage } from './clean-message.js';
 import { register as registerLanterns } from './lanterns.js';
 
@@ -8,7 +8,7 @@ const CHAT_MAX_CHARS = 140;
 const REPEAT_WINDOW_MS = 15_000;
 const RECENT_CHAT = 200;
 const REPORT_LINES = 5;
-const EMOTES = new Set(['wave', 'dance', 'clap', 'sit', 'flip', 'laugh', 'bow', 'point']);
+const EMOTES = new Set(['wave', 'dance', 'clap', 'sit', 'flip', 'laugh', 'bow', 'point', 'broadcast', 'chair', 'rest']);
 const MAX_FRIENDS = 100;
 const MAX_ASKS = 50;
 const HIGHFIVE_REACH = 18;
@@ -32,8 +32,6 @@ function dailyCounter(owner, key, fresh) {
 }
 
 export function register(hub) {
-  /** Profiles by public id, so friend lists don't scan the whole store. */
-  const byPid = new Map(allProfiles().map((p) => [p.pid, p]));
   /** Connections whose profile was created by this very visit. */
   const newcomers = new WeakSet();
   /**
@@ -52,6 +50,9 @@ export function register(hub) {
     for (const c of hub.clients.values()) if (c.profile.pid === pid) return c;
     return null;
   }
+
+  /** Anyone with a profile, or a guest who is here now. */
+  const person = (pid) => findProfileByPid(pid) ?? onlineClient(pid)?.profile;
 
   const follows = (profile, pid) => Boolean(profile?.ext.social?.friends.some((f) => f.pid === pid));
 
@@ -83,7 +84,7 @@ export function register(hub) {
     const mine = social(client);
     return {
       friends: mine.friends.map((f) => {
-        const profile = byPid.get(f.pid);
+        const profile = person(f.pid);
         const mutual = follows(profile, client.profile.pid);
         return {
           pid: f.pid,
@@ -93,7 +94,7 @@ export function register(hub) {
           lastSeen: mutual ? profile.lastSeen : 0,
         };
       }),
-      asks: mine.asks.map((a) => ({ pid: a.pid, name: byPid.get(a.pid)?.name || a.name })),
+      asks: mine.asks.map((a) => ({ pid: a.pid, name: person(a.pid)?.name || a.name })),
     };
   }
 
@@ -128,7 +129,7 @@ export function register(hub) {
 
   hub.on('friend', (client, msg) => {
     if (typeof msg.pid !== 'string' || !PID_RE.test(msg.pid) || msg.pid === client.profile.pid) return;
-    const target = byPid.get(msg.pid);
+    const target = person(msg.pid);
     if (!target) return;
     if (msg.on === true) follow(client, target);
     else if (msg.on === false) unfollow(client, target);
@@ -183,26 +184,40 @@ export function register(hub) {
   }
 
   hub.on('invited_by', (client, msg) => {
-    if (typeof msg.pid !== 'string' || !PID_RE.test(msg.pid) || msg.pid === client.profile.pid) return;
-    const inviter = byPid.get(msg.pid);
-    if (!inviter) return;
-    const mine = social(client);
-    const firstVisit = newcomers.has(client) && !mine.invitedBy && !isGuest(client);
+    const inviter = typeof msg.pid === 'string' && PID_RE.test(msg.pid) ? person(msg.pid) : null;
+    if (!inviter) {
+      hub.send(client, { type: 'invite_host', lot: -1 }); // so they aren't left waiting for nobody
+      return;
+    }
+    const lot = hub.land.lotOf(msg.pid)?.i ?? -1;
+    // Your own link, opened by yourself, is just the way home.
+    if (msg.pid === client.profile.pid) {
+      hub.send(client, { type: 'invite_host', pid: msg.pid, name: client.name, id: null, lot, mine: client.lot });
+      return;
+    }
+    const theirs = social(client);
+    const firstVisit = newcomers.has(client) && !theirs.invitedBy && !isGuest(client);
     if (firstVisit) {
-      mine.invitedBy = msg.pid;
+      theirs.invitedBy = msg.pid;
       hub.grant(client, { dust: INVITE_DUST, reason: `A welcome gift from ${displayName(inviter)}` });
       creditInviter(inviter);
     }
     const host = onlineClient(msg.pid);
-    hub.send(client, { type: 'invite_host', name: displayName(inviter), id: host?.id ?? null });
-    if (host) hub.send(host, { type: 'invite_arrived', id: client.id, name: client.name });
+    const mine = hub.land.lendBeside(client, lot);
+    hub.send(client, { type: 'invite_host', pid: msg.pid, name: displayName(inviter), id: host?.id ?? null, lot, mine });
+    // Said once an hour for each visitor, however often the link is opened.
+    const key = `with:${client.profile.pid}:${msg.pid}`;
+    if (host && !announcedAsks.has(key)) {
+      announcedAsks.add(key);
+      hub.send(host, { type: 'invite_arrived', id: client.id, pid: client.profile.pid, name: client.name, lot });
+    }
   }, { perSecond: 0.2, burst: 2 });
 
   // ── Reports ─────────────────────────────────────────────────
 
   hub.on('report', (client, msg) => {
     if (typeof msg.pid !== 'string' || !PID_RE.test(msg.pid) || msg.pid === client.profile.pid) return;
-    const target = byPid.get(msg.pid);
+    const target = person(msg.pid);
     if (!target) return;
     const by = client.profile.pid;
     const now = Date.now();
@@ -221,15 +236,10 @@ export function register(hub) {
   hub.onJoin((client, welcome) => {
     const { profile } = client;
     if (profile.lastSeen === profile.createdAt) newcomers.add(client);
-    byPid.set(profile.pid, profile);
     Object.assign(welcome, friendsPayload(client));
     setTimeout(() => {
       if (hub.clients.has(client.id)) settleInvites(client);
     }, OWED_DELAY_MS).unref();
-  });
-
-  hub.onLeave((client) => {
-    if (isGuest(client)) byPid.delete(client.profile.pid);
   });
 
   registerLanterns(hub);

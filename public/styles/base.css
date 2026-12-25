@@ -85,7 +85,6 @@ kbd {
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; cursor: default; filter: none; transform: none; }
 .btn--quiet { background: rgba(255, 236, 220, 0.12); color: var(--text); }
-.btn--danger { background: var(--bad); color: #37070f; }
 .btn--small { min-height: 32px; padding: 0 12px; font-size: 13px; }
 
 .field {
@@ -130,9 +129,6 @@ kbd {
   font-size: 14px; font-weight: 600; text-align: center; text-wrap: balance; box-shadow: var(--shadow); animation: toast-in 0.3s var(--ease-out);
   transition: opacity 0.25s, transform 0.25s;
 }
-.toast--good { border-color: var(--good); }
-.toast--bad { border-color: var(--bad); }
-.toast--event { border-color: var(--violet); color: #efe6ff; }
 .toast--out { opacity: 0; transform: translateY(-8px); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-14px) scale(0.96); } }
 
@@ -154,4 +150,11 @@ kbd {
 }
 @media (prefers-reduced-motion: reduce) {
   .panel, .toast, #interact-prompt { animation: none; }
+}
+
+/* While building, the hand is busy and the thumbs need room. */
+body.is-building #slot-dock,
+body.is-building #interact-prompt { display: none; }
+@media (max-width: 640px) {
+  body.is-building #mobile-controls { transform: translateY(-86px); }
 }

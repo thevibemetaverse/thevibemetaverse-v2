@@ -48,7 +48,11 @@ export function slot(name) {
  * @param {{ id: string, icon: string, label: string, key?: string, onClick: () => void }} o
  *   icon: inline SVG markup (24×24, stroke=currentColor); label: tooltip + aria; key: shown as a hint
  */
+/** Everything the one menu offers, by id. @type {Map<string, { id: string, label: string, onClick: () => void }>} */
+export const dockItems = new Map();
+
 export function addDockButton({ id, icon, label, key, onClick }) {
+  dockItems.set(id, { id, label, onClick });
   const b = /** @type {HTMLButtonElement} */ (el('button', 'dock-btn'));
   b.type = 'button';
   b.id = `dock-${id}`;

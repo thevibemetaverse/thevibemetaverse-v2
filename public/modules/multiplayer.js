@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { state } from './state.js';
 import { emit, on } from './bus.js';
+import { env } from './env.js';
 import { connectNet, MOVE_FLAGS, onNet, sendNet } from './net.js';
 import {
   MULTIPLAYER_SEND_INTERVAL_MS,
@@ -45,8 +46,6 @@ const FAR_DISTANCE = 170;
 /** Remote effects (dust, ripples) are only worth drawing nearby. */
 const FX_DISTANCE = 120;
 
-/** @type {Array<(itemId: string, count: number) => void>} */
-const onItemViewCountCallbacks = [];
 let lastSendAt = 0;
 let lastSent = '';
 
@@ -149,10 +148,6 @@ function subscribe() {
   onNet('welcome', (msg) => {
     clearRemotes();
     for (const p of msg.players ?? []) addRemote(p);
-    for (const [itemId, count] of Object.entries(msg.itemViewCounts ?? {})) {
-      state.itemViewCounts.set(itemId, count);
-      onItemViewCountCallbacks.forEach((cb) => cb(itemId, count));
-    }
     lastSent = '';
   });
   onNet('player_joined', addRemote);
@@ -193,13 +188,7 @@ function subscribe() {
     if (r) r.level = msg.level;
   });
 
-  onNet('item_view_count', (msg) => {
-    state.itemViewCounts.set(msg.itemId, msg.count);
-    onItemViewCountCallbacks.forEach((cb) => cb(msg.itemId, msg.count));
-  });
-
   on('net:close', clearRemotes);
-  on('local:avatar', () => sendNet({ type: 'avatar', avatarUrl: localAvatarUrl() }));
 }
 
 function sendState() {
@@ -314,6 +303,7 @@ export function updateMultiplayer(delta) {
     const before = r.flags;
     const vy = r.velocity.y;
     interpolate(r, delta);
+    r.group.visible = !env.staged; // the opening picture has one person in it
     if (!r.avatar) continue;
     remoteEffects(r, before, vy, delta);
     r.skippedDelta += delta;
@@ -322,16 +312,6 @@ export function updateMultiplayer(delta) {
     animateRemote(r, r.skippedDelta);
     r.skippedDelta = 0;
   }
-}
-
-/** @param {string} itemId */
-export function sendItemViewed(itemId) {
-  sendNet({ type: 'item_viewed', itemId });
-}
-
-/** Register a callback fired when any item's view count changes. */
-export function onItemViewCount(cb) {
-  onItemViewCountCallbacks.push(cb);
 }
 
 export function notifyLocalNameChanged() {

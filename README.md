@@ -2,38 +2,45 @@
 
 A shared world that opens in a browser tab. No login, no download, no loading screen: open the link and you're standing in it with everyone else.
 
-- **Go anywhere.** Sprint, double jump, glide, hoverboard, climb to the sky islands, ride the whale when it passes.
-- **Live there.** Claim a plot in the neighborhood, build a home block by block, invite friends to build with you, collect hearts.
-- **Meet people.** Chat bubbles, emotes, high fives, friends, invite links that land a friend right beside you, lanterns that carry a wish.
-- **Do things.** A dance floor that plays in sync for everyone, a ring race with ghosts to beat, fishing, star showers, photo mode.
-- **Come back.** Daily quests, streaks, hidden echoes, and a wardrobe of hats, trails and pets to earn.
+- **A world that has let go.** It opens on a famous picture. Touch something and it unloads around you. What comes back is up to the people in it.
+- **Live there.** Everyone gets a lot on a real street. Build a house from pieces that snap and hold each other up, wire up lights, doors and machines, and let friends build with you.
+- **Meet people.** Neighbors with something to say, and everyone else who has the link open. An invite link brings a friend to your lamp.
+- **Go far.** A lake, a city in the rain, and other places you can see from a long way off.
 - **Leave.** Portals lead to other people's games, and back.
 
-Models, music and sky are mostly generated in code, so there's very little to download.
+Buildings, music and sky are generated in code, so there's little to download: about 1.9 MB before the opening picture, 2.2 MB in all on a first visit.
 
 ## Run it
 
 ```bash
 npm install
 npm start       # http://localhost:3000
-npm test        # plays bots against a throwaway server and checks what survives a restart
+npm test        # plays bots against throwaway servers and checks what survives a restart
 ```
 
-Needs [Node.js](https://nodejs.org/) 18 or newer. There is no build step.
+Needs [Node.js](https://nodejs.org/) 20 or newer. There is no build step.
 
 | Setting | What it does |
 |---------|--------------|
 | `PORT` | Port to listen on (default 3000) |
-| `DATA_DIR` | Where profiles, homes and records are saved (default `./data`) |
-| `CLIENT_IP_HEADER` | Header that carries visitors' real addresses, e.g. `x-forwarded-for`. Turns on per-address connection limits. Leave unset behind a plain TCP/TLS load balancer |
+| `DATA_DIR` | Where profiles, homes and land are saved (default `./data`) |
+| `CLIENT_IP_HEADER` | Header that carries visitors' real addresses, e.g. `x-forwarded-for`. Turns on per-address connection limits. Set it only behind a proxy that writes that header itself |
+| `AVATAR_HOSTS` | Sites whose avatar models other players may be shown, separated by commas (default none: only the game's own) |
 | `DISCORD_WEBHOOK_URL` | Posts to a channel when someone joins |
 | `PORTALS_SERVER` | Alternative portal registry |
 
-> **Before deploying:** point `DATA_DIR` at a persistent volume. Container disks are wiped on every deploy, and everyone's homes, friends and stardust go with them. Run a single instance; the world lives in one process.
+> **Before deploying:** point `DATA_DIR` at a persistent volume. Container disks are wiped on every deploy, and everyone's homes go with them. Run a single instance, since the world lives in one process, and have the host restart it if it stops.
 
-How it fits together, and how to add a feature: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+How it fits together, how to add a feature, how data is saved and how to film: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Handy while developing: `?time=0..1` pins the time of day, `?quality=low|medium|high` pins quality, `?event=whale|stars` starts an event.
+Add these to the address:
+
+| | |
+|---|---|
+| `?bench=1` | Speed test. Visits six places in about two minutes, then shows the results as text to copy |
+| `?time=0..1` | Pins the time of day (0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight) |
+| `?weather=clear` | Keeps it dry |
+| `?quality=low`, `medium` or `high` | Pins the quality |
 
 ---
 
@@ -43,7 +50,7 @@ Players walk through portals into other games and back. Here's how to add yours.
 
 ## Copy this into your coding agent
 
-Paste the whole block into Cursor, Claude Code, Copilot Chat, etc.:
+Paste the whole block:
 
 ````
 Add a portal to The Vibe Metaverse portal network in my Three.js game.

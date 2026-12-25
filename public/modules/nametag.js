@@ -20,34 +20,18 @@ const CANVAS_W = 640;
 const CANVAS_H = 96;
 const FONT_STACK = "ui-rounded, 'SF Pro Rounded', Quicksand, Nunito, 'Segoe UI Variable Display', system-ui, sans-serif";
 const NAME_FONT = `700 42px ${FONT_STACK}`;
-const LEVEL_FONT = `800 30px ${FONT_STACK}`;
-const PILL_H = 72;
-const PAD_X = 24;
-const BADGE_GAP = 14;
 const MAX_NAME_W = CANVAS_W - 190;
 /** Distance at which labels are drawn at their authored size (the default camera distance). */
 const REFERENCE_DIST = 28;
 
-const COLORS = {
-  pill: 'rgba(27, 20, 48, 0.62)',
-  line: 'rgba(255, 236, 220, 0.22)',
-  text: '#fff6ee',
-  badge: 'rgba(255, 236, 220, 0.18)',
-  friendLine: 'rgba(255, 217, 119, 0.85)',
-  friendText: '#ffd977',
-  friendInk: '#3a2408',
-};
+const COLORS = { text: '#ece6da', friendText: '#e8b679' };
 
 const NAME_BROADCAST_DEBOUNCE_MS = 300;
 const NAME_KEY = 'vibe:name';
-const NAME_A = ['Cosmic', 'Lunar', 'Neon', 'Velvet', 'Turbo', 'Mellow', 'Astral', 'Golden', 'Pixel', 'Stormy', 'Lucky', 'Electric'];
-const NAME_B = ['Otter', 'Comet', 'Fox', 'Waffle', 'Heron', 'Nomad', 'Koi', 'Yeti', 'Falcon', 'Mango', 'Moth', 'Wizard'];
+const NAMES = ['Petra', 'Ash', 'Soren', 'Kit', 'Ivo', 'Maren', 'Teo', 'Lark', 'Emlyn', 'Cass', 'Rook', 'Ines', 'Bram', 'Sable', 'Fenn', 'Vesper', 'Hollis', 'Idris', 'Linnea', 'Corin', 'Halden', 'Yuna', 'Reeve', 'Mirel'];
 
-/** First-time visitors get a fun default instead of all being called the same thing. */
-function randomName() {
-  const pick = (/** @type {string[]} */ a) => a[Math.floor(Math.random() * a.length)];
-  return `${pick(NAME_A)} ${pick(NAME_B)}`;
-}
+/** A name to start with; it's engraved on your streetlight, and you can change it in the menu. */
+const randomName = () => NAMES[Math.floor(Math.random() * NAMES.length)];
 
 /**
  * Measured on its own canvas: some browsers mis-report widths on a canvas that backs a WebGL texture.
@@ -70,44 +54,18 @@ function fitName(name) {
 }
 
 /** @param {HTMLCanvasElement} canvas @param {Tag} tag */
-function drawTag(canvas, { name, level, friend }) {
+function drawTag(canvas, { name, friend }) {
   canvas.width = CANVAS_W; // also clears
   canvas.height = CANVAS_H;
   const ctx = canvas.getContext('2d');
   if (!ctx || !name) return;
-
-  const label = fitName(name);
-  const levelText = String(level);
-  const nameW = textWidth(label, NAME_FONT);
-  const badgeW = Math.max(44, textWidth(levelText, LEVEL_FONT) + 24);
-  const pillW = PAD_X + badgeW + BADGE_GAP + nameW + PAD_X + 4;
-  const x = (CANVAS_W - pillW) / 2;
-  const y = (CANVAS_H - PILL_H) / 2;
-  const midY = CANVAS_H / 2;
-
-  ctx.beginPath();
-  ctx.roundRect(x, y, pillW, PILL_H, PILL_H / 2);
-  ctx.fillStyle = COLORS.pill;
-  ctx.fill();
-  ctx.lineWidth = friend ? 4 : 2.5;
-  ctx.strokeStyle = friend ? COLORS.friendLine : COLORS.line;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.roundRect(x + 16, midY - 22, badgeW, 44, 22);
-  ctx.fillStyle = friend ? COLORS.friendText : COLORS.badge;
-  ctx.fill();
-
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.font = LEVEL_FONT;
-  ctx.fillStyle = friend ? COLORS.friendInk : COLORS.text;
-  ctx.fillText(levelText, x + 16 + badgeW / 2, midY + 2);
-
-  ctx.textAlign = 'left';
   ctx.font = NAME_FONT;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+  ctx.shadowBlur = 14;
   ctx.fillStyle = friend ? COLORS.friendText : COLORS.text;
-  ctx.fillText(label, x + 16 + badgeW + BADGE_GAP, midY + 2);
+  ctx.fillText(fitName(name), CANVAS_W / 2, CANVAS_H / 2);
 }
 
 /**
@@ -243,6 +201,15 @@ function startingName() {
   return fresh;
 }
 
+/** @type {(name: string) => void} */
+let onRename = () => {};
+/** Change your name, here and for everyone. @param {string} name */
+export function rename(name) {
+  const input = /** @type {HTMLInputElement | null} */ (document.getElementById('player-name-input'));
+  if (input) input.value = name;
+  onRename(name);
+}
+
 /**
  * @param {object} opts
  * @param {() => void} opts.onNameChanged - called when the local player name changes (debounced)
@@ -259,8 +226,8 @@ export function initNametag({ onNameChanged }) {
 
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let debounce;
-  input.addEventListener('input', () => {
-    const name = input.value.trim();
+  onRename = (typed) => {
+    const name = typed.trim();
     state.localPlayerName = name;
     if (localNametag) updateNametagText(localNametag, name);
     localShownUntil = performance.now() + LOCAL_TAG_MS;
@@ -269,7 +236,8 @@ export function initNametag({ onNameChanged }) {
       rememberName(name);
       onNameChanged();
     }, NAME_BROADCAST_DEBOUNCE_MS);
-  });
+  };
+  input.addEventListener('input', () => onRename(input.value));
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') input.blur();
   });

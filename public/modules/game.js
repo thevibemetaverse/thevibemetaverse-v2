@@ -11,16 +11,11 @@ import { setupLighting, updateLighting } from './lighting.js';
 import { initPostFx, renderFrame } from './postfx.js';
 import { createPlayer, updatePlayer } from './player.js';
 import { loadPlayerModel } from './character.js';
-import { initAvatarPicker } from './avatar-picker.js';
 import { setupPlayerControls } from './controls.js';
 import { initMobileControls } from './mobile-controls.js';
 import { initPortals, updatePortals } from './portals.js';
 import { initGrass, updateGrass } from './grass.js';
 import { initSettings, updateSettings } from './settings.js';
-import { initModels } from './models.js';
-import { initChestMenu } from './chest-menu.js';
-import { initDevTools } from './dev-tools.js';
-import { initPortalEditor } from './portal-editor.js';
 import { initClouds, updateClouds } from './clouds.js';
 import { initMultiplayer, updateMultiplayer, notifyLocalNameChanged } from './multiplayer.js';
 import { initNametag, setLocalNametagVisible } from './nametag.js';
@@ -31,21 +26,33 @@ import { initInteract, updateInteract } from './interact.js';
 import { initFx, updateFx } from './fx.js';
 import { initWater, updateWater } from './water.js';
 import { initCritters, updateCritters } from './critters.js';
-import { initPlaza, updatePlaza } from './plaza.js';
-import { initSkyIslands, updateSkyIslands } from './sky-islands.js';
-import { initRace, updateRace } from './race.js';
-import { initPlots, updatePlots } from './plots.js';
 import { initSocial, updateSocial } from './social.js';
-import { initLanterns, updateLanterns } from './lanterns.js';
 import { initPhotoMode, updatePhotoMode } from './photo-mode.js';
-import { initCosmetics, updateCosmetics } from './cosmetics.js';
-import { initProgress, updateProgress } from './progress.js';
-import { initWhale, updateWhale } from './whale.js';
-import { initWorldEvents, updateWorldEvents } from './world-events.js';
+import { initClothes } from './clothes.js';
+import { initMirror, updateMirror } from './mirror.js';
 import { initAudio, updateAudio } from './audio.js';
-import { initPulse, updatePulse } from './pulse.js';
-import { initFishing, updateFishing } from './fishing.js';
 import { initEmotes, updateEmotes } from './emotes.js';
+import { initLand, updateLand } from './land.js';
+import { initLamps, updateLamps } from './lamps.js';
+import { initPlay, updatePlay } from './play.js';
+import { initCarry, updateCarry } from './carry.js';
+import { initBroadcast, updateBroadcast } from './broadcast.js';
+import { initRegions, updateRegions } from './regions.js';
+import { initHorizon, updateHorizon } from './horizon.js';
+import { initVista, updateVista } from './vista.js';
+import { initEvening, updateEvening } from './evening.js';
+import { initOpening, updateOpening } from './opening.js';
+import { initAccount } from './account.js';
+import { initMenu } from './menu.js';
+import { initBuild, updateBuild } from './build.js';
+import { initGreen, updateGreen } from './green.js';
+import { initWeather, updateWeather } from './weather.js';
+import { initStory } from './story.js';
+import { initSay, updateSay } from './say.js';
+import { initNpcs, updateNpcs } from './npc.js';
+import { initNeighbors, updateNeighbors } from './neighbors.js';
+import { initGreenFolk, updateGreenFolk } from './npc-green.js';
+import { initWonder, updateWonder } from './wonder.js';
 
 /**
  * One broken feature must never cost someone the whole world: a feature that
@@ -66,21 +73,31 @@ function guard(name, fn, arg) {
 
 /** Self-contained features: [name, init, update]. Order = init order and update order. */
 const FEATURES = [
+  ['land', initLand, updateLand],
+  ['regions', initRegions, updateRegions],
+  ['story', initStory, () => {}],
+  ['say', initSay, updateSay], // before carry: while someone talks, E belongs to them
+  ['carry', initCarry, updateCarry],
+  ['play', initPlay, updatePlay],
+  ['broadcast', initBroadcast, updateBroadcast],
+  ['lamps', initLamps, updateLamps],
+  ['vista', initVista, updateVista],
+  ['build', initBuild, updateBuild],
+  ['opening', initOpening, updateOpening],
+  ['neighbors', initNeighbors, updateNeighbors],
+  ['evening', initEvening, updateEvening],
+  ['green-folk', initGreenFolk, updateGreenFolk],
+  ['npcs', initNpcs, updateNpcs],
+  ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
+  ['wonder', initWonder, updateWonder], // after land, before weather
+  ['weather', initWeather, updateWeather],
+  ['green', initGreen, updateGreen],
   ['water', initWater, updateWater],
-  ['plaza', initPlaza, updatePlaza],
-  ['sky-islands', initSkyIslands, updateSkyIslands],
-  ['whale', initWhale, updateWhale],
-  ['pulse', initPulse, updatePulse],
-  ['plots', initPlots, updatePlots],
-  ['fishing', initFishing, updateFishing],
-  ['race', initRace, updateRace],
-  ['world-events', initWorldEvents, updateWorldEvents],
   ['critters', initCritters, updateCritters],
-  ['progress', initProgress, updateProgress],
-  ['cosmetics', initCosmetics, updateCosmetics],
+  ['clothes', initClothes, () => {}],
+  ['mirror', initMirror, updateMirror],
   ['emotes', initEmotes, updateEmotes],
   ['social', initSocial, updateSocial],
-  ['lanterns', initLanterns, updateLanterns],
   ['photo-mode', initPhotoMode, updatePhotoMode],
   ['audio', initAudio, updateAudio],
 ];
@@ -111,15 +128,12 @@ export function init() {
   guard('mobile-controls', initMobileControls);
   guard('avatar', loadPlayerModel);
   guard('nametag', () => initNametag({ onNameChanged: notifyLocalNameChanged }));
-  guard('avatar-picker', initAvatarPicker);
-  guard('portals', () => initPortals(state.scene, state.player));
-  guard('models', initModels);
-  guard('chest-menu', initChestMenu);
+  guard('portals', () => { initPortals().catch((err) => console.warn('[portals]', err)); });
   for (const [name, initFeature] of FEATURES) guard(name, initFeature);
   guard('postfx', initPostFx);
+  guard('account', initAccount);
+  guard('menu', initMenu);
   guard('settings', initSettings);
-  guard('dev-tools', initDevTools);
-  guard('portal-editor', initPortalEditor);
   // Last: every onNet() subscription must exist before `welcome` arrives.
   initMultiplayer();
   guard('webxr', initWebXR);
@@ -127,6 +141,8 @@ export function init() {
   window.addEventListener('resize', onResize);
   on('resize', onResize);
   state.renderer.setAnimationLoop(animate);
+  // The owner's speed test: `?bench=1`. Nobody else downloads it.
+  if (new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => m.initBench());
 }
 
 /**

@@ -12,6 +12,7 @@ import { onKey } from './ui.js';
  * @property {string | (() => string)} label - verb first: "Cast a line"
  * @property {() => void} onInteract
  * @property {() => boolean} [enabled]
+ * @property {boolean} [last] - only when nothing else is in reach
  */
 
 /** @type {Set<Interactable>} */
@@ -48,6 +49,33 @@ export function initInteract() {
   onKey('KeyE', trigger);
 }
 
+/** @type {HTMLButtonElement | null} */
+let holdEl = null;
+let holdLabel = '';
+
+/** The second prompt, for the T-pose. Hidden while the first one is up: one thing at a time. */
+export function patchPrompt(/** @type {string} */ label) {
+  const want = current ? '' : label;
+  if (want === holdLabel || !holdEl) return;
+  holdLabel = want;
+  holdEl.hidden = !want;
+  if (want) /** @type {HTMLElement} */ (holdEl.lastElementChild).textContent = want;
+}
+
+/** @param {(down: boolean) => void} onHold */
+export function initHoldPrompt(onHold) {
+  holdEl = document.createElement('button');
+  holdEl.id = 'hold-prompt';
+  holdEl.type = 'button';
+  holdEl.hidden = true;
+  const key = document.createElement('kbd');
+  key.textContent = 'T';
+  holdEl.append(key, document.createElement('span'));
+  holdEl.addEventListener('pointerdown', (e) => { holdEl?.setPointerCapture(e.pointerId); onHold(true); });
+  for (const type of ['pointerup', 'pointercancel']) holdEl.addEventListener(type, () => onHold(false));
+  document.body.appendChild(holdEl);
+}
+
 export function updateInteract() {
   if (!promptEl || !labelEl || !state.player) return;
   current = null;
@@ -59,9 +87,9 @@ export function updateInteract() {
       const dy = it.position.y - p.y;
       const dz = it.position.z - p.z;
       const d2 = dx * dx + dy * dy * 0.5 + dz * dz;
-      if (d2 > it.radius * it.radius || d2 >= best) continue;
+      if (d2 > it.radius * it.radius || (it.last ? current : d2 >= best)) continue;
       if (it.enabled && !it.enabled()) continue;
-      best = d2;
+      best = it.last ? Infinity : d2;
       current = it;
     }
   }

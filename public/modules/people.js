@@ -2,13 +2,16 @@
 import { state } from './state.js';
 import { emit, on } from './bus.js';
 import { sendNet } from './net.js';
-import { addDockButton, closePanel, el, onKey, openPanelId, toast, togglePanel } from './ui.js';
+import { addDockButton, closePanel, el, onKey, openPanelId, togglePanel } from './ui.js';
 import { activityFrom, placeNameAt } from './places.js';
 import { asks, friends, isMuted, setFriend, setMuted } from './relations.js';
 import { colorFor } from './chat.js';
-import { goToPlayer, inviteLink, shareInvite } from './invite.js';
+import { goToPlayer, homeOf, visit } from './invite.js';
+import { crews, letIn, takeBack } from './build-store.js';
+import { home } from './land.js';
+import { whisper } from './say.js';
 
-/** People panel: who's here, your friends, and the way to bring more. */
+/** People panel: who's here, your friends, who may build at your place, and the way to go and see any of them. */
 
 const PANEL_ID = 'people';
 const REFRESH_MS = 2_000;
@@ -64,16 +67,16 @@ function whereabouts(r) {
 
 const subtitle = (/** @type {import('./state.js').RemotePlayerRecord} */ r) => (isMuted(r.pid) ? 'Muted' : whereabouts(r));
 
-/** @param {{ pid: string, name: string, level?: number, sub: string, dim?: boolean }} o */
-function rowShell({ pid, name, level, sub, dim = false }) {
+/** @param {{ pid: string, name: string, sub: string, dim?: boolean }} o */
+function rowShell({ pid, name, sub, dim = false }) {
   const row = el('li', `people__row${dim ? ' is-away' : ''}`);
   const face = el('span', 'people__face', [...name][0]?.toUpperCase() ?? '?');
   face.style.background = colorFor(pid);
   const text = el('div', 'people__text');
   const title = el('div', 'people__name', name);
-  if (level) title.appendChild(el('span', 'people__level', `Lv ${level}`));
   const subEl = el('div', 'people__sub', sub);
-  text.append(title, subEl);
+  text.append(title);
+  if (sub) text.append(subEl);
   const actions = el('div', 'people__actions');
   row.append(face, text, actions);
   return { row, actions, subEl };
@@ -84,7 +87,7 @@ function friendButton(pid, name) {
   const is = friends.has(pid);
   const b = iconButton(is ? 'friend' : 'add', is ? `Remove ${name} from friends` : `Add ${name} as a friend`, () => {
     if (!setFriend(pid, !is)) return;
-    if (!is && !asks.has(pid)) toast(`Added ${name}. You'll hear when they arrive`);
+    if (!is && !asks.has(pid)) whisper(`You’ll hear when ${name} arrives.`);
     emit('quest', { id: 'friend' });
   });
   b.classList.toggle('is-on', is);
@@ -95,10 +98,11 @@ function friendButton(pid, name) {
 function moreActions(pid, name) {
   const wrap = el('div', 'people__more');
   const muted = isMuted(pid);
+  if (homeOf(pid) >= 0) wrap.append(button('Visit their place', 'btn btn--quiet btn--small', () => visit(pid, name)));
   wrap.append(
     button(muted ? 'Unmute' : 'Mute', 'btn btn--quiet btn--small', () => {
       setMuted(pid, !muted);
-      toast(muted ? `You'll see ${name}'s messages again` : `${name} is muted. They won't know`);
+      whisper(muted ? `You’ll see what ${name} says again.` : `${name} is muted. They won’t know.`);
     }),
     button('Report', 'btn btn--quiet btn--small', () => {
       sendNet({ type: 'report', pid });
@@ -113,14 +117,19 @@ function moreActions(pid, name) {
 /** @param {import('./state.js').RemotePlayerRecord} r */
 function onlineRow(r) {
   const friend = friends.get(r.pid);
-  const { row, actions, subEl } = rowShell({ pid: r.pid, name: r.name, level: r.level, sub: subtitle(r) });
+  const { row, actions, subEl } = rowShell({ pid: r.pid, name: r.name, sub: subtitle(r) });
   liveSubtitles.push(() => { subEl.textContent = subtitle(r); });
   if (friend) row.classList.add('is-friend');
-  actions.append(
-    button('Go to', 'btn btn--small', () => {
+  // Standing together, you can let them in; further off, you can go to them.
+  const near = !!state.player && r.group.position.distanceTo(state.player.position) < LET_IN_REACH;
+  if (canLetIn(r)) actions.append(button('Let them build', 'btn btn--quiet btn--small', () => letIn(r.id)));
+  else if (!near) {
+    actions.append(button('Go to', 'btn btn--quiet btn--small', () => {
       closePanel();
       goToPlayer(r);
-    }),
+    }));
+  }
+  actions.append(
     friendButton(r.pid, r.name),
     iconButton('more', `More for ${r.name}`, () => {
       expandedPid = expandedPid === r.pid ? '' : r.pid;
@@ -134,7 +143,8 @@ function onlineRow(r) {
 /** @param {import('./relations.js').Friend} f */
 function awayRow(f) {
   const sub = f.mutual ? lastSeenText(f.lastSeen) : "Hasn't added you back yet";
-  const { row, actions } = rowShell({ pid: f.pid, name: f.name, level: f.level, sub, dim: true });
+  const { row, actions } = rowShell({ pid: f.pid, name: f.name, sub, dim: true });
+  if (homeOf(f.pid) >= 0) actions.append(button('Visit', 'btn btn--quiet btn--small', () => visit(f.pid, f.name)));
   actions.append(friendButton(f.pid, f.name));
   return row;
 }
@@ -155,30 +165,26 @@ function section(title, rows) {
   return s;
 }
 
-function inviteCard() {
-  const card = el('div', 'people__invite');
-  card.append(
-    el('p', 'people__pitch', 'Send a link and your friend lands right next to you. You both get 50 stardust the first time they visit.'),
-  );
-  const link = /** @type {HTMLInputElement} */ (el('input', 'field people__link'));
-  link.readOnly = true;
-  link.hidden = true;
-  link.setAttribute('aria-label', 'Your invite link');
-  const b = button('Invite a friend', 'btn', async () => {
-    const result = await shareInvite();
-    if (result === 'copied') {
-      toast('Link copied. Paste it to a friend', { kind: 'good' });
-      b.textContent = 'Link copied';
-      setTimeout(() => { b.textContent = 'Invite a friend'; }, 2400);
-    } else if (result === 'failed') {
-      link.value = inviteLink();
-      link.hidden = false;
-      link.select();
-    }
-    if (result === 'copied' || result === 'shared') emit('quest', { id: 'invite' });
-  });
-  card.append(b, link);
-  return card;
+/** Close enough for the server to agree they're with you. */
+const LET_IN_REACH = 50;
+const crew = () => (home.lit ? crews.get(home.lot) ?? [] : []);
+
+/** Whether you can let someone build at your place from here: they have to be standing with you. @param {import('./state.js').RemotePlayerRecord} r */
+const canLetIn = (r) => home.lit && !!state.player && r.group.position.distanceTo(state.player.position) < LET_IN_REACH && !crew().some(([pid]) => pid === r.pid);
+
+/** Who may build at your place, and the way to take it back. */
+function crewSection() {
+  const s = section('Can build at your place', crew().map(([pid, then]) => {
+    // They may have changed their name since.
+    const name = [...state.remotePlayers.values()].find((r) => r.pid === pid)?.name || friends.get(pid)?.name || then;
+    const { row, actions } = rowShell({ pid, name, sub: '' });
+    actions.append(button('Take back', 'btn btn--quiet btn--small', () => takeBack(pid)));
+    return row;
+  }));
+  s.append(el('p', 'people__note', crew().length
+    ? 'They can change anything you’ve built. Anyone else can only add.'
+    : 'Only you can change what you’ve built. Anyone else can only add. To let someone in, stand next to them and open this.'));
+  return s;
 }
 
 function peopleSections() {
@@ -196,15 +202,13 @@ function peopleSections() {
   if (friendRows.length) sections.push(section('Friends', friendRows));
   if (others.length) sections.push(section(friendRows.length ? 'Everyone else here' : 'Here now', others.map(onlineRow)));
   if (!here.length) {
-    sections.push(el('p', 'people__empty', "It's just you right now. Good time to explore, or to invite someone."));
+    sections.push(el('p', 'people__empty', "It’s just you right now."));
   }
+  if (home.lit) sections.push(crewSection());
   return sections;
 }
 
-/**
- * Everything below the invite card. The card itself survives re-renders, so "Link copied" isn't wiped.
- * @type {HTMLElement | null}
- */
+/** @type {HTMLElement | null} */
 let sectionsEl = null;
 
 function render() {
@@ -231,7 +235,7 @@ function toggle() {
   if (openPanelId() === PANEL_ID) return closePanel();
   const body = el('div', 'people');
   sectionsEl = el('div');
-  body.append(inviteCard(), sectionsEl);
+  body.append(sectionsEl);
   render();
   togglePanel({
     id: PANEL_ID,
@@ -245,19 +249,19 @@ function toggle() {
 }
 
 export function initPeople() {
-  const dock = addDockButton({ id: 'people', icon: ICONS.people, label: 'People', key: 'Tab', onClick: toggle });
+  const dock = addDockButton({ id: 'people', icon: ICONS.people, label: 'People', onClick: toggle });
   badge = el('span', 'dock-badge');
   dock.appendChild(badge);
 
   // Tab normally moves focus; it only opens the panel while nothing in the UI holds focus.
-  onKey('Tab', (e) => {
+  onKey('KeyO', (e) => {
     const focused = document.activeElement;
     if (e.shiftKey || (focused && focused !== document.body)) return;
     e.preventDefault();
     toggle();
   });
 
-  for (const event of ['remote:add', 'remote:remove', 'remote:name', 'relations', 'net:open', 'net:close']) on(event, queueRender);
+  for (const event of ['remote:add', 'remote:remove', 'remote:name', 'relations', 'crew', 'land:lot', 'net:open', 'net:close']) on(event, queueRender);
   setInterval(() => {
     if (openPanelId() === PANEL_ID) for (const refresh of liveSubtitles) refresh();
   }, REFRESH_MS);

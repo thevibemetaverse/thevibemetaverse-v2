@@ -424,6 +424,35 @@ function pointPose(p, c) {
   leg(p, J.THIGH_R, 0.03 + 0.3 * e, 0.05, -0.1);
 }
 
+const ramp = (/** @type {number} */ t, /** @type {number} */ from, /** @type {number} */ to) => {
+  const k = Math.min(1, Math.max(0, (t - from) / (to - from)));
+  return k * k * (3 - 2 * k);
+};
+
+/** @type {Pose} */
+function broadcastPose(p, c) {
+  const wind = 1 - ramp(c.t, 0, 0.16);
+  const out = ramp(c.t, 0.1, 0.24);
+  const over = Math.exp(-Math.max(0, c.t - 0.24) * 9) * Math.sin(Math.max(0, c.t - 0.24) * 26) * out;
+  const hum = Math.sin(c.t * 43) * 0.006 * Math.min(1, c.t);
+  both(p, J.ARM_L, 0, 0, (PI / 2) * out - wind * 0.12 + over * 0.12 + hum);
+  both(p, J.FORE_L, 0, 0, -wind * 0.5);
+  both(p, J.HAND_L);
+  set(p, J.CHEST, -0.07 * out + 0.12 * wind);
+  set(p, J.HEAD, -0.13 * out + 0.1 * wind);
+  both(p, J.THIGH_L, -0.16 * wind, 0, 0.05 * out);
+  both(p, J.SHIN_L, 0.3 * wind);
+}
+
+/** Arm's length: one hand out toward whoever is holding the camera, head tipped, pleased with the view. @type {Pose} */
+function selfiePose(p, c) {
+  idlePose(p, c);
+  set(p, J.CHEST, 0.02, -0.16, 0.03);
+  set(p, J.HEAD, -0.05, -0.1 + sin(c.t * 0.5) * 0.05, -0.2 + sin(c.t * 0.7) * 0.025);
+  set(p, J.ARM_L, -1.12, 0.1, 0.62);
+  set(p, J.FORE_L, -0.12, 0, 0);
+}
+
 /** @type {Record<string, { pose: Pose, length: number }>} length in seconds; Infinity loops until cancelled. */
 export const EMOTE_POSES = {
   wave: { pose: wavePose, length: 2.4 },
@@ -434,4 +463,7 @@ export const EMOTE_POSES = {
   laugh: { pose: laughPose, length: 2.8 },
   bow: { pose: bowPose, length: 2.3 },
   point: { pose: pointPose, length: 2.2 },
+  /** Signal mast: a breath in, arms snap out, chest up, and it holds. */
+  selfie: { pose: selfiePose, length: Infinity },
+  broadcast: { pose: broadcastPose, length: Infinity },
 };

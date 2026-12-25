@@ -2,7 +2,8 @@
 import { state } from './state.js';
 import { emit, on } from './bus.js';
 import { onNet, sendNet } from './net.js';
-import { toast } from './ui.js';
+import { whisper } from './say.js';
+import { lots } from './land.js';
 import { burst } from './fx.js';
 import { addInteractable } from './interact.js';
 import { playSfx } from './audio.js';
@@ -42,7 +43,7 @@ function announceFriendsAlreadyHere() {
   const here = friendsHere();
   if (!here.length) return;
   const text = here.length === 1 ? `${here[0].name} is here` : `${here[0].name} and ${here.length - 1} more of your friends are here`;
-  toast(text, { kind: 'good', ms: 4500 });
+  whisper(`${text}.`);
 }
 
 function initTags() {
@@ -55,7 +56,7 @@ function initTags() {
   on('remote:add', (r) => {
     refreshTag(r);
     if (settled && friends.has(r.pid)) {
-      toast(`${r.name} just arrived`, { kind: 'good' });
+      whisper(`${r.name} is here.`);
     }
   });
   on('net:open', () => {
@@ -65,9 +66,10 @@ function initTags() {
   on('net:close', () => { settled = false; });
   onNet('friend_added', (msg) => {
     if (isMuted(msg.pid)) return;
-    toast(msg.mutual ? `You and ${msg.name} are friends now` : `${msg.name} added you as a friend`, { kind: 'good', ms: 4500 });
+    whisper(msg.mutual ? `You and ${msg.name} are friends now.` : `${msg.name} added you as a friend.`);
   });
-  onNet('report_received', () => toast('Thanks for telling us. We keep a record of every report', { ms: 4500 }));
+  on('crew', ({ lot, news }) => { if (news) whisper(`You can build at ${lots.has(lot) ? `${lots.get(lot)?.name}’s` : 'this'} place now.`); });
+  onNet('report_received', () => whisper('Thanks for telling us. We keep a record of every report.'));
 }
 
 /** @param {string} id - connection id, may be the local player */
@@ -101,6 +103,7 @@ function initHighFives() {
     position: nearestPosition,
     radius: HIGHFIVE_RADIUS,
     label: () => `High five ${nearest?.name ?? ''}`,
+    last: true,
     enabled: () => nearest !== null,
     onInteract: () => {
       if (nearest) sendNet({ type: 'highfive', id: nearest.id });
