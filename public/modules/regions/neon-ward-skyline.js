@@ -339,7 +339,7 @@ export const FACADE_FRAGMENT = /* glsl */ `
       float air = wardAirAt(p);
       vec3 seen = mix(color, wardAir(p), air);
       // Light carries through haze further than concrete does.
-      seen += mix(pane * lamp, mean * 1.2, spark) * on * air * (1.0 - air) * 0.9;
+      seen += mix(pane * lamp, mean * 1.2, spark) * on * air * (1.0 - air) * 0.9 * (1.0 - uDay);
       gl_FragColor = vec4(seen, 1.0);
     #endif
     #include <tonemapping_fragment>
@@ -347,7 +347,7 @@ export const FACADE_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** A bank of weather standing behind the towers: the Ward carries its own night, even at noon. */
+/** Weather standing behind the towers: at night a tall bank lit from below, by day a low belt of rain cloud. */
 function createMurk() {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1250, 1000, MURK_HEIGHT, 48, 1, true), new THREE.ShaderMaterial({
     name: 'WardMurk',
@@ -371,11 +371,15 @@ function createMurk() {
         float up = vP.y / ${MURK_HEIGHT.toFixed(1)};
         // How deep the sight line runs through the bank: soft at the sides.
         float through = smoothstep(0.02, 0.8, dot(normalize(vR.xz), normalize(vP.xz - cameraPosition.xz)));
+        through *= through;
         float a = atan(vR.z, vR.x);
         float n = textureLod(uNoise, vec2(a * 0.55 + uTime * 0.001, up * 0.9), 0.0).g * 0.6 + textureLod(uNoise, vec2(a * 1.6 - uTime * 0.001, up * 2.1), 0.0).r * 0.4;
-        float body = through * (1.0 - smoothstep(0.42, 1.0, up + (n - 0.5) * 0.5));
+        float rag = (n - 0.5) * 0.5;
+        float body = through * (1.0 - mix(smoothstep(0.42, 1.0, up + rag), smoothstep(0.05, 0.5, up + rag * 0.5), uDay));
         vec3 lit = vec3(0.12, 0.066, 0.04) * exp(-up * 7.0) + vec3(0.012, 0.03, 0.034) * exp(-up * 2.6);
-        gl_FragColor = vec4(mix(vec3(0.011, 0.017, 0.027), vec3(0.02, 0.028, 0.038), n) + lit, (1.0 - (1.0 - body) * (1.0 - body)) * 0.992 * (1.0 - uGloom * uGloom * uGloom));
+        vec3 color = mix(mix(vec3(0.011, 0.017, 0.027), vec3(0.02, 0.028, 0.038), n) + lit, wardAir(vP) * (0.82 + n * 0.3), uDay);
+        float thick = mix((1.0 - (1.0 - body) * (1.0 - body)) * 0.992, body * 0.75, uDay);
+        gl_FragColor = vec4(color, thick * (1.0 - uGloom * uGloom * uGloom));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
