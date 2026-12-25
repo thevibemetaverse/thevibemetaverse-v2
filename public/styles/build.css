@@ -60,7 +60,7 @@ body.is-building #interact-prompt, body.is-building #hold-prompt { display: none
   .build__touch svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .build__touch--put { grid-column: 1 / -1; width: 72px; height: 72px; background: var(--accent); color: var(--accent-ink) !important; border: 0; }
   .build__touch--close { display: grid; position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(66px + var(--safe-t)); }
-  .build__touch--open:not([hidden]) { display: grid; position: fixed; z-index: 12; width: 58px; height: 58px; right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(172px + var(--safe-b)); color: var(--text); }
+  .build__touch--open:not([hidden]) { display: grid; position: fixed; z-index: 12; width: 58px; height: 58px; right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(180px + var(--safe-b)); color: var(--text); background: none; border-color: var(--line-strong); opacity: .7; }
   .build__touch--open[hidden] { display: none; }
   .build.is-free .build__touch--free { background: #ece6da; color: #0c0e13; }
   body.is-building #mobile-controls .touch-btn, body.is-building .menu-open { display: none; }
