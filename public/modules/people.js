@@ -245,12 +245,12 @@ function toggle() {
 }
 
 export function initPeople() {
-  const dock = addDockButton({ id: 'people', icon: ICONS.people, label: 'People', key: 'Tab', onClick: toggle });
+  const dock = addDockButton({ id: 'people', icon: ICONS.people, label: 'People', onClick: toggle });
   badge = el('span', 'dock-badge');
   dock.appendChild(badge);
 
   // Tab normally moves focus; it only opens the panel while nothing in the UI holds focus.
-  onKey('Tab', (e) => {
+  onKey('KeyO', (e) => {
     const focused = document.activeElement;
     if (e.shiftKey || (focused && focused !== document.body)) return;
     e.preventDefault();

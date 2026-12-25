@@ -18,7 +18,6 @@ import { initPortals, updatePortals } from './portals.js';
 import { initGrass, updateGrass } from './grass.js';
 import { initSettings, updateSettings } from './settings.js';
 import { initModels } from './models.js';
-import { initChestMenu } from './chest-menu.js';
 import { initDevTools } from './dev-tools.js';
 import { initPortalEditor } from './portal-editor.js';
 import { initClouds, updateClouds } from './clouds.js';
@@ -32,20 +31,20 @@ import { initFx, updateFx } from './fx.js';
 import { initWater, updateWater } from './water.js';
 import { initCritters, updateCritters } from './critters.js';
 import { initPlaza, updatePlaza } from './plaza.js';
-import { initSkyIslands, updateSkyIslands } from './sky-islands.js';
-import { initRace, updateRace } from './race.js';
-import { initPlots, updatePlots } from './plots.js';
 import { initSocial, updateSocial } from './social.js';
-import { initLanterns, updateLanterns } from './lanterns.js';
 import { initPhotoMode, updatePhotoMode } from './photo-mode.js';
 import { initCosmetics, updateCosmetics } from './cosmetics.js';
 import { initProgress, updateProgress } from './progress.js';
-import { initWhale, updateWhale } from './whale.js';
-import { initWorldEvents, updateWorldEvents } from './world-events.js';
 import { initAudio, updateAudio } from './audio.js';
-import { initPulse, updatePulse } from './pulse.js';
-import { initFishing, updateFishing } from './fishing.js';
 import { initEmotes, updateEmotes } from './emotes.js';
+import { initLand, updateLand } from './land.js';
+import { initLamps, updateLamps } from './lamps.js';
+import { initCarry, updateCarry } from './carry.js';
+import { initBroadcast, updateBroadcast } from './broadcast.js';
+import { initRegions, updateRegions } from './regions.js';
+import { initHorizon, updateHorizon } from './horizon.js';
+import { initOpening } from './opening.js';
+import { initMenu } from './menu.js';
 
 /**
  * One broken feature must never cost someone the whole world: a feature that
@@ -66,21 +65,20 @@ function guard(name, fn, arg) {
 
 /** Self-contained features: [name, init, update]. Order = init order and update order. */
 const FEATURES = [
+  ['land', initLand, updateLand],
+  ['regions', initRegions, updateRegions],
+  ['carry', initCarry, updateCarry],
+  ['broadcast', initBroadcast, updateBroadcast],
+  ['lamps', initLamps, updateLamps],
+  ['opening', initOpening, () => {}],
+  ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
   ['water', initWater, updateWater],
   ['plaza', initPlaza, updatePlaza],
-  ['sky-islands', initSkyIslands, updateSkyIslands],
-  ['whale', initWhale, updateWhale],
-  ['pulse', initPulse, updatePulse],
-  ['plots', initPlots, updatePlots],
-  ['fishing', initFishing, updateFishing],
-  ['race', initRace, updateRace],
-  ['world-events', initWorldEvents, updateWorldEvents],
   ['critters', initCritters, updateCritters],
   ['progress', initProgress, updateProgress],
   ['cosmetics', initCosmetics, updateCosmetics],
   ['emotes', initEmotes, updateEmotes],
   ['social', initSocial, updateSocial],
-  ['lanterns', initLanterns, updateLanterns],
   ['photo-mode', initPhotoMode, updatePhotoMode],
   ['audio', initAudio, updateAudio],
 ];
@@ -114,9 +112,9 @@ export function init() {
   guard('avatar-picker', initAvatarPicker);
   guard('portals', () => initPortals(state.scene, state.player));
   guard('models', initModels);
-  guard('chest-menu', initChestMenu);
   for (const [name, initFeature] of FEATURES) guard(name, initFeature);
   guard('postfx', initPostFx);
+  guard('menu', initMenu);
   guard('settings', initSettings);
   guard('dev-tools', initDevTools);
   guard('portal-editor', initPortalEditor);

@@ -24,7 +24,7 @@ dracoLoader.preload();
  * Then compare it with the original by eye. A source that is already quantized (all but the Explorer) must go
  * through `dequantize --pattern "*"` first, or its geometry collapses.
  */
-const HAS_LIGHT_TWIN = /(assets\/models\/(?:metaverse-explorer|animated_humanoid_robot|hare_animated|eiffel_tower))\.glb$/;
+const HAS_LIGHT_TWIN = /(assets\/models\/(?:metaverse-explorer|animated_humanoid_robot|hare_animated|eiffel_tower|sol-head))\.glb$/;
 const manager = new LoadingManager();
 manager.setURLModifier((url) => url.replace(HAS_LIGHT_TWIN, '$1.light.glb'));
 

@@ -1,18 +1,16 @@
 // @ts-check
 /**
- * The sea and the lake: one mesh, one draw call. Depth comes from the terrain
+ * The lake: one mesh, one draw call. Depth comes from the terrain
  * map, so foam, shallows and transparency follow the real shoreline.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { state } from './state.js';
 import { env } from './env.js';
 import { skyColors } from './lighting.js';
 import { createLakeside } from './lakeside.js';
-import { ISLAND_RADIUS, LAKE_LEVEL, SEA_LEVEL, ZONES } from './constants.js';
+import { LAKE_LEVEL, SEA_LEVEL, ZONES } from './constants.js';
 import { NOISE_SIZE, TERRAIN_GLSL, terrainUniforms, tileNoise } from './terrain.js';
 
-const HORIZON_RADIUS = 1700;
 const uniforms = {
   uTime: { value: 0 },
   uHorizon: { value: new THREE.Color() },
@@ -42,41 +40,13 @@ export function updateWater() {
 }
 
 function createWaterGeometry() {
-  const sea = createSeaRing();
   const lake = new THREE.RingGeometry(0.01, ZONES.LAKE.r + 1, 48, 6).rotateX(-Math.PI / 2);
   lake.translate(ZONES.LAKE.x, LAKE_LEVEL, ZONES.LAKE.z);
-  for (const g of [sea, lake]) {
+  for (const g of [lake]) {
     g.deleteAttribute('uv');
     g.deleteAttribute('normal');
   }
-  return /** @type {THREE.BufferGeometry} */ (mergeGeometries([sea, lake]));
-}
-
-/** Rings spaced tightly at the shore, where waves are seen up close, and widely toward the horizon. */
-function createSeaRing() {
-  const rings = 26;
-  const inner = ISLAND_RADIUS - 24;
-  const geo = new THREE.RingGeometry(0, 1, 120, rings);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const t = Math.hypot(p.getX(i), p.getY(i));
-    const r = inner + (HORIZON_RADIUS - inner) * t ** 3.2;
-    const a = Math.atan2(p.getY(i), p.getX(i));
-    p.setXYZ(i, Math.cos(a) * r, SEA_LEVEL, Math.sin(a) * r);
-  }
-  // Swapping y and z flipped the winding.
-  const index = /** @type {THREE.BufferAttribute} */ (geo.index);
-  for (let i = 0; i < index.count; i += 3) {
-    const b = index.getX(i + 1);
-    index.setX(i + 1, index.getX(i + 2));
-    index.setX(i + 2, b);
-  }
-  // t = 0 collapses the centre ring onto atan2(0, 0); rebuild its angles from the column.
-  for (let i = 0; i <= 120; i++) {
-    const a = (i / 120) * Math.PI * 2;
-    p.setXYZ(i, Math.cos(a) * inner, SEA_LEVEL, Math.sin(a) * inner);
-  }
-  return geo;
+  return /** @type {THREE.BufferGeometry} */ (lake);
 }
 
 /** RG: surface slope, B: height, from tileable noise. */

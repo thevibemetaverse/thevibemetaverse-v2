@@ -11,7 +11,7 @@ export const PLAYER_MOVE_SPEED = 32;        // units per second
 export const PLAYER_SPAWN_Z = 100;
 /** Initial local player Y rotation (rad); π faces the opposite heading from the former default. */
 export const PLAYER_SPAWN_YAW = Math.PI;
-export const PLAYER_WORLD_LIMIT = 400;      // clamp position to ±limit (server clamps at 420)
+export const PLAYER_WORLD_LIMIT = 5990;     // clamp position to ±limit (server: WORLD_LIMIT in shared/land.js)
 export const PLAYER_TARGET_HEIGHT = 10.0;   // avatar scale target (units)
 /**
  * Per-avatar animation time scale overrides. Keys are model paths (must match the
@@ -24,10 +24,16 @@ export const AVATAR_ANIM_OVERRIDES = {
 
 export const DEFAULT_PLAYER_NAME = 'metaverse-explorer';
 
+// -- Broadcast (the T-pose) --
+/** Seconds of holding the pose before the signal lands. */
+export const BROADCAST_SECONDS = 1.7;
+/** Two people this close, arms out, are touching fingertips. */
+export const FINGERTIP_REACH = 11.5;
+
 // -- Camera --
 export const CAMERA_FOV = 60;
 export const CAMERA_NEAR = 0.1;
-export const CAMERA_FAR = 2400;
+export const CAMERA_FAR = 6000;
 export const CAMERA_ORBIT_DISTANCE = 28;
 export const CAMERA_ORBIT_HEIGHT = 12;
 export const CAMERA_LOOK_Y_WITH_MODEL = 4.0;
@@ -290,9 +296,6 @@ export const PHYSICS_STEP = 1 / 90;
 export const PLAYER_RADIUS = 1.6;
 export const PLAYER_CEILING = 385;
 export const PLAYER_KILL_Y = -40;
-/** Beyond this distance from the centre, wind pushes you home. */
-export const WIND_EDGE_RADIUS = 362;
-export const WIND_EDGE_ACCEL = 170;
 
 export const GLIDE_CRUISE_SPEED = 50;
 export const GLIDE_IDLE_SPEED = 42;

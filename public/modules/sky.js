@@ -127,6 +127,13 @@ export const palette = {
 /** Direction toward whichever of sun and moon lights the scene. */
 export const keyDir = new THREE.Vector3(0, 1, 0);
 
+/** The sky before anyone gave it a color. */
+const VOID = Object.fromEntries(Object.entries({
+  zenith: '#04060d', mid: '#0a1120', horizon: '#1d2c3e', glow: '#26384a', cloudLit: '#1b2836', cloudShade: '#0a101a',
+}).map(([k, v]) => [k, displayToScene(new THREE.Color(v))]).concat([
+  ['key', new THREE.Color('#a9c4e6')], ['hemiSky', new THREE.Color('#7f97b8')], ['hemiGround', new THREE.Color('#2b3444')],
+]));
+
 function updatePalette() {
   const { phase } = env;
   let next = DAY_KEYS.findIndex((key) => key.at > phase);
@@ -140,6 +147,12 @@ function updatePalette() {
   palette.keyPower = THREE.MathUtils.lerp(from.keyPower, to.keyPower, t);
   palette.hemiPower = THREE.MathUtils.lerp(from.hemiPower, to.hemiPower, t);
   keyDir.copy(phase > 0.525 && phase < 0.975 ? env.moonDir : env.sunDir);
+  // Where the world hasn't loaded, neither has the sky.
+  const gone = env.unloaded;
+  if (gone < 0.001) return;
+  for (const name of [...SKY_TINTS, ...LIGHT_TINTS]) palette[name].lerp(VOID[name], gone);
+  palette.keyPower = THREE.MathUtils.lerp(palette.keyPower, 0.9, gone);
+  palette.hemiPower = THREE.MathUtils.lerp(palette.hemiPower, 1.05, gone);
 }
 
 /**
@@ -502,7 +515,7 @@ const starTurn = new THREE.Matrix4();
 /** Advance the palette, stars, aurora and shooting stars. Called by updateLighting(). */
 export function updateSky() {
   updatePalette();
-  uniforms.uNight.value = env.night;
+  uniforms.uNight.value = Math.max(env.night, env.unloaded * 0.85);
   uniforms.uGolden.value = env.golden;
   uniforms.uTime.value = env.shaderTime;
   uniforms.uGlowMask.value = isPostFxActive();

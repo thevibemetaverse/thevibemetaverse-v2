@@ -5,7 +5,6 @@ import { toast } from './ui.js';
 import { ZONES } from './constants.js';
 import { starsNow, whaleNow } from './event-clock.js';
 import { WHALE_BREACH_S } from '../shared/whale-path.js';
-import { initEventHud, updateEventHud } from './event-hud.js';
 import { initFireworks, launchFinale, updateFireworks } from './fireworks.js';
 import { initStarShower, updateStarShower } from './star-shower.js';
 
@@ -16,7 +15,6 @@ export { launchFireworks } from './fireworks.js';
 export function initWorldEvents() {
   initStarShower();
   initFireworks();
-  initEventHud();
   onNet('star_finale', (msg) => {
     toast('The island did it. Look up over the plaza.', { kind: 'event', ms: 5000 });
     launchFinale(ZONES.PLAZA, Number(msg.index) || 0);
@@ -31,5 +29,4 @@ export function initWorldEvents() {
 export function updateWorldEvents(delta) {
   updateStarShower(starsNow());
   updateFireworks(delta);
-  updateEventHud(delta);
 }

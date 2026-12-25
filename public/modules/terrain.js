@@ -6,14 +6,13 @@
 import * as THREE from 'three';
 import { ISLAND_RADIUS, PLAYER_SPAWN_Z, ZONES } from './constants.js';
 import { seededRandom } from './utils.js';
+import { LOAD_GLSL, loadUniforms } from './load-field.js';
 
 const { smoothstep, clamp } = THREE.MathUtils;
 
-const SEA_FLOOR = -14;
 const LAKE_DEPTH = 9;
-/** Beach starts this far inland of the coastline; the sea floor bottoms out this far beyond it. */
+/** Hills have settled to flat ground this far inside the edge. */
 const BEACH_INLAND = 28;
-const BEACH_SEAWARD = 52;
 
 /** Rounded hills: [x, z, radius, height]. Kept clear of ZONES, the portal field and the tower. */
 const HILLS = [
@@ -93,9 +92,8 @@ function lakeInset(x, z) {
 
 /** Ground height at (x, z). 0 on the flats, negative under the lake and sea. */
 export function terrainHeight(/** @type {number} */ x, /** @type {number} */ z, coast = coastDistance(x, z)) {
-  if (coast > -BEACH_INLAND) {
-    return SEA_FLOOR * smoothstep(coast, -BEACH_INLAND, BEACH_SEAWARD);
-  }
+  // Past the old shoreline the ground runs flat into whatever hasn't loaded yet.
+  if (coast > -BEACH_INLAND) return 0;
   const lake = lakeInset(x, z);
   if (lake > 0) {
     const shelf = 1 - Math.min(lake / 0.8, 1);
@@ -134,16 +132,14 @@ export function inZone(/** @type {number} */ x, /** @type {number} */ z, margin 
 }
 
 /** 1 where wild grass grows, 0 in zones, on paths and on sand. */
-function grassAmount(x, z, coast) {
+function grassAmount(x, z) {
   if (inZone(x, z, 0.8)) return 0;
-  const inland = 1 - smoothstep(coast, -BEACH_INLAND - 4, -BEACH_INLAND + 6);
-  return inland * (1 - smoothstep(pathAmount(x, z), 0.05, 0.5));
+  return (1 - smoothstep(pathAmount(x, z), 0.05, 0.5));
 }
 
-function sandAmount(x, z, coast) {
-  const beach = smoothstep(coast, -BEACH_INLAND - 2, -BEACH_INLAND + 9);
+function sandAmount(x, z) {
   const lake = Math.hypot(x - ZONES.LAKE.x, z - ZONES.LAKE.z) - ZONES.LAKE.r;
-  return Math.max(beach, 1 - smoothstep(lake, -3, 1.5));
+  return 1 - smoothstep(lake, -3, 1.5);
 }
 
 // -- Baked lookups for shaders --
@@ -168,8 +164,8 @@ export function getTerrainMap() {
       const coast = coastDistance(x, z);
       data[o++] = half(terrainHeight(x, z, coast));
       data[o++] = half(pathAmount(x, z));
-      data[o++] = half(grassAmount(x, z, coast));
-      data[o++] = half(sandAmount(x, z, coast));
+      data[o++] = half(grassAmount(x, z));
+      data[o++] = half(sandAmount(x, z));
     }
   }
   terrainMap = new THREE.DataTexture(data, MAP_SIZE, MAP_SIZE, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -236,11 +232,16 @@ export function tileNoise(seed, baseCells, octaves) {
  * the same function, so where they thin out the ground carries on seamlessly.
  */
 export const TERRAIN_GLSL = /* glsl */ `
+  ${LOAD_GLSL}
   uniform sampler2D uTerrainMap;
   uniform sampler2D uNoiseMap;
 
   // height, path, grass density, sand
-  vec4 terrainAt(vec2 xz) { return texture2D(uTerrainMap, xz / ${TERRAIN_MAP_SPAN.toFixed(1)} + 0.5); }
+  vec4 terrainAt(vec2 xz) {
+    // Past the baked map the world is flat: only the biome decides what grows.
+    if (dot(xz, xz) > 105000.0) return vec4(0.0, 0.0, biomeAt(xz) == 1 ? smoothstep(-0.05, 0.25, loadedAt(xz)) : 0.0, 0.0);
+    return texture2D(uTerrainMap, xz / ${TERRAIN_MAP_SPAN.toFixed(1)} + 0.5);
+  }
 
   vec3 grassTone(vec2 xz) {
     float broad = texture2D(uNoiseMap, xz / 260.0).r;
@@ -255,5 +256,5 @@ export const TERRAIN_GLSL = /* glsl */ `
 
 /** Uniforms required by {@link TERRAIN_GLSL}. */
 export function terrainUniforms() {
-  return { uTerrainMap: { value: getTerrainMap() }, uNoiseMap: { value: getNoiseMap() } };
+  return { uTerrainMap: { value: getTerrainMap() }, uNoiseMap: { value: getNoiseMap() }, ...loadUniforms() };
 }

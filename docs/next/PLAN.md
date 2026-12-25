@@ -5,7 +5,7 @@ the contracts between systems. Progress is in `STATUS.md`, judgment calls in `DE
 
 ## The world, concretely
 
-- 1 unit is about 18 cm: the avatar is 10 tall. World limit goes from 400 to **3,000** on client and server.
+- 1 unit is about 18 cm: the avatar is 10 tall. The world runs 6,000 units each way (`WORLD_LIMIT` in `shared/land.js`).
 - **The Green** stays centered on the origin, radius 310. The sea is gone. Where the island ended, the ground now runs
   flat at y = 0 into the **unloaded plain**: black, a faint grid, wireframe shapes far away.
 - **Land tiles** are 32 units square. A tile is unloaded or has a biome. The server owns the list. The client bakes it
@@ -63,6 +63,39 @@ quiet spot), fishing, race, Pulse, whale (rare), star showers (rare), records, s
 Gone from the screen: the dock, level pill, banners, tutorial strip, toasts for rewards, corner links (now in the menu).
 Gone from the world: lanterns, motes, sparkles, updraft beams, signposts, the meat freezer, the sauce bottle.
 
+## Working in the studio
+
+What exists and works now (read these files before starting; they are short): `shared/land.js`, `server/features/land.js`,
+`load-field.js`, `land.js`, `regions.js`, `broadcast.js`, `carry.js`, `lamps.js`, `horizon.js`, `opening.js`, `menu.js`,
+`styles/calm.css`, `tools/play.mjs`.
+
+**Rules for every agent**
+1. Work only in your own worktree and branch. Never push, never touch `main`, never edit files you don't own. Shared files
+   (`game.js`, `constants.js`, `server/features/index.js`, `index.html`) take one-line additions only; put your own
+   numbers at the top of your own module or in `constants-<area>.js`.
+2. The screen stays empty. No new permanent UI, no toasts for success, no arrows, no tutorials, no counters. The only
+   text allowed in play is one prompt (`interact.js`, `broadcast.js`) and one line of dialogue (`say.js`).
+3. The world stays calm. Nothing floats without a reason, nothing sparkles, nothing begs. Restraint in color: mostly
+   stone, wood, grass, night; one accent at a time. Natural proportions against a 10-unit avatar (doors 14, storeys 18–20).
+4. Real materials: `MeshStandardMaterial` with roughness that varies, procedural textures, bevelled edges, dirt in
+   corners, light that comes from somewhere. Pass each one through `patchLoad` so it loads in with the wave.
+5. Budgets: 250 draw calls, 1.2M triangles, 6 point lights and 60 MB of textures in any view; instance and merge.
+   Regions load lazily; `sleep()` hides them. New downloads under 300 KB each, procedural first.
+6. No real names, brands or logos anywhere, code included. Never the real name behind the Head: he is Sol Alder.
+7. Look at your work constantly. `tools/dev.sh <port> &` starts a throwaway server; `tools/play.mjs` drives the game on
+   its own clock, so a minute of play takes seconds. Look by day, dusk, night (`time=0.25`, `0.48`, `0.7`), from eye height, moving.
+   Use your own port. One browser at a time per agent, closed when done. Stop only processes you started, by id.
+   There is no GPU here: never quote a frame rate, quote draw calls and triangles.
+8. Server: validate every field of every message, rate limit it, keep saves small. Add checks to `tools/smoke-server.mjs`
+   for new messages (in your own `tools/smoke/<area>.mjs`, exporting `run(check, helpers)`). Never weaken a check.
+9. Commit small on your branch with the trailer given in your instructions. Finish with a short report: what works, what you saw in the
+   screenshots, what is weak, what you cut, any line needed in a shared file.
+
+**Building contract.** A piece is 10 bytes: `type u8, material u8, x i16, y i16, z i16` (sixteenths of a unit from the
+lot's center), `turn u8` (24 yaw steps + tilt), `tint u8`. Up to 4,000 a lot. Client bus: `build:changed {lot}`.
+Components are pieces too (types 160 and up). Cables are `[from, to, slack]` rows by piece id, stored with the lot.
+
 ## Order
 
-Slice first (M1), alone. No fan-out until the slice is good. Then the milestones in the brief, section 10.
+The slice's riskiest part, the opening, is proven. Building, neighbors and the regions touch different files, so they go
+in parallel from there.

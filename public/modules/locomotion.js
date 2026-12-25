@@ -76,8 +76,6 @@ function probe(/** @type {number} */ y) {
   const { LAKE } = C.ZONES;
   if (floor < C.LAKE_LEVEL && (pos.x - LAKE.x) ** 2 + (pos.z - LAKE.z) ** 2 < LAKE.r * LAKE.r) {
     body.water = C.LAKE_LEVEL;
-  } else if (floor < C.SEA_LEVEL && Math.hypot(pos.x, pos.z) > C.ISLAND_RADIUS - 60) {
-    body.water = C.SEA_LEVEL;
   }
   // The board skims over water as if it were ground.
   if (body.boarding && body.water > floor) {
@@ -320,16 +318,6 @@ function moveSwimming(/** @type {MoveInput} */ input, /** @type {number} */ dt) 
   body.vel.y += (lift - body.vel.y * 6.5) * dt;
 }
 
-/** The world has no wall: past the edge the wind simply turns you round. */
-function edgeWind(/** @type {number} */ dt) {
-  const { pos, vel } = body;
-  const d = Math.hypot(pos.x, pos.z);
-  if (d <= C.WIND_EDGE_RADIUS) return;
-  const push = clamp((d - C.WIND_EDGE_RADIUS) / 26, 0, 1.6) * C.WIND_EDGE_ACCEL * dt;
-  vel.x -= (pos.x / d) * push;
-  vel.z -= (pos.z / d) * push;
-}
-
 // -- Integration --
 
 function moveHorizontally(/** @type {number} */ dt) {
@@ -427,7 +415,6 @@ function step(/** @type {MoveInput} */ input, /** @type {number} */ dt) {
   else if (body.boarding) moveOnBoard(input, dt);
   else if (body.mode === 'ground') moveOnFoot(input, dt);
   else moveInAir(input, dt);
-  edgeWind(dt);
   moveHorizontally(dt);
 
   if (body.mode === 'ground') {

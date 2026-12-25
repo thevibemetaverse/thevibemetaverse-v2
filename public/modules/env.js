@@ -21,6 +21,8 @@ export const env = {
   moonDir: new THREE.Vector3(0, -1, 0),
   /** Seconds, wrapped at 1000 so it stays precise as a GLSL float. */
   shaderTime: 0,
+  /** 0 on loaded ground, 1 out where nothing has loaded. Set by land.js. */
+  unloaded: 0,
 };
 
 /** Fraction of the cycle that is daytime. */

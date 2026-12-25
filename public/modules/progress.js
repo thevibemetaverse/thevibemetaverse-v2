@@ -6,9 +6,7 @@ import { levelForXp, onNet, sendNet, xpForLevel } from './net.js';
 import { el, slot, toast } from './ui.js';
 import { ITEMS } from '../shared/catalog.js';
 import { initJournal, toggleJournal } from './journal.js';
-import { initOnboarding, updateOnboarding } from './onboarding.js';
 import { initProgressState, progress, todaysQuests } from './progress-state.js';
-import { initStardust, updateStardust } from './stardust.js';
 
 /**
  * Level, stardust and the moments around earning them. The parts live in their own files:
@@ -170,14 +168,10 @@ export function initProgress() {
   buildHud();
   initProgressState();
   subscribe();
-  initStardust();
   initJournal();
-  initOnboarding();
   emit('wallet', state.wallet);
 }
 
 /** @param {number} delta */
 export function updateProgress(delta) {
-  updateStardust(delta);
-  updateOnboarding(delta);
 }

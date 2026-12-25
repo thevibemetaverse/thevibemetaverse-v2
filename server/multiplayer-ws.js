@@ -4,8 +4,9 @@ import { openStore } from './store.js';
 import { profileForToken, publicWallet, pruneProfiles, saveProfiles, levelForXp } from './profiles.js';
 import { cleanAvatarUrl, cleanPublicText, clampNumber } from './sanitize.js';
 import { registerFeatures } from './features/index.js';
+import { WORLD_LIMIT } from '../public/shared/land.js';
 
-const WORLD_LIMIT = 420;
+
 const WORLD_MIN_Y = -30;
 const WORLD_MAX_Y = 400;
 const STALE_MS = 45_000;

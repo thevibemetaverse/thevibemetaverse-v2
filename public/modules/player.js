@@ -245,6 +245,14 @@ export function launchPlayer(/** @type {number} */ vx, /** @type {number} */ vy,
   emit('local:launch', { position: body.pos });
 }
 
+/** Stand somewhere new, already facing `heading`, with the camera behind. */
+export function arrive(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ heading) {
+  placeBody(x, groundHeightAt(x, z, 20), z);
+  body.heading = heading;
+  if (state.player) state.player.rotation.y = heading;
+  state.orbitAngle = heading + Math.PI;
+}
+
 export function teleportPlayer(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   placeBody(x, y, z);
 }

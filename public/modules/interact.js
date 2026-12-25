@@ -48,6 +48,33 @@ export function initInteract() {
   onKey('KeyE', trigger);
 }
 
+/** @type {HTMLButtonElement | null} */
+let holdEl = null;
+let holdLabel = '';
+
+/** The second prompt, for the T-pose. Hidden while the first one is up: one thing at a time. */
+export function patchPrompt(/** @type {string} */ label) {
+  const want = current ? '' : label;
+  if (want === holdLabel || !holdEl) return;
+  holdLabel = want;
+  holdEl.hidden = !want;
+  if (want) /** @type {HTMLElement} */ (holdEl.lastElementChild).textContent = want;
+}
+
+/** @param {(down: boolean) => void} onHold */
+export function initHoldPrompt(onHold) {
+  holdEl = document.createElement('button');
+  holdEl.id = 'hold-prompt';
+  holdEl.type = 'button';
+  holdEl.hidden = true;
+  const key = document.createElement('kbd');
+  key.textContent = 'T';
+  holdEl.append(key, document.createElement('span'));
+  holdEl.addEventListener('pointerdown', (e) => { holdEl?.setPointerCapture(e.pointerId); onHold(true); });
+  for (const type of ['pointerup', 'pointercancel']) holdEl.addEventListener(type, () => onHold(false));
+  document.body.appendChild(holdEl);
+}
+
 export function updateInteract() {
   if (!promptEl || !labelEl || !state.player) return;
   current = null;

@@ -8,6 +8,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import WebSocket from 'ws';
 import { ZONES } from '../public/modules/constants.js';
+import { WORLD_LIMIT } from '../public/shared/land.js';
 import { plotFrame } from '../public/shared/plots-codec.js';
 
 const PORT = 4970;
@@ -69,7 +70,7 @@ try {
   bo.at(9e9, 'x', 5);
   await sleep(200);
   const snap = ada.last('snap')?.p.find(([id]) => id === bo.welcome.id);
-  check('positions are clamped and sanitised', snap && snap[1] <= 420 && Number.isFinite(snap[2]));
+  check('positions are clamped and sanitised', snap && snap[1] === WORLD_LIMIT && Number.isFinite(snap[2]));
 
   ada.send({ type: 'chat', text: 'hello <b>world</b>\u202e' });
   await sleep(200);
