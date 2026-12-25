@@ -107,7 +107,7 @@ export function addBox(b) {
  * @param {{ x: number, z: number, r: number, minY: number, maxY: number }} c
  */
 export function addCylinder(c) {
-  const wall = c.r * 2 >= WALL_ACROSS;
+  const wall = c.r > WALL_ACROSS; // a tower, not a tree
   return addSurface({
     house: !wall,
     sight: wall ? (a, e) => {

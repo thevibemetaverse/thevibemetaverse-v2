@@ -50,7 +50,7 @@ const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: C
 const eye = new THREE.Vector3();
 /** Closer than this it starts to move to the shoulder; how far across and up that is, and how far it feels for room. */
 const SHOULDER_FROM = 13;
-const SHOULDER_OUT = 2.7;
+const SHOULDER_OUT = 3.2;
 const SHOULDER_UP = 0.9;
 const SHOULDER_REACH = 4;
 /** Radians to either side in which walls are felt before they arrive. */
@@ -59,6 +59,8 @@ const GIVE_WAY = 40;
 /** Less than this to stand back in, and a camera left alone goes looking for more. */
 const CRAMPED = 9;
 const SEATED_DISTANCE = 17;
+/** Nearer than this there is nothing to see but the back of your own head. */
+const TOO_CLOSE = 3.2;
 /** How far back it could stand, at angles around the present one. */
 const rooms = new Float32Array(13).fill(-1);
 let look = 0;
@@ -300,7 +302,7 @@ function placeCamera(camera, /** @type {number} */ delta) {
   const cx = eye.x + Math.sin(view.yaw) * Math.cos(view.pitch) * d;
   const cy = eye.y + Math.sin(view.pitch) * d;
   const cz = eye.z + Math.cos(view.yaw) * Math.cos(view.pitch) * d;
-  const clear = Math.min(viewClear(eye, cx, cy, cz), viewClear(focus, cx, cy, cz));
+  const clear = Math.min(viewClear(eye, cx, cy, cz), room(focus, view.yaw, d));
   const left = room(eye, view.yaw - WHISKER, d);
   const right = room(eye, view.yaw + WHISKER, d);
   const soon = Math.min(left, right);
@@ -311,7 +313,7 @@ function placeCamera(camera, /** @type {number} */ delta) {
   if (view.clear > clear) view.clear = clear + (view.clear - clear) * Math.exp(-GIVE_WAY * delta);
   d *= view.clear;
   view.stand += (d - view.stand) * damp(6, delta);
-  if (state.player && d < 2.4 !== view.close) state.player.visible = !(view.close = d < 2.4);
+  if (state.player && d < TOO_CLOSE !== view.close) state.player.visible = !(view.close = d < TOO_CLOSE);
   const flat = Math.cos(view.pitch) * d;
   const x = eye.x + Math.sin(view.yaw) * flat;
   const z = eye.z + Math.cos(view.yaw) * flat;
