@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { state } from './state.js';
 import { addSurface } from './physics.js';
+import { holeDepth } from './load-field.js';
 import { ISLAND_RADIUS, LAKE_LEVEL } from './constants.js';
 import { REFLECT_GLSL, reflection } from './reflect.js';
 import { TERRAIN_GLSL, terrainHeight, terrainUniforms } from './terrain.js';
@@ -16,15 +17,19 @@ import { weatherUniforms } from './weather.js';
 const CELL = 5;
 const MESH_RADIUS = ISLAND_RADIUS + 20;
 const HORIZON = 9000;
+/** You can stand this far past the edge of a hole before there's nothing under you. */
+const HOLD_ON = 3;
 
 export function createGround() {
   addSurface({
     heightAt(x, z, y) {
+      if (holeDepth(x, z) > HOLD_ON) return -Infinity;
       const h = terrainHeight(x, z);
       return h <= y ? h : -Infinity;
     },
     // A slope can rise faster than the step-up tolerance; never let anyone sink into a hill.
     resolve(pos) {
+      if (holeDepth(pos.x, pos.z) > HOLD_ON) return;
       const h = terrainHeight(pos.x, pos.z);
       if (pos.y < h) pos.y = h;
     },

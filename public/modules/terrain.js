@@ -137,7 +137,7 @@ export function pathAmount(/** @type {number} */ x, /** @type {number} */ z) {
   return best;
 }
 
-const ROUND_ZONES = [ZONES.PLAZA, ZONES.LAKE, ZONES.PULSE, FIRST_MAST];
+const ROUND_ZONES = [ZONES.PLAZA, ZONES.LAKE, ZONES.PULSE, ZONES.LAMP, FIRST_MAST];
 
 /** True when (x, z) is within `margin` of any named zone. */
 export function inZone(/** @type {number} */ x, /** @type {number} */ z, margin = 0) {

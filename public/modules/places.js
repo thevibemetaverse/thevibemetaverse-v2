@@ -13,6 +13,7 @@ const SKY_Y = 80;
 /** @type {Array<[{ x: number, z: number, r: number }, string]>} */
 const SPOTS = [
   [ZONES.PLAZA, 'The old court'],
+  [ZONES.LAMP, 'By the lamp'],
   [ZONES.LAKE, 'By the lake'],
   [FIRST_MAST, 'The first mast'],
   [{ ...HILLTOP, r: 26 }, 'Under the old tree'],

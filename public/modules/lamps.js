@@ -22,6 +22,8 @@ const HEIGHT = 23;
 const ARM = 5;
 const VISIBLE = 900;
 const MAX = 64;
+/** With no lit streetlight about, a hanging bulb gets the light from this near. */
+const BULB_SEEN = 260;
 /** Radius of the ground that already exists under an unlit lamp. */
 const PATCH = 21;
 const WARM = new THREE.Color(1.0, 0.74, 0.42);
@@ -197,10 +199,21 @@ function sort() {
 
 /** @type {{ i: number, d: number }[]} */
 let near = [];
-/** @type {{ x: number, y: number, z: number } | null} */
-let other = null;
-/** A bulb somewhere that isn't a lot. It's on at night. */
-export function hangBulb(/** @type {{ x: number, y: number, z: number }} */ at) { other = at; }
+/** @typedef {{ x: number, y: number, z: number, power?: () => number }} Bulb power: how bright, 0 to 1 and over; without it, it's on at night */
+/** @type {Bulb[]} */
+const others = [];
+/** A bulb somewhere that isn't a lot. */
+export function hangBulb(/** @type {Bulb} */ at) { others.push(at); }
+/** @param {{ x: number, z: number }} p */
+function nearestBulb(p) {
+  let best = null;
+  let d = Infinity;
+  for (const o of others) {
+    const far = (o.x - p.x) ** 2 + (o.z - p.z) ** 2;
+    if (far < d) { d = far; best = o; }
+  }
+  return best;
+}
 
 export function updateLamps(/** @type {number} */ delta) {
   if (!state.player) return;
@@ -229,14 +242,17 @@ export function updateLamps(/** @type {number} */ delta) {
   light.intensity = lit ? 900 * dusk + flare * 5000 + warm * 1400 : 0;
   // One light is enough for all of them: it goes to whichever you're nearest.
   const p = state.player.position;
-  if (lit && other && (other.x - p.x) ** 2 + (other.z - p.z) ** 2 < (lit.x - p.x) ** 2 + (lit.z - p.z) ** 2) {
+  const other = nearestBulb(p);
+  const far = other ? (other.x - p.x) ** 2 + (other.z - p.z) ** 2 : Infinity;
+  if (other && far < (lit ? (lit.x - p.x) ** 2 + (lit.z - p.z) ** 2 : BULB_SEEN ** 2)) {
     light.position.set(other.x, other.y - 1, other.z);
-    light.intensity = 520 * env.night;
+    const power = other.power?.() ?? env.night;
+    light.intensity = 520 * power;
     light.decay = 1.5;
     light.distance = 95;
-    halo.visible = env.night > 0.02;
+    halo.visible = power > 0.02;
     halo.position.set(other.x, other.y, other.z);
-    /** @type {THREE.ShaderMaterial} */ (halo.material).uniforms.uPower.value = env.night * 0.6;
+    /** @type {THREE.ShaderMaterial} */ (halo.material).uniforms.uPower.value = power * 0.6;
     return;
   }
   if (!lit && core.visible) {

@@ -56,6 +56,8 @@ export const ZONES = Object.freeze({
   PULSE: { x: 66, z: 102, r: 20 },
   /** Sky Race start gate, left of spawn. */
   RACE: { x: -52, z: 92, r: 12 },
+  /** The lamp everybody keeps lit (night.js). */
+  LAMP: { x: 4, z: 138, r: 11 },
   /** Player-built homes. */
   NEIGHBORHOOD: { x: 170, z: 60, halfX: 80, halfZ: 62 },
 });
@@ -67,7 +69,7 @@ export const LAKE_LEVEL = -1;
 
 // -- Time --
 /** Real milliseconds for a full day/night cycle. */
-export const DAY_LENGTH_MS = 20 * 60_000;
+export const DAY_LENGTH_MS = 12 * 60_000;
 
 // -- Portals --
 /**

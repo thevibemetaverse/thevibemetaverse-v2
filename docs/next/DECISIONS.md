@@ -123,3 +123,17 @@
   without this you'd spin on the spot. Holding sideways goes on turning, so one key steers round a bend.
 - **Looking around is still yours.** Drag or use the look keys and it lets go. It comes back 0.8 seconds after you stop,
   once you're moving. Standing still, it stays where you left it. The numbers are `CAMERA_FOLLOW_*` and `STEER_*`.
+
+## Hold back the dark
+
+- **Every night the ground round the lamp on the Green starts to go, and people hold it back with their arms out.** The owner
+  asked for something a stranger understands the moment they arrive and a stream wants to come back to. It's the opening's own
+  gesture, so there is nothing new to learn.
+- **One streak for the whole world,** in one line at the top near the lamp and while the dark is out. The owner asked for it.
+- **Wanted, not owed.** Skip a night and you lose nothing. Your house, tokens and clothes are never at stake. A night nobody
+  turns up for doesn't count either way. Holding pays 15 tokens, trying pays 5, and a call that brings a friend pays both 10.
+- **The names of whoever held it last are on the lamp,** and every night with its names is under "The nights".
+- **Alone you can win.** Up to three neighbors come out and link arms, and go home as people arrive. If you lose alone, the
+  world keeps its streak. If two or more held and lost, it falls to the last multiple of five.
+- **The day is 12 minutes, not 20,** so nobody waits long for the next one.
+- **Updates say so.** The server tells everyone before it goes, and their page comes back by itself where they stood.

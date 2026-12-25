@@ -33,7 +33,7 @@ export function priceOf(t, m) {
 }
 
 /** What the things people do for each other are worth. */
-export const PAY = Object.freeze({ BOWL: 4, BOWL_TOGETHER: 2, CATCH: 8, FIGHTER: 14, ELDER: 60, RUN: 15, RUN_BEST: 15, SOL: 80 });
+export const PAY = Object.freeze({ BOWL: 4, BOWL_TOGETHER: 2, CATCH: 8, FIGHTER: 14, ELDER: 60, RUN: 15, RUN_BEST: 15, SOL: 80, NIGHT: 15, NIGHT_LOST: 5, NIGHT_CALLED: 10 });
 
 // ── Loose ground ──────────────────────────────────────────────
 /** Broken bits of the unfinished world, half out of the ground. Everyone has their own go at each. */

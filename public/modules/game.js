@@ -54,6 +54,8 @@ import { initNeighbors, updateNeighbors } from './neighbors.js';
 import { initGreenFolk, updateGreenFolk } from './npc-green.js';
 import { initTokens, updateTokens } from './tokens.js';
 import { initWonder, updateWonder } from './wonder.js';
+import { initNight, updateNight } from './night.js';
+import { initUpdating } from './updating.js';
 
 /**
  * One broken feature must never cost someone the whole world: a feature that
@@ -92,6 +94,7 @@ const FEATURES = [
   ['npcs', initNpcs, updateNpcs],
   ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
   ['wonder', initWonder, updateWonder], // after land, before weather
+  ['night', initNight, updateNight], // after opening and green-folk: it follows the one and borrows the other
   ['weather', initWeather, updateWeather],
   ['green', initGreen, updateGreen],
   ['water', initWater, updateWater],
@@ -136,6 +139,7 @@ export function init() {
   guard('account', initAccount);
   guard('menu', initMenu);
   guard('settings', initSettings);
+  guard('updating', initUpdating);
   // Last: every onNet() subscription must exist before `welcome` arrives.
   initMultiplayer();
   guard('webxr', initWebXR);

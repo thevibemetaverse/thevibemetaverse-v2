@@ -31,6 +31,18 @@ export const setPatch = (/** @type {number} */ x, /** @type {number} */ z, /** @
 const unload = new THREE.Vector3(0, 0, 0);
 export const setUnload = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => unload.set(x, z, r);
 
+/**
+ * The dark (night.js): ground that is loaded and has let go again for now. xy: centre, z: radius, 0 for none.
+ * The last one is only bare: you can stand on it.
+ */
+export const dark = Array.from({ length: 3 }, () => new THREE.Vector3(0, 0, 0));
+/** How far inside a hole (x, z) is; below 0 there's ground. @param {number} x @param {number} z */
+export function holeDepth(x, z) {
+  let deep = -Infinity;
+  for (let i = 0; i < dark.length - 1; i++) if (dark[i].z > 0) deep = Math.max(deep, dark[i].z - Math.hypot(x - dark[i].x, z - dark[i].y));
+  return deep;
+}
+
 /** xyz: the player's chest, w: 1 while the camera is following them. */
 export const sightline = new THREE.Vector4(0, 0, 0, 0);
 /** xyz: the face of whoever is talking to the player, w: how much of a lamp the camera holds up to it. */
@@ -38,7 +50,7 @@ export const facing = new THREE.Vector4(0, 0, 0, 0);
 /** Keep what stands between the camera and here from hiding it. `k` 0 to stop. */
 export const setSightline = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ k) => sightline.set(x, y, z, k);
 
-const uniforms = { uSightline: { value: sightline }, uUnload: { value: unload }, uPatch: { value: patch }, uLoadMap: { value: map }, uWaves: { value: waves }, uLoadTime: { value: 0 } };
+const uniforms = { uSightline: { value: sightline }, uUnload: { value: unload }, uHoles: { value: dark }, uPatch: { value: patch }, uLoadMap: { value: map }, uWaves: { value: waves }, uLoadTime: { value: 0 } };
 
 const texel = (/** @type {number} */ tx, /** @type {number} */ tz) => ((tz + HALF) * SIDE + tx + HALF) * 4;
 const inMap = (/** @type {number} */ tx, /** @type {number} */ tz) => tx >= -HALF && tx < HALF && tz >= -HALF && tz < HALF;
@@ -141,6 +153,7 @@ export const LOAD_GLSL = /* glsl */ `
   uniform float uLoadTime;
   uniform vec3 uPatch;
   uniform vec3 uUnload;
+  uniform vec3 uHoles[3];
   ivec2 loadTexel(vec2 xz) { return clamp(ivec2(floor(xz / ${TILE}.0)) + ${HALF}, ivec2(0), ivec2(${SIDE - 1})); }
   int biomeAt(vec2 xz) {
     int b = int(texelFetch(uLoadMap, loadTexel(xz), 0).g * 255.0 + 0.5);
@@ -151,14 +164,15 @@ export const LOAD_GLSL = /* glsl */ `
     int w = int(texelFetch(uLoadMap, loadTexel(xz), 0).b * 255.0 + 0.5);
     if (w > 0) l = min(l + 0.5, (uWaves[w - 1].z - distance(xz, uWaves[w - 1].xy)) / ${TILE}.0);
     if (uUnload.z > 0.0) l = min(l, (distance(xz, uUnload.xy) - uUnload.z) / ${TILE}.0);
+    for (int i = 0; i < 3; i++) if (uHoles[i].z > 0.0) l = min(l, (distance(xz, uHoles[i].xy) - uHoles[i].z) / ${TILE}.0);
     return uPatch.z > 0.0 ? max(l, (uPatch.z - distance(xz, uPatch.xy)) / ${TILE}.0) : l;
   }
   float waveGlow(vec2 xz) {
     if (uUnload.z > 0.0) return exp(-abs(distance(xz, uUnload.xy) - uUnload.z) / 9.0);
     int w = int(texelFetch(uLoadMap, loadTexel(xz), 0).b * 255.0 + 0.5);
-    if (w == 0) return 0.0;
-    float d = uWaves[w - 1].z - distance(xz, uWaves[w - 1].xy);
-    return exp(-abs(d) / 9.0);
+    float g = w == 0 ? 0.0 : exp(-abs(uWaves[w - 1].z - distance(xz, uWaves[w - 1].xy)) / 9.0);
+    for (int i = 0; i < 3; i++) if (uHoles[i].z > 0.0) g = max(g, exp(-abs(distance(xz, uHoles[i].xy) - uHoles[i].z) / 6.0));
+    return g;
   }
   // What hasn't loaded is drawn, not built: pale survey ink. The front that builds it carries the lamp's warmth.
   const vec3 WIRE = vec3(0.30, 0.50, 0.60);

@@ -42,7 +42,7 @@ export function lateBy(ms) {
   return (t > half / 2 ? t - half : t) / 1000;
 }
 
-export const WALK = Object.freeze({ every: 3, start: 0.68 * DAY_LENGTH_MS + 90_000, stepMs: 1_900, stride: 4.3, dryMs: 75_000 });
+export const WALK = Object.freeze({ every: 3, start: 0.68 * DAY_LENGTH_MS + 15_000, stepMs: 1_900, stride: 4.3, dryMs: 75_000 });
 /** @param {number} ms @returns {number} seconds, or -1 */
 export function walkAt(ms) {
   const day = Math.floor(ms / DAY_LENGTH_MS);

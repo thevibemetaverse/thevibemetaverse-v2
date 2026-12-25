@@ -112,7 +112,7 @@ if (existsSync(siblingPortals)) {
 app.use('/vendor/portals', express.static(join(__dirname, 'vendor', 'portals')));
 
 const server = createServer(app);
-attachMultiplayerWebSocket(server);
+const hub = attachMultiplayerWebSocket(server);
 
 let open = false;
 server.listen(PORT, () => {
@@ -129,9 +129,20 @@ process.on('uncaughtException', (err) => {
 });
 
 // Deploys send SIGTERM; make sure builds, wallets and records hit the disk first.
+// Everyone who's in is told first, and gets a moment to hear it (public/modules/updating.js).
+const GOODBYE_MS = 150;
+let stopping = false;
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
+    if (!open) process.exit(0);
+    server.close();
+    hub.broadcast({ type: 'updating' });
     flushAllStores();
-    process.exit(0);
+    setTimeout(() => {
+      flushAllStores();
+      process.exit(0);
+    }, GOODBYE_MS);
   });
 }
