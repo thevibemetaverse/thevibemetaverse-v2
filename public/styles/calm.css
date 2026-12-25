@@ -76,6 +76,31 @@
 @media (pointer: fine) { .clothes__options .clothes__color { min-width: 28px; width: 28px; height: 28px; } }
 .clothes__options button:is([aria-checked='true'], [aria-pressed='true']) { color: var(--text); outline: 1.5px solid var(--text); outline-offset: 2px; }
 @media (pointer: coarse) { .clothes__options button { min-width: 44px; height: 44px; } }
+.clothes__tabs { display: none; }
+/* On a phone it's you that matters: a strip along the bottom, one garment at a time, and the camera keeps you above it. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
+  .panel--clothes { top: auto; bottom: calc(8px + var(--safe-b)); }
+  .panel--clothes .panel__title { display: none; } /* the tabs say it */
+  .panel--clothes .panel__head { position: absolute; z-index: 1; top: 6px; right: 6px; padding: 0; }
+  .panel--clothes .panel__close { width: 44px; height: 44px; }
+  .panel--clothes .panel__body { padding: 6px 16px 12px; overflow: hidden; }
+  .clothes { gap: 4px; }
+  .clothes__tabs, .clothes__row .clothes__options { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .clothes__tabs { gap: 18px; margin-right: 40px; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 24px; }
+  .clothes__tab { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-dim); font: 400 16px var(--font); cursor: pointer; }
+  .clothes__tab[hidden] { display: none; }
+  .clothes__tab[aria-pressed='true'] { color: var(--text); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 7px; }
+  /* Every row as tall as the next, so nothing moves under your thumb. */
+  .clothes__row { display: none; height: 80px; align-content: center; }
+  .clothes__row.is-shown { display: grid; }
+  .clothes__row .clothes__what, .clothes__row:not(:has(.clothes__color)) .clothes__head { display: none; }
+  .clothes__row .clothes__head { margin-bottom: 2px; }
+  .clothes__row .clothes__options { gap: 6px; margin: 0 -4px; padding: 4px; }
+  .clothes__row .clothes__color { flex: 1 0 32px; min-width: 32px; max-width: 48px; }
+  .clothes__row .clothes__cut { flex: 1 0 auto; padding: 0 8px; }
+  .is-dressing :is(#mobile-controls, #interact-prompt, #hold-prompt, .night__hint, .night__do) { display: none; }
+  .is-dressing .night.is-calling .night__line { font-size: 15px; }
+}
 
 /* People, in the same quiet hand as the rest. */
 .people { display: grid; gap: 4px; }

@@ -7,6 +7,9 @@ import { MOVE_FLAGS } from './net.js';
 import { facing, setSightline } from './load-field.js';
 import { partner } from './say.js';
 import {
+  CAMERA_DRESS_BODY,
+  CAMERA_DRESS_MIDDLE,
+  CAMERA_DRESS_TOP,
   CAMERA_FAR,
   CAMERA_FOLLOW_DELAY,
   CAMERA_FOLLOW_EASE,
@@ -51,7 +54,7 @@ const damp = (/** @type {number} */ rate, /** @type {number} */ dt) => 1 - Math.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const focus = new THREE.Vector3();
-const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, clear: 1, close: false, tilt: CAMERA_SKY_TILT, stand: CAMERA_MAX_DISTANCE, shoulder: 0, side: 1, lean: 1, lift: 0, jumped: true, sit: 0 };
+const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, clear: 1, close: false, tilt: CAMERA_SKY_TILT, stand: CAMERA_MAX_DISTANCE, shoulder: 0, side: 1, lean: 1, lift: 0, jumped: true, sit: 0, dress: 0, covered: 0 };
 /** What the camera backs away from: the player's head, or a point past their shoulder. */
 const eye = new THREE.Vector3();
 /** Closer than this it starts to move to the shoulder; how far across and up that is, and how far it feels for room. */
@@ -257,7 +260,10 @@ function easeView(/** @type {number} */ delta) {
 
   // On a chair: lower, and closer.
   view.sit += ((state.avatar?.emote?.id === 'chair' ? 1 : 0) - view.sit) * damp(3, delta);
-  const goalY = p.y + CAMERA_LOOK_HEIGHT - two.k * 0.4 - view.sit * 2.2;
+  // Changing clothes with a panel over the lower part of the screen: head to toe, in what's left of it.
+  if (state.dressing) view.covered = state.dressing;
+  view.dress += ((state.dressing ? 1 : 0) - view.dress) * damp(5, delta);
+  const goalY = p.y + CAMERA_LOOK_HEIGHT - two.k * 0.4 - view.sit * 2.2 - (CAMERA_LOOK_HEIGHT - CAMERA_DRESS_MIDDLE) * view.dress * (1 - view.sit);
   const jumped = !settled || focus.distanceToSquared(p) > SNAP_DISTANCE ** 2;
   if (jumped) {
     focus.set(p.x, goalY, p.z);
@@ -372,6 +378,8 @@ function placeCamera(camera, /** @type {number} */ delta) {
   let d = view.distance * (1 + view.pull);
   d += (Math.max(TWO_NEAR, two.apart * 1.5) - d) * two.k;
   d += (Math.min(d, SEATED_DISTANCE) - d) * view.sit;
+  const half = Math.tan(THREE.MathUtils.degToRad(view.fov / 2));
+  d += (CAMERA_DRESS_BODY / ((1 - view.covered - CAMERA_DRESS_TOP) * 2 * half) - d) * view.dress;
   focus.addScaledVector(two.at, two.k);
   if (view.jumped) { view.stand = d; view.clear = room(focus, view.yaw, d); }
   findRoom(delta, d);
@@ -407,7 +415,7 @@ function placeCamera(camera, /** @type {number} */ delta) {
   focus.addScaledVector(two.at, -two.k);
   // Opened toward you, never toward the middle of the two of you: that can be a counter.
   setSightline(focus.x, focus.y, focus.z, 1);
-  camera.rotateX(view.tilt * view.clear * (1 - two.k));
+  camera.rotateX(view.tilt * view.clear * (1 - two.k) * (1 - view.dress) - Math.atan((view.covered - CAMERA_DRESS_TOP) * half) * view.dress);
   camera.rotateZ(view.roll);
   if (trauma > 0) shake(camera);
   if (Math.abs(camera.fov - view.fov) > 0.02) {

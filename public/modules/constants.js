@@ -218,6 +218,10 @@ export const CAMERA_SKY_TILT = 0.17;
 export const CAMERA_PITCH_MIN = -0.55;
 export const CAMERA_PITCH_MAX = 1.35;
 export const CAMERA_LOOK_HEIGHT = 6.4;
+// Changing clothes on a phone: how tall you are with room to spare, your middle, and how much of the top of the screen is taken.
+export const CAMERA_DRESS_BODY = 11.5;
+export const CAMERA_DRESS_MIDDLE = 4.7;
+export const CAMERA_DRESS_TOP = 0.14;
 export const CAMERA_MIN_DISTANCE = 9;
 export const CAMERA_MAX_DISTANCE = 75;
 export const CAMERA_GROUND_CLEARANCE = 3.4; // clears the grass
