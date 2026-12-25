@@ -113,19 +113,24 @@ export function register(hub) {
 
   function hang(people, t) {
     const { row, mid } = inOrder(people);
-    const reach = Math.max(...row.map((c) => Math.hypot(c.x - mid.x, c.z - mid.z)));
-    const scale = Math.min(0.0135, 0.2 / reach);
+    // Hand, head, hands, head, hand.
+    const half = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, up: 0 });
+    const last = row.length - 1;
+    const marks = [half(row[0], row[1], -0.5)];
+    row.forEach((c, i) => marks.push({ x: c.x, z: c.z, up: 0.05 }, i < last ? half(c, row[i + 1], 0.5) : half(c, row[i - 1], -0.5)));
+    const reach = Math.max(...marks.map((c) => Math.hypot(c.x - mid.x, c.z - mid.z)));
+    const scale = Math.min(0.017, 0.3 / reach);
     // Low over whatever the first of them is looking at.
     const { ry } = row[0];
-    const f = [Math.sin(ry) * 0.88, 0.475, Math.cos(ry) * 0.88];
+    const f = [Math.sin(ry) * 0.9135, 0.4067, Math.cos(ry) * 0.9135];
     const r = [-Math.cos(ry), 0, Math.sin(ry)];
-    const u = [-Math.sin(ry) * 0.475, 0.88, -Math.cos(ry) * 0.475];
+    const u = [-Math.sin(ry) * 0.4067, 0.9135, -Math.cos(ry) * 0.4067];
     const turn = starAngle(t);
-    const p = row.map((c) => {
+    const p = marks.map((c) => {
       const dx = c.x - mid.x;
       const dz = c.z - mid.z;
       const a = (dx * r[0] + dz * r[2]) * scale;
-      const b = (dx * Math.sin(ry) + dz * Math.cos(ry)) * scale;
+      const b = (dx * Math.sin(ry) + dz * Math.cos(ry)) * scale + c.up;
       const v = [0, 1, 2].map((i) => f[i] + r[i] * a + u[i] * b);
       const l = Math.hypot(...v);
       return aboutPole(v.map((n) => n / l), turn).map((n) => Math.round(n * 1e4) / 1e4);

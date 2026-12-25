@@ -28,6 +28,7 @@ const PARTS = [
   () => import('./wonder-rain.js'),
   () => import('./wonder-flash.js'),
   () => import('./wonder-ring.js'),
+  () => import('./wonder-stars.js'),
 ];
 
 /** @type {{ name: string, update: (delta: number) => void }[]} */

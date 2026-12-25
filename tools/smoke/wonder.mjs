@@ -88,7 +88,7 @@ export async function run(check, { join, sleep }) {
   check('not at once', !hub.last('wonder_star'));
   hub.run(3);
   const star = hub.last('wonder_star')?.stars[0];
-  check('two hands at night leave two marks', star?.p.length === 2 && star.p.every((v) => Math.abs(Math.hypot(...v) - 1) < 0.01) && !('who' in star));
+  check('two people at night leave five marks', star?.p.length === 5 && star.p.every((v) => Math.abs(Math.hypot(...v) - 1) < 0.01) && !('who' in star));
   hub.run(20);
   check('once, however long they hold', hub.sent.filter((m) => m.type === 'wonder_star').length === 1);
   for (const p of two) p.signalAt = 0;
