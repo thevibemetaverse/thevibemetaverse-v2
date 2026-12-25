@@ -66,7 +66,7 @@ export function createCamera() {
 /** Player-driven look, shared by mouse and touch. Angles in radians. */
 export function orbitBy(/** @type {number} */ yaw, /** @type {number} */ pitch) {
   state.orbitAngle += yaw;
-  state.orbitPitch = clamp(state.orbitPitch + pitch, CAMERA_PITCH_MIN, CAMERA_PITCH_MAX);
+  state.orbitPitch = clamp(state.orbitPitch + pitch, state.buildMode ? -1.15 : CAMERA_PITCH_MIN, CAMERA_PITCH_MAX);
   state.lastLookAt = performance.now();
 }
 
@@ -228,7 +228,7 @@ function placeCamera(camera) {
   view.clear = Math.min(clear, view.clear + (1 - view.clear) * 0.06);
   d *= view.clear;
   // Back against a wall: see past yourself, not into your own coat.
-  if (state.player && d < 5 !== view.close) state.player.visible = !(view.close = d < 5);
+  if (state.player && d < (state.buildMode ? 11 : 5) !== view.close) state.player.visible = !(view.close = !view.close);
   const flat = Math.cos(view.pitch) * d;
   const x = focus.x + Math.sin(view.yaw) * flat;
   const z = focus.z + Math.cos(view.yaw) * flat;

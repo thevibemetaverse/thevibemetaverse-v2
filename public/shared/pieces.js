@@ -16,6 +16,7 @@
  *   snaps: Snap[], bears: boolean, door?: 'swing' | 'slide', walk?: boolean, component?: boolean, loose?: boolean,
  *   centre: number[], half: number[], probes: number[][], reach: number }} PieceDef
  */
+import { LOT } from './land.js';
 
 /** Width of a module, height of a storey, thickness of a wall. */
 export const MODULE = 16;
@@ -33,6 +34,10 @@ export const WIRE_REACH = 72;
 /** Furthest a piece can sit from its lot's centre: what sixteenths fit in 16 bits. Where you may build is up to land.js. */
 export const PIECE_REACH = 2040;
 export const PIECE_BYTES = 10;
+/** What someone who isn't crew may add to a house: pieces and machines each, pieces from all of them, and how far from the lamp. */
+export const GUEST = Object.freeze({ pieces: 24, parts: 4, all: 120, lamp: 16 });
+/** The space kept clear before and behind a door. */
+const DOORSTEP = 10;
 export const YAWS = 24;
 export const TILTS = 8;
 export const FIRST_COMPONENT = 160;
@@ -520,6 +525,13 @@ export class Structure {
     }
   }
 
+  /** What would come down if these went; nothing moves. @param {number[]} slots @returns {number[]} */
+  falls(slots) {
+    const gone = new Set(slots);
+    const rest = new Structure(this.pieces.map((p, i) => (gone.has(i) ? null : p)));
+    return rest.remove([]);
+  }
+
   /** Slots around a piece. @param {Piece} p @returns {Set<number>} */
   near(p) {
     /** @type {Set<number>} */
@@ -690,6 +702,36 @@ function lossBetween(from, to) {
 }
 
 /** Strength of every slot, for anyone who only wants to look. @param {Array<Piece | null>} pieces */
+/** Inside the lot itself. @param {{ x: number, z: number }} p */
+export const onLot = (p) => Math.abs(p.x) <= LOT / 2 && Math.abs(p.z) <= LOT / 2;
+
+/** Ways in and out, and how wide: door leaves hang from their edge. @type {Record<string, [number, number]>} */
+const WAYS = { doorway: [-4, 4], archway: [-5.5, 5.5], opening: [-7.2, 7.2], door: [0, 8], 'door-glass': [0, 8], 'door-slide': [-7.8, 7.8] };
+/** Whether a guest's piece would stand in a way through, against the lamp, or over something that's already there. @param {Structure} s @param {Piece} p @param {{ x: number, z: number }} lamp in lot axes */
+export function inTheWay(s, p, lamp) {
+  const { centre: c, half: h } = PIECES[p.t];
+  /** @type {number[][]} */
+  const corners = [];
+  for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) corners.push([...rotate(p.turn, c[0] + i * h[0], c[1] + j * h[1], c[2] + k * h[2])].map((v, a) => v + [p.x, p.y, p.z][a]));
+  const span = (/** @type {number[][]} */ list, /** @type {number} */ a) => [Math.min(...list.map((q) => q[a])), Math.max(...list.map((q) => q[a]))];
+  const [x, z] = [span(corners, 0), span(corners, 2)];
+  if (Math.hypot(Math.max(x[0] - lamp.x, 0, lamp.x - x[1]), Math.max(z[0] - lamp.z, 0, lamp.z - z[1])) < GUEST.lamp) return true;
+  return s.pieces.some((q) => {
+    if (!q) return false;
+    const thing = PIECES[q.t];
+    if (thing.loose || thing.component) {
+      const [a, b, d] = rotate(q.turn, thing.centre[0], thing.centre[1], thing.centre[2]);
+      const [u, v, w] = unrotate(p.turn, q.x + a - p.x, q.y + b - p.y, q.z + d - p.z);
+      if (Math.abs(u - c[0]) < h[0] && Math.abs(v - c[1]) < h[1] && Math.abs(w - c[2]) < h[2]) return true;
+    }
+    const way = WAYS[thing.key];
+    if (!way || Math.hypot(q.x - p.x, q.z - p.z) > 48) return false;
+    const own = corners.map((v) => [...unrotate(q.turn, v[0] - q.x, v[1] - q.y, v[2] - q.z)]);
+    const [a, b, d] = [span(own, 0), span(own, 1), span(own, 2)];
+    return a[1] > way[0] + 0.1 && a[0] < way[1] - 0.1 && b[1] > 0.5 && b[0] < 11 && d[1] > -DOORSTEP && d[0] < DOORSTEP;
+  });
+}
+
 export const supportOf = (pieces) => new Structure(pieces).strength;
 
 // ── Seen from far away ────────────────────────────────────────

@@ -49,6 +49,8 @@ export class House {
     this.cables = new Map();
     /** @type {Map<number, { open: boolean, now: number }>} */
     this.doors = new Map();
+    /** What people who aren't crew have added: slot → who. @type {Map<number, { pid: string, name: string }>} */
+    this.guests = new Map();
     /** @type {Flyer[]} */
     this.flying = [];
     /** Shown level per component, easing. @type {Map<number, number>} */
@@ -129,6 +131,7 @@ export class House {
       this.view.remove(slot);
       this.collider?.remove(slot);
       this.doors.delete(slot);
+      this.guests.delete(slot);
       this.levels.delete(slot);
     }
     const more = this.structure.remove([...slots, ...fell].filter((i) => this.pieces[i]));
@@ -136,6 +139,7 @@ export class House {
       this.view.remove(slot);
       this.collider?.remove(slot);
       this.doors.delete(slot);
+      this.guests.delete(slot);
       this.levels.delete(slot);
     }
     this.wires.forEach((w, i) => { if (w && !(this.pieces[w[0]] && this.pieces[w[1]])) this.unwire(i); });

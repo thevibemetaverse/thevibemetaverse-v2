@@ -7,6 +7,7 @@
  * Any number of lamps then costs one texture read.
  */
 import * as THREE from 'three';
+import { state } from './state.js';
 import { env } from './env.js';
 import { material } from './materials.js';
 import { patchLoad } from './load-field.js';
@@ -19,14 +20,21 @@ export const HELPER_DECAY = 1.73;
 export const TABLE = 512;
 
 const time = { value: 0 };
-export const updateBuildMaterials = () => { time.value = env.shaderTime; };
+/** You, at chest height; w = 0 while a scripted camera isn't looking at you. */
+const you = { value: new THREE.Vector4() };
+const CHEST = 5;
+export function updateBuildMaterials() {
+  time.value = env.shaderTime;
+  const p = state.player?.position;
+  if (p) you.value.set(p.x, p.y + CHEST, p.z, state.cameraOverride ? 0 : 1);
+}
 
 /**
  * What the shaders read for one house.
  * light: R sky, G lamplight · boxMin/boxSize: where that volume sits, local · table row 0: level, angle, slide, speed ·
  * row 1: pivot · row 2: axis
  * @typedef {{ uLight: { value: THREE.Data3DTexture }, uBoxMin: { value: THREE.Vector3 }, uBoxSize: { value: THREE.Vector3 },
- *   uTable: { value: THREE.DataTexture }, uLampPower: { value: number }, uSpin: { value: number } }} HouseUniforms
+ *   uTable: { value: THREE.DataTexture }, uLampPower: { value: number }, uSpin: { value: number }, uYou: { value: THREE.Vector4 } }} HouseUniforms
  */
 
 /** @returns {HouseUniforms} */
@@ -35,7 +43,7 @@ export function houseUniforms() {
   table.needsUpdate = true;
   return {
     uLight: { value: openSky() }, uBoxMin: { value: new THREE.Vector3() }, uBoxSize: { value: new THREE.Vector3(1, 1, 1) },
-    uTable: { value: table }, uLampPower: { value: 1 }, uSpin: time,
+    uTable: { value: table }, uLampPower: { value: 1 }, uSpin: time, uYou: you,
   };
 }
 
@@ -81,6 +89,7 @@ const HOUSE_GLSL = /* glsl */ `
   uniform mediump sampler3D uLight;
   uniform vec3 uBoxMin, uBoxSize;
   uniform float uLampPower;
+  uniform vec4 uYou;
   /** x: sky, y: lamplight. Outside the house everything sees the sky. */
   vec2 houseLight(vec3 p) {
     vec3 q = (p - uBoxMin) / uBoxSize;
@@ -108,7 +117,7 @@ function forHouse(base, house, kind) {
     v = swap(v, '#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${MOVE_GLSL}${MOVE_NORMAL}`);
     v = swap(v, 'vStuck = position;', `vStuck = position;
       vPaint = aColor.rgb * 2.0;
-      vBits = vec3(float(buildBits), buildRow.x, 0.0);
+      vBits = vec3(float(buildBits), buildRow.x, aColor.a);
       ${MOVE_POSITION}`);
     shader.vertexShader = v;
 
@@ -117,6 +126,17 @@ function forHouse(base, house, kind) {
     // Boards run the way the timber runs.
     f = swap(f, 'Surface surface = surfaceAt(stuck * uShape.x, facing);', `
       int bits = int(vBits.x + 0.5);
+      if (vBits.z > 0.5) {
+        // Thin things right in front of the camera dissolve, and so do those between it and you.
+        float grit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        float solid = smoothstep(3.0, 9.0, length(vViewPosition));
+        vec3 body = (viewMatrix * vec4(uYou.xyz, 1.0)).xyz;
+        float far = max(length(body), 0.01);
+        float along = dot(-vViewPosition, body / far);
+        float beside = length(-vViewPosition - body / far * along);
+        float hides = uYou.w * step(0.0, along) * (1.0 - smoothstep(far - 4.0, far - 2.0, along)) * (1.0 - smoothstep(2.4, 4.6, beside));
+        if (solid * (1.0 - 0.85 * hides) <= grit) discard;
+      }
       int grain = bits >> 4;
       vec3 along = grain == 1 ? stuck.yxz : grain == 2 ? stuck.zyx : stuck;
       vec3 alongFacing = grain == 1 ? facing.yxz : grain == 2 ? facing.zyx : facing;
@@ -160,7 +180,7 @@ const BASES = {
   brick: () => material('brick', { local: true }),
   steel: () => material('steel', { local: true }),
   paint: () => material('paint', { local: true, rough: 0.8 }),
-  slate: () => material('rock', { local: true, rough: 0.72 }),
+  slate: () => material('rock', { local: true, rough: 1 }),
   brass: () => material('steel', { local: true, rough: 0.62 }),
   glass: () => material('glass', { local: true, side: THREE.DoubleSide }),
   shell: () => material('plaster', { local: true }),

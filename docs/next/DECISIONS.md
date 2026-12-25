@@ -21,8 +21,12 @@
 - **Homes from the first version come back as real houses,** rebuilt from the new pieces on a lot of their own, once, the
   first time their owner returns. The old saves are copied to `DATA_DIR/v1` before anything is written and never touched.
 - **An invite link leads to the lamp of whoever sent it,** in or not. The visitor is lent the nearest free lot.
-- **Letting someone build is one-way until it's mutual.** One way, they add, and change only what they added. When both have let
-  the other in, either can change anything in both houses. Strangers can open doors and nothing else.
+- **Your crew can edit what you build, strangers can only add** (the owner's rule). Letting someone in is one-way and enough:
+  they may add, change and take away anything on your lot. Anyone else may add up to 24 pieces to a lot, 4 of them machines,
+  120 from all strangers together, never in a doorway, against the lamp or over something that's there, and take back only their own, and only if nothing
+  of anyone else's comes down with it. Their cables join only their own machines. The owner and crew can take any addition
+  away, one at a time or all of that person's at once; what's cleared away still counts toward that person's 24, so nobody has to keep
+  clearing. Undo brings it back.
 - **Clothes are changed at a mirror,** a piece like any other. The menu has the same choices, and your name.
 
 ## Restraint pass

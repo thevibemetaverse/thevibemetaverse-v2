@@ -12,7 +12,7 @@ import { carrying } from './carry.js';
 import { material } from './materials.js';
 import { hang, plugOf, tubePart } from './components-cables.js';
 import { houses } from './build-house.js';
-import { addWire, cutWire, moveDoor, siteHere } from './build-store.js';
+import { addWire, cutWire, mayWire, moveDoor, siteHere } from './build-store.js';
 import { PIECES, WIRE_REACH, rotate } from '../shared/pieces.js';
 import { COMPONENTS } from '../shared/power.js';
 
@@ -62,7 +62,7 @@ function nearest() {
     if (h !== site || !h.power) continue;
     for (const [slot] of h.power.parts) {
       const q = h.pieces[slot];
-      if (!q || COMPONENTS[q.t]?.fixed || (held && held.slot === slot)) continue;
+      if (!q || COMPONENTS[q.t]?.fixed || (held && held.slot === slot) || !mayWire(h, slot)) continue;
       h.toWorld(q.x, q.y, q.z, spot);
       if (Math.abs(spot.y - p.y) > 9) continue;
       const far = Math.hypot(spot.x - p.x, spot.z - p.z);
@@ -116,7 +116,7 @@ export function initWiring() {
   });
   addInteractable({
     get position() { return plug?.at ?? nowhere; }, radius: PLUG_REACH + 1,
-    label: () => (held ? (joined() >= 0 ? 'Unplug' : 'Connect') : 'Run a cable'),
+    label: () => (held ? (joined() < 0 ? 'Connect' : 'Unplug') : 'Run a cable'),
     enabled: () => !!plug && !state.buildMode && !carrying(),
     onInteract: () => { useCable(); since = 1; },
   });
