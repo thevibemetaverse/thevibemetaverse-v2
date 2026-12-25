@@ -17,6 +17,7 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Fishing, Juno's run, three toys
 - Friends: invite links, crews, visiting, returning homes rebuilt from the first version, a mirror for clothes
 - Building rule: crew edit everything, strangers only add (24 pieces each), the owner can clear what they added
+- Restraint pass 3: a first house in fourteen clicks, thirteen faces, the camera through doors, two players in one talk
 - Restraint pass 2: camera holds in tight places, a neighbor's window leads on from the lamp, traps and buried lots fixed
 - Restraint pass 1: hoverboard, grabbing portals and join lines cut; two-shot conversations; seated pose; Ward faces
 - Growing the world: signals at the edge load ground; two linked browsers load four times as much
@@ -35,9 +36,8 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Run `?bench=1` on real computers and phones. Nothing here was ever measured on a real graphics card
 - `default` is on hold; fewer regions is the agreed cut
 - Nobody has listened to the music or the voices yet
-- The camera in doorways inside houses; faces look related up close
+- Players and unnamed people still share one face; the named cast has thirteen of its own
 - Claimed lots are never given back. A script could take all 2,593. Nor is there a way to ban someone, or a page for reading reports
-- `og.jpg`, the link preview, still shows the whale
 - `CLAUDE.md` still lists files that are gone (`models.js`, `dev-tools.js`, `avatar-picker.js`)
 
 **Film.** `tools/film.mjs`, `tools/film-shots.mjs`, `tools/film-edits.mjs` and `tools/film-cut.mjs`. How to use them is in
