@@ -57,7 +57,7 @@ export function kickBall(b, p, v) {
 // -- A plank over a cable drum, with a fridge on one end. --
 
 /** Ends are +1 (east, nobody's) and -1 (the fridge's). */
-export const PLANK = Object.freeze({ x: WARD.x - 28, z: WARD.z + 50, half: 17, pivot: 3.1, wide: 2.6, seat: 14, gravity: 70, hardest: 125 });
+export const PLANK = Object.freeze({ x: WARD.x - 30, z: WARD.z - 2, half: 17, pivot: 3.1, wide: 2.6, seat: 14, gravity: 70, hardest: 125 });
 /** How fast the other end throws you. */
 export const thrown = (/** @type {number} */ landing) => (landing < 20 ? 24 : Math.min(PLANK.hardest, landing * 0.95 + 18));
 
