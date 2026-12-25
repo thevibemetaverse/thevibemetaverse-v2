@@ -276,7 +276,9 @@ function findRoom(/** @type {number} */ delta, /** @type {number} */ d) {
   look = (look + 1) % rooms.length;
   // All the way round, from where it is now.
   const off = (look - (rooms.length - 1) / 2) * (Math.PI * 2 / rooms.length);
-  rooms[look] = room(focus, state.orbitAngle + off, d) * d;
+  // A gap with something shut on either side is a doorway, and through it is another room.
+  const way = state.orbitAngle + off;
+  rooms[look] = Math.min(room(focus, way, d), room(focus, way - WHISKER, d), room(focus, way + WHISKER, d)) * d;
   if (view.stand > CRAMPED || performance.now() - state.lastLookAt < 1500) return;
   let best = -1;
   let score = view.stand + 4;
