@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { ISLAND_RADIUS, ZONES } from './constants.js';
 import { DOMES } from '../shared/land.js';
-import { FIRST_MAST, HILLTOP } from './green-places.js';
+import { FIRST_MAST, HILLTOP, TRAM_STOP } from './green-places.js';
 import { seededRandom } from './utils.js';
 import { GRASS_TONES } from './sky.js';
 import { LOAD_GLSL, loadUniforms } from './load-field.js';
@@ -26,10 +26,9 @@ const HILLS = [
   [226, -60, 42, 12],
   [-214, -70, 56, 23],
   [-234, 4, 42, 11],
-  [HILLTOP.x, HILLTOP.z, 78, 34],
+  [HILLTOP.x, HILLTOP.z, 74, 34],
   [HILLTOP.x + 5, HILLTOP.z + 3, 40, 11],
-  [196, 132, 44, 13],
-  [104, 196, 46, 13],
+  [204, 140, 44, 11],
   [-222, 168, 46, 12],
   [-60, 128, 34, 5],
 ];
@@ -41,9 +40,9 @@ const PATHS = [
   [[-304, 44], [-200, 34], [-66, 62], 2.8],
   [[23, 44], [104, 24], [182, 33], 3],
   [[230, 32], [264, 18], [304, 14], 3],
-  [[14, 68], [50, 98], [92, 106], 2.7],
-  [[92, 106], [146, 92], [184, 126], 2.6],
-  [[184, 126], [198, 164], [154, 158], 2.3],
+  [[16, 64], [60, 72], [118, 78], 2.7],
+  [[118, 78], [172, 80], [176, 132], 2.6],
+  [[176, 132], [180, 180], [138, 183], 2.3],
 ];
 const PATH_STEPS = 10;
 const paths = PATHS.map(([a, b, c, w]) => createPath(a, b, c, w));
@@ -106,7 +105,14 @@ export function terrainHeight(/** @type {number} */ x, /** @type {number} */ z, 
     * (1 - smoothstep(z, 130, 160) * (1 - smoothstep(x, 40, 80)));
   if (wild > 0) h += wild * Math.max(0, 1.1 + 1.3 * Math.sin(x * 0.043 + 1) * Math.sin(z * 0.051) + 0.8 * Math.sin(x * 0.083 + z * 0.067));
   // Hills settle down before the streets begin.
+  h *= 1 - tramStop(x, z);
   return h && h * (1 - smoothstep(coast, -BEACH_INLAND - 40, -BEACH_INLAND));
+}
+
+/** 1 on the levelled ground of the tram stop. */
+export function tramStop(/** @type {number} */ x, /** @type {number} */ z, soft = 22) {
+  const s = TRAM_STOP;
+  return 1 - smoothstep(Math.hypot(Math.max(s.minX - x, 0, x - s.maxX), Math.max(s.minZ - z, 0, z - s.maxZ)), 0, soft);
 }
 
 /** 0 inside a round place, 1 well outside it. */
@@ -142,10 +148,11 @@ export function inZone(/** @type {number} */ x, /** @type {number} */ z, margin 
 /** 1 where wild grass grows, 0 in zones, on paths and on sand. */
 function grassAmount(x, z) {
   if (Math.hypot(x - ZONES.LAKE.x, z - ZONES.LAKE.z) < ZONES.LAKE.r + 0.8) return 0;
+  if (x > 84 && x < 127 && z > 89.5 && z < 102.5) return 0; // under the platform
   // Grass has been winning against the old paving for years: thick at the rim, thin where people stand.
   for (const c of [ZONES.PLAZA, FIRST_MAST]) {
     const d = Math.hypot(x - c.x, z - c.z) / c.r;
-    if (d < 1) return 0.62 * smoothstep(d, 0.35, 1);
+    if (d < 1) return 0.62 * smoothstep(d, 0.72, 1);
   }
   return (1 - smoothstep(pathAmount(x, z), 0.05, 0.5));
 }

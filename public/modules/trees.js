@@ -11,7 +11,7 @@ import { addCylinder } from './physics.js';
 import { seededRandom } from './utils.js';
 import { ZONES } from './constants.js';
 import { patchLoad, tileBiome } from './load-field.js';
-import { coastDistance, inZone, lawnAmount, paintShade, pathAmount, terrainHeight, terrainUniforms } from './terrain.js';
+import { coastDistance, inZone, lawnAmount, paintShade, pathAmount, terrainHeight, terrainUniforms, tramStop } from './terrain.js';
 import { FIRST_MAST, HILLTOP, OLD_TREE } from './green-places.js';
 import { growTree, leafAtlas } from './tree-shapes.js';
 import { material } from './materials.js';
@@ -98,6 +98,7 @@ function open(/** @type {number} */ x, /** @type {number} */ z) {
   if (lawnAmount(x, z) > 0 || z < 6) return true;
   if (z > 148 && z < 262 && x > -165 && x < 74) return true;
   if (Math.abs(x) < 46 && z > 30) return true;
+  if (tramStop(x, z, 9) > 0 || Math.hypot(x - 43, z - 93) < 13) return true;
   const up = Math.hypot(x - HILLTOP.x, z - HILLTOP.z);
   if (up < 34) return true;
   // From the top you see the tower, the plaza and the lake.
@@ -137,7 +138,7 @@ function plantGreen() {
     const x = Math.cos(a) * d;
     const z = Math.sin(a) * d;
     const scale = 0.7 + rand() ** 3 * 4.2;
-    if (lawnAmount(x, z) > 0 || z < -150 || inZone(x, z, 4) || pathAmount(x, z) > 0 || Math.hypot(x - OLD_TREE.x, z - OLD_TREE.z) < 9) continue;
+    if (lawnAmount(x, z) > 0 || z < -150 || inZone(x, z, 4) || pathAmount(x, z) > 0 || tramStop(x, z, 9) > 0 || Math.hypot(x - OLD_TREE.x, z - OLD_TREE.z) < 9) continue;
     rooted.push(plant('rock', x, z, scale, rand));
   }
   for (const s of rooted) {

@@ -47,6 +47,11 @@ import { initAccount } from './account.js';
 import { initMenu } from './menu.js';
 import { initGreen, updateGreen } from './green.js';
 import { initWeather, updateWeather } from './weather.js';
+import { initStory } from './story.js';
+import { initSay, updateSay } from './say.js';
+import { initNpcs, updateNpcs } from './npc.js';
+import { initNeighbors, updateNeighbors } from './neighbors.js';
+import { initGreenFolk, updateGreenFolk } from './npc-green.js';
 
 /**
  * One broken feature must never cost someone the whole world: a feature that
@@ -69,11 +74,16 @@ function guard(name, fn, arg) {
 const FEATURES = [
   ['land', initLand, updateLand],
   ['regions', initRegions, updateRegions],
+  ['story', initStory, () => {}],
+  ['say', initSay, updateSay], // before carry: while someone talks, E belongs to them
   ['carry', initCarry, updateCarry],
   ['broadcast', initBroadcast, updateBroadcast],
   ['lamps', initLamps, updateLamps],
   ['vista', initVista, updateVista],
   ['opening', initOpening, updateOpening],
+  ['neighbors', initNeighbors, updateNeighbors],
+  ['green-folk', initGreenFolk, updateGreenFolk],
+  ['npcs', initNpcs, updateNpcs],
   ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
   ['weather', initWeather, updateWeather],
   ['green', initGreen, updateGreen],

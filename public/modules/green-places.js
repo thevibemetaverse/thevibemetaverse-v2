@@ -6,6 +6,8 @@
 
 /** The first mast: two pylons with wires strung between them. It opens east, toward Neon Ward. */
 export const FIRST_MAST = Object.freeze({ x: 206, z: 34, r: 27 });
+/** Level ground for the tram stop and its rails (npc-green.js). */
+export const TRAM_STOP = Object.freeze({ minX: 58, maxX: 150, minZ: 84, maxZ: 114 });
 /** The hill worth climbing, and the old tree on top. */
-export const HILLTOP = Object.freeze({ x: 146, z: 150 });
-export const OLD_TREE = Object.freeze({ x: 141, z: 147 });
+export const HILLTOP = Object.freeze({ x: 128, z: 176 });
+export const OLD_TREE = Object.freeze({ x: 123, z: 173 });

@@ -1,7 +1,6 @@
 // @ts-check
 /**
- * What people left in the Green: a stone court the grass is taking back, a bench under the old tree, and the first
- * mast, two pylons with wires strung between them. The mast is dark. Hold a signal beside it and the lowest wires
+ * What people left in the Green: a bench under the old tree, and the first mast, two pylons with wires strung between them. The mast is dark. Hold a signal beside it and the lowest wires
  * wake; it takes a crowd to wake them all. Everyone sees everyone's signal, so nothing extra is sent.
  *
  * Bus: `mast:power { power }` when the whole curtain lights or goes dark.
@@ -12,8 +11,6 @@ import { state } from './state.js';
 import { emit, on } from './bus.js';
 import { env } from './env.js';
 import { addBox, addCylinder } from './physics.js';
-import { seededRandom } from './utils.js';
-import { ZONES } from './constants.js';
 import { FIRST_MAST, OLD_TREE } from './green-places.js';
 import { terrainHeight, paintShade } from './terrain.js';
 import { material } from './materials.js';
@@ -43,7 +40,6 @@ export function setMastPower(/** @type {number} */ level) {
 }
 
 export function initGreen() {
-  layCourt();
   raiseMast();
   placeBench();
   on('broadcast:start', () => { signalling = true; });
@@ -85,35 +81,6 @@ function addMesh(/** @type {string} */ name, /** @type {THREE.BufferGeometry[]} 
   mesh.castShadow = mesh.receiveShadow = true;
   state.scene?.add(mesh);
   return mesh;
-}
-
-/** Rings of flagstones around an empty middle, heaved by roots, with gaps where some were taken. */
-function layCourt() {
-  const { x: cx, z: cz } = ZONES.PLAZA;
-  const rand = seededRandom(61);
-  const parts = [];
-  for (const [r, n, w, d] of [[4.6, 8, 3.1, 3], [8.7, 13, 3.8, 3.7], [13.2, 18, 4.2, 3.9]]) {
-    for (let i = 0; i < n; i++) {
-      if (rand() < 0.16 + r * 0.012) continue;
-      const a = (i / n) * Math.PI * 2 + r;
-      parts.push(block(w * (0.86 + rand() * 0.14), 0.5, d * (0.88 + rand() * 0.12), 0.1)
-        .rotateX((rand() - 0.5) * 0.05).rotateZ((rand() - 0.5) * 0.05).rotateY(-a + Math.PI / 2)
-        .translate(cx + Math.cos(a) * r, -0.3 + rand() * 0.12, cz + Math.sin(a) * r));
-    }
-  }
-  // The rim: low curved seats, broken where paths come in.
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2;
-    const [x, z] = [cx + Math.cos(a) * 20.5, cz + Math.sin(a) * 20.5];
-    const gate = [-Math.PI / 2, Math.PI / 2, 2.85, -0.15].some((g) => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) < 0.24);
-    if (gate || rand() < 0.2) continue;
-    const h = 1.5 + rand() * 0.5;
-    const sunk = rand() ** 3 * 0.9;
-    parts.push(block(5.3, h, 2, 0.16).rotateZ((rand() - 0.5) * 0.07).rotateY(-a + Math.PI / 2).translate(x, -0.2 - sunk, z));
-    addCylinder({ x, z, r: 2, minY: -2, maxY: h - 0.2 - sunk });
-    paintShade(x, z, 4, 0.35);
-  }
-  addMesh('court', parts, material('concrete', { tint: 0xe6dcc8 }));
 }
 
 /** Out under the old tree, facing everything. */
