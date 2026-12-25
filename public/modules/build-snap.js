@@ -12,6 +12,7 @@ import { GROUND_FLOOR, PIECES, YAWS, isComponent, packTurn, quantize, rotate, ti
 /** Furthest a joined piece may sit from the line of sight. */
 const REACH = 13;
 const GRID = 8;
+const ROOF_FROM = 7;
 const QUARTER = YAWS / 4;
 /** Hang from ceilings / stand against walls. */
 const CEILING = new Set(['pendant', 'panel-light', 'duct']);
@@ -102,7 +103,9 @@ function rest(/** @type {import('./build-house.js').House} */ house, /** @type {
 const snapAlong = (/** @type {number} */ v, /** @type {number} */ n, /** @type {(v: number) => number} */ snap) => (Math.abs(n) > 0.5 ? v : snap(v));
 
 /** @param {import('./build-house.js').House} house @param {{ from: V3, to: V3, hit: Hit, at: V3, deep: number, room?: number }} aim @param {any} hand @param {import('../shared/pieces.js').PieceDef} d */
-function joints(house, { from, to, deep: depth, room }, hand, d) {
+function joints(house, { from, to, hit, at, deep: depth, room }, hand, d) {
+  const floor = !!hit && hit.normal[1] > 0.5 && PIECES[house.pieces[hit.slot]?.t ?? -1]?.group === 'floor';
+  const feet = d.snaps.filter((o) => o[1] === 0 && o[3] === 'c');
   const { structure } = house;
   const dir = [to.x - from.x, to.y - from.y, to.z - from.z];
   const span = Math.hypot(dir[0], dir[1], dir[2]) || 1;
@@ -137,7 +140,12 @@ function joints(house, { from, to, deep: depth, room }, hand, d) {
     return joints.has(`${k}c`) || joints.has(`${k}m`);
   };
 
-  const outward = d.group === 'wall' ? 1 : d.group === 'roof' ? -1 : d.key === 'balcony' ? 1 : 0;
+  const isFoot = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ t, /** @type {any[]} */ o) => {
+    const v = rotate(t, o[0], o[1], o[2]);
+    return isJoint(x + v[0], y + v[1], z + v[2]);
+  };
+
+  const outward = d.group === 'wall' ? 0.7 : d.group === 'roof' ? -5 : d.key === 'balcony' ? 0.7 : 0;
   /** @type {Map<string, { x: number, y: number, z: number, turn: number, score: number }>} */
   const found = new Map();
   // Only the ground itself goes below the grass.
@@ -160,8 +168,14 @@ function joints(house, { from, to, deep: depth, room }, hand, d) {
         if (py < lowest) continue;
         const [cx, cy, cz] = [px + c[0] - from.x, py + c[1] - from.y, pz + c[2] - from.z];
         const deep = cx * dir[0] + cy * dir[1] + cz * dir[2];
-        const miss = Math.hypot(cx - dir[0] * deep, cy - dir[1] * deep, cz - dir[2] * deep);
-        if (miss > REACH) continue;
+        let miss = Math.hypot(cx - dir[0] * deep, cy - dir[1] * deep, cz - dir[2] * deep);
+        // A wall wants something under both its feet, a roof something to sit on top of. Point at a floor and the wall
+        // goes along the edge you're pointing at.
+        const standing = d.group === 'wall' && !d.door && !hand.tilt;
+        const footed = standing && feet.every((o) => isFoot(px, py, pz, t, o));
+        const eaves = d.group === 'roof' && feet.every((o) => isFoot(px, py, pz, t, o));
+        if (footed && floor && Math.abs(py - at.y) < 1) miss = Math.min(miss, Math.hypot(px - at.x, pz - at.z) * 0.8);
+        if (miss > (footed || (d.group === 'roof' && py >= ROOF_FROM && eaves) ? REACH * 1.7 : REACH)) continue;
         const key = `${Math.round(px * 4)},${Math.round(py * 4)},${Math.round(pz * 4)},${t}`;
         const uneven = s[3] !== kind && kind !== 'd' ? 2 : 0;
         // Edges stand out against what's behind them: nearer than what you're looking at costs little.
@@ -180,9 +194,11 @@ function joints(house, { from, to, deep: depth, room }, hand, d) {
           if (isJoint(px + v[0], py + v[1], pz + v[2])) meets++;
         }
         score -= Math.min(5, meets) * 1.7;
+        if (standing && !footed) score += 9;
+        if (d.group === 'roof' && (py < ROOF_FROM || !eaves)) score += 14;
         if (outward) {
           const f = rotate(t, 0, 0, 1);
-          score -= Math.sign((px - mx) * f[0] + (pz - mz) * f[2]) * outward * 0.7;
+          score -= Math.sign((px - mx) * f[0] + (pz - mz) * f[2]) * outward;
         }
         found.set(key, { x: px, y: py, z: pz, turn: t, score });
       }
@@ -206,6 +222,16 @@ function blocked(structure, p, d) {
       const v = unrotate(q.turn, gap[0], 0, gap[2]);
       const across = (yawOf(p.turn) - yawOf(q.turn) + YAWS) % (YAWS / 2) === YAWS / 4;
       if (Math.abs(v[0]) < e.half[0] + d.half[across ? 2 : 0] - 1.2 && Math.abs(v[2]) < e.half[2] + d.half[across ? 0 : 2] - 1.2) return true;
+    }
+    // Two walls in one plane stand end to end.
+    if (d.group === 'wall' && !d.door && !tiltOf(p.turn) && !tiltOf(q.turn) && (yawOf(p.turn) - yawOf(q.turn) + YAWS) % (YAWS / 2) === 0) {
+      const v = unrotate(p.turn, gap[0], 0, gap[2]);
+      if (Math.abs(v[2]) < 0.6 && Math.abs(v[0]) < d.half[0] + e.half[0] - 1.2 && Math.abs(gap[1]) < d.half[1] + e.half[1] - 1.2) return true;
+    }
+    // Nor do two slopes share a piece of the roof.
+    if (d.group === 'roof' && p.turn === q.turn && !tiltOf(p.turn) && d.half[2] > 3 && e.half[2] > 3 && Math.abs(gap[1]) < 1) {
+      const v = unrotate(p.turn, gap[0], 0, gap[2]);
+      if (Math.abs(v[0]) < d.half[0] + e.half[0] - 1.2 && Math.abs(v[2]) < d.half[2] + e.half[2] - 1.2) return true;
     }
     const same = Math.abs((yawOf(p.turn) - yawOf(q.turn)) % (YAWS / 2)) < 2;
     // A floor laid on its foundation is fine; two floors in one place aren't.

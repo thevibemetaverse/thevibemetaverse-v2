@@ -54,6 +54,9 @@ const SHOULDER_UP = 0.9;
 const SHOULDER_REACH = 4;
 /** Radians to either side in which walls are felt before they arrive. */
 const WHISKER = 0.24;
+/** A bit more than half a doorway. */
+const JAMB = 6;
+const edge = new THREE.Vector3();
 const GIVE_WAY = 40;
 /** Less than this to stand back in, and a camera left alone goes looking for more. */
 const CRAMPED = 9;
@@ -290,6 +293,24 @@ function findRoom(/** @type {number} */ delta, /** @type {number} */ d) {
   if (best >= 0) state.orbitAngle += Math.sign(best - (rooms.length - 1) / 2) * 0.8 * delta;
 }
 
+/**
+ * How far back you can stand without backing out through a doorway: feel along both sides of the view, a door's width
+ * apart. If both are shut and only the middle is open, it's a door, and the camera stays in here with you.
+ */
+function thisSide(/** @type {number} */ d) {
+  const rx = Math.cos(view.yaw);
+  const rz = -Math.sin(view.yaw);
+  const flat = Math.cos(view.pitch) * d;
+  const up = Math.sin(view.pitch) * d;
+  let most = 0;
+  for (let side = -1; side <= 1; side += 2) {
+    const out = side * JAMB * 0.96 * viewClear(focus, focus.x + rx * side * JAMB, focus.y, focus.z + rz * side * JAMB);
+    edge.set(focus.x + rx * out, focus.y, focus.z + rz * out);
+    most = Math.max(most, viewClear(edge, edge.x + Math.sin(view.yaw) * flat, edge.y + up, edge.z + Math.cos(view.yaw) * flat));
+  }
+  return most;
+}
+
 /** @param {THREE.PerspectiveCamera} camera */
 function placeCamera(camera, /** @type {number} */ delta) {
   let d = view.distance * (1 + view.pull);
@@ -310,7 +331,7 @@ function placeCamera(camera, /** @type {number} */ delta) {
   const soon = Math.min(left, right);
   const inside = roomClear(focus, cx, cy, cz);
   // Both sides shut and the middle open is a door or a window: stay on this side of it.
-  const goal = Math.min(clear, inside, Math.max(left, right), soon + (1 - soon) * 0.4);
+  const goal = Math.min(clear, inside, Math.max(left, right), thisSide(d), soon + (1 - soon) * 0.4);
   view.clear += (goal - view.clear) * damp(goal < view.clear ? 9 : 2.6, delta);
   if (view.clear > clear) view.clear = clear + (view.clear - clear) * Math.exp(-GIVE_WAY * delta);
   d *= view.clear;

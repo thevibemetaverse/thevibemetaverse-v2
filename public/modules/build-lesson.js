@@ -19,6 +19,10 @@ import { COMPONENTS } from '../shared/power.js';
 
 /** Where the stack lies, from the lot's centre: beside the way in, clear of a first house. */
 const STACK = { x: -26, z: 48 };
+/** Two pieces of ground have six sides. */
+const SIDES = 6;
+/** Two up from the front wall, two from the back; they meet in the middle. */
+const SLOPES = 4;
 const DONE_AT = 60;
 /** From any side of the timber, the street's too. */
 const REACH = 27;
@@ -36,7 +40,7 @@ const at = new THREE.Vector3(0, -1e5, 0);
 
 const count = (/** @type {import('./build-house.js').House} */ h, /** @type {(d: import('../shared/pieces.js').PieceDef) => boolean} */ ok) => h.pieces.reduce((n, p) => n + (p && ok(PIECES[p.t]) ? 1 : 0), 0);
 
-/** What to do next, and what to be holding for it. @param {import('./build-house.js').House} h @returns {{ id: string, line: string, touch?: string, key?: string } | null} null when there's nothing left to learn */
+/** What to do next, and what to be holding for it. @param {import('./build-house.js').House} h @returns {{ id: string, line: string, touch?: string, key?: string, m?: number } | null} null when there's nothing left to learn */
 function next(h) {
   const ground = count(h, (d) => d.group === 'floor');
   const walls = count(h, (d) => d.group === 'wall' && !d.door);
@@ -45,14 +49,19 @@ function next(h) {
   const lamps = count(h, (d) => d.key === 'lamp');
   const lit = [...(h.power?.parts.values() ?? [])].some((p) => (COMPONENTS[BY_KEY[p.key].id].light ?? 0) >= 0.5 && p.level > 0.1);
   if (lit) return null;
-  if (!state.buildMode) return { id: 'idle', line: '' };
+  if (!state.buildMode) {
+    const ready = makers && lamps;
+    return { id: 'idle', line: ready ? 'Run a cable from the generator to the lamp' : h.structure.count ? 'B picks the tools up again' : '' };
+  }
   if (ground < 2) return { id: 'ground', key: 'foundation', line: 'Click to lay the ground', touch: 'Tap a spot, then place' };
-  if (walls < 3) return { id: 'walls', key: 'wall', line: 'Walls stand along the edges. R turns', touch: 'Walls stand along the edges' };
-  if (!count(h, (d) => d.key === 'doorway' || d.key === 'archway')) return { id: 'door', key: 'doorway', line: 'Leave a way in' };
-  if (!roofs) return { id: 'roof', key: 'roof', line: 'Look at the top of a wall for the roof' };
+  if (walls < 3) return { id: 'walls', key: 'wall', m: MAT.TIMBER, line: 'Walls stand along the edges. R turns', touch: 'Walls stand along the edges' };
+  if (!count(h, (d) => d.key === 'window')) return { id: 'window', key: 'window', m: MAT.TIMBER, line: 'A window goes up the same way' };
+  if (!count(h, (d) => d.key === 'doorway' || d.key === 'archway')) return { id: 'door', key: 'doorway', m: MAT.TIMBER, line: 'Leave a way in' };
+  if (walls < SIDES) return { id: 'close', key: 'wall', m: MAT.TIMBER, line: 'And the last side' };
+  if (roofs < SLOPES) return { id: 'roof', key: 'roof-half', m: MAT.TILE, line: 'Look at the top of a wall for the roof' };
   if (!makers) return { id: 'power', key: 'generator', line: 'The generator can go anywhere' };
   if (!lamps) return { id: 'lamp', key: 'lamp', line: 'And a lamp, inside' };
-  return { id: 'leave', line: 'B puts the tools down. Then run a cable from the generator to the lamp', touch: 'Close this, then run a cable from the generator to the lamp' };
+  return { id: 'leave', line: 'B puts the tools down', touch: 'Close this' };
 }
 
 function layStack() {
@@ -113,8 +122,8 @@ export function updateLesson(delta, eye) {
     return;
   }
   if (!h.structure.count) layStack();
-  else if (stack && count(h, (d) => !!d.component) > 0) {
-    // Used up.
+  else if (stack) {
+    // Used up: the first piece is made of it, and nothing's left standing in the way.
     stack.dispose();
     stack = null;
     at.y = -1e5;
@@ -122,7 +131,7 @@ export function updateLesson(delta, eye) {
   const near = state.player.position.distanceTo(new THREE.Vector3(h.at.x, 0, h.at.z)) < 90;
   if (step.key && offered !== step.id && state.buildMode) {
     offered = step.id;
-    if (PIECES[hand.t].key !== step.key) take({ t: BY_KEY[step.key].id });
+    if (PIECES[hand.t].key !== step.key) take({ t: BY_KEY[step.key].id, m: step.m });
   }
   say(near && !speaking() ? (state.isTouchDevice && step.touch) || step.line : '');
 }

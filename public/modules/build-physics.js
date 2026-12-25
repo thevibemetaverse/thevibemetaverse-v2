@@ -216,6 +216,7 @@ export class BuildCollider {
   /** How far along from → to you can see before a wall, 0..1. @param {{x:number,y:number,z:number}} from @param {{x:number,y:number,z:number}} to @param {boolean} [any] stop at everything you could touch */
   sight(from, to, any = false) {
     this.#in(from.x, from.z);
+    hit.slot = -1;
     const a = start;
     const e = end;
     a[0] = here.x; a[1] = from.y - this.at.y; a[2] = here.z;
@@ -224,7 +225,6 @@ export class BuildCollider {
     if (Math.max(a[0], e[0]) < this.lo[0] || Math.min(a[0], e[0]) > this.hi[0] || Math.max(a[2], e[2]) < this.lo[1] || Math.min(a[2], e[2]) > this.hi[1]) return 1;
     let best = 1;
     this.stamp++;
-    hit.slot = -1;
     const len = Math.hypot(e[0] - a[0], e[2] - a[2]);
     const steps = Math.max(1, Math.ceil(len / (CELL * 0.45)));
     for (let n = 0; n <= steps; n++) {

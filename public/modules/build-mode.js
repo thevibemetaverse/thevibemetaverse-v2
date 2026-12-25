@@ -32,6 +32,8 @@ const AIM_EVERY = 0.045;
 /** How far back the camera stands: to see the house outdoors, to see past the furniture indoors. */
 const BUILD_DISTANCE = 44;
 const ROOM_DISTANCE = 15;
+const OVERLOOK = 0.5;
+const FRONT = 0.5;
 const MAX_UNDO = 80;
 const LEAVE_AT = 150;
 
@@ -95,6 +97,7 @@ function start() {
   undoLot = house.lot;
   state.buildMode = true;
   restoreDistance = state.orbitDistance;
+  overlook(house);
   indoors = null;
   sinceRoom = 1;
   document.body.classList.add('is-building');
@@ -110,6 +113,15 @@ function start() {
   take(hand);
   sinceAim = 1;
   emit('build:mode', { on: true });
+}
+
+/** Look down on the ground you're about to build on; if there's nothing there yet, across it from the street, clear of the lamp. */
+function overlook(/** @type {House} */ h) {
+  const p = /** @type {THREE.Group} */ (state.player).position;
+  const under = !!h.collider?.pick({ x: p.x, y: p.y + 8, z: p.z }, { x: p.x, y: p.y + 60, z: p.z });
+  if (under) return;
+  const turn = h.structure.count ? 0 : FRONT - state.orbitAngle;
+  orbitBy(Math.atan2(Math.sin(turn), Math.cos(turn)), Math.max(0, OVERLOOK - state.orbitPitch));
 }
 
 export function stop() {
