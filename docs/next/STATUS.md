@@ -15,6 +15,7 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Cold Storage and Chip Mesa: the walk up him, the room, all three endings reached by playing, diner, track, spire
 - Building and power: 459-piece show home, snapping, support, cables, doors, saved per lot; the first lesson
 - Fishing, Juno's run, three toys
+- Restraint pass 1: hoverboard, grabbing portals and join lines cut; two-shot conversations; seated pose; Ward faces
 - Growing the world: signals at the edge load ground; two linked browsers load four times as much
 - `tools/play.mjs` drives the real game on its own clock; server checks per feature in `tools/smoke/`
 
@@ -28,8 +29,8 @@ video are safe; fewer regions is the agreed cut.
 - On hold: `default` region
 - Then the critic loop, the video, docs (README, ARCHITECTURE, CLAUDE.md), handoff
 
-To fix in the critic loop: faces look related up close; your own back can cover whoever is talking; Oz's lit door
-glares at night; nobody has listened to the voices yet.
+To fix in the critic loop: camera in tight places; minutes four to ten are slack; canal footbridge near (1371, 9) traps
+you; faces look related up close; nobody has listened to the voices yet.
 
 Known broken: old plots, whale, Pulse, stardust and levels are switched off in the client; their server
 halves still run so old saves stay safe.
