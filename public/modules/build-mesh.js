@@ -285,6 +285,8 @@ export class BuildView {
     if (shadow) {
       const { mesh } = b;
       mesh.castShadow = true;
+      // Both faces, or the sun slips through where one slab meets the next.
+      /** @type {THREE.Material} */ (mesh.material).shadowSide = THREE.DoubleSide;
       mesh.customDepthMaterial = this.depth;
       const only = b;
       // Near by, this mesh exists for the sun alone.
