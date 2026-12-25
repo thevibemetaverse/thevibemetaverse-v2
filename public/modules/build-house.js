@@ -346,7 +346,7 @@ const ORIGIN = { t: 0, m: 0, x: 0, y: 0, z: 0, turn: 0, tint: 0 };
 
 /** Antennas in earshot join houses, so one house's change can matter next door. @param {House} from */
 function rescore(from) {
-  const night = env.night > 0.5;
+  const night = env.clockNight > 0.5;
   const alone = scorePower(from.structure, [], { night, wires: live(from) });
   const around = [...houses].filter((h) => h !== from && h.power && h.power.signal > 0);
   const near = around.map((h) => ({ x: h.at.x - from.at.x, z: h.at.z - from.at.z, spare: /** @type {any} */ (h).alone?.spare ?? 0, signal: /** @type {any} */ (h).alone?.signal ?? 0 }));
@@ -388,7 +388,7 @@ export function updateHelperLight(delta) {
   }
   helper.position.lerp(best, power ? 1 - Math.exp(-delta * 6) : 0);
   helper.intensity += (power * 75 - helper.intensity) * (1 - Math.exp(-delta * 5));
-  const night = env.night > 0.5;
+  const night = env.clockNight > 0.5;
   if (night !== wasNight) {
     wasNight = night;
     for (const h of houses) if (h.power?.parts.size) h.powerWait = 0.1 + Math.random();

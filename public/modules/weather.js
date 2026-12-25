@@ -72,7 +72,7 @@ function at(/** @type {number} */ t) {
     rain = Math.max(rain, ramp(t, start, start + 45) * (1 - ramp(t, end - 50, end)));
     wet = Math.max(wet, ramp(t, start + 10, start + 70) * (1 - ramp(t, end, end + 260)));
   }
-  const storm = chance(slot) <= 0.15 ? chance(slot * 7 + 5) < 0.55 : env.night > 0.6 && chance(slot) > 0.78;
+  const storm = chance(slot) <= 0.15 ? chance(slot * 7 + 5) < 0.55 : env.clockNight > 0.6 && chance(slot) > 0.78;
   return { rain, wet, storm };
 }
 

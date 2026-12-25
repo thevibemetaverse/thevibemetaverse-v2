@@ -40,6 +40,7 @@ import { initBroadcast, updateBroadcast } from './broadcast.js';
 import { initRegions, updateRegions } from './regions.js';
 import { initHorizon, updateHorizon } from './horizon.js';
 import { initVista, updateVista } from './vista.js';
+import { initEvening, updateEvening } from './evening.js';
 import { initOpening, updateOpening } from './opening.js';
 import { initAccount } from './account.js';
 import { initMenu } from './menu.js';
@@ -84,6 +85,7 @@ const FEATURES = [
   ['build', initBuild, updateBuild],
   ['opening', initOpening, updateOpening],
   ['neighbors', initNeighbors, updateNeighbors],
+  ['evening', initEvening, updateEvening],
   ['green-folk', initGreenFolk, updateGreenFolk],
   ['npcs', initNpcs, updateNpcs],
   ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
