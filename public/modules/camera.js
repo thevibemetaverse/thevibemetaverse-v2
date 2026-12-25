@@ -5,7 +5,6 @@ import { terrainHeight } from './terrain.js';
 import { roomClear, surfaceBelow, viewClear } from './physics.js';
 import { MOVE_FLAGS } from './net.js';
 import { setSightline } from './load-field.js';
-import { openPanelId } from './ui.js';
 import { partner } from './say.js';
 import {
   CAMERA_AUTO_FOLLOW_DELAY,
@@ -235,9 +234,8 @@ function cameraFloor(/** @type {number} */ x, /** @type {number} */ z, /** @type
   return Math.max(ground, terrainHeight(x, z), overLake ? LAKE_LEVEL : SEA_LEVEL) + CAMERA_GROUND_CLEARANCE;
 }
 
-/** Looking down, zoomed in or at the wardrobe mirror, the player is the subject: centre them again. */
+/** Looking down or zoomed in, the player is the subject: centre them again. */
 function skyTilt() {
-  if (openPanelId() === 'wardrobe') return 0;
   return CAMERA_SKY_TILT * (1 - smoothstep(view.pitch, 0.15, 0.7)) * smoothstep(view.distance, 14, 26);
 }
 
@@ -252,7 +250,7 @@ function room(/** @type {THREE.Vector3} */ from, /** @type {number} */ yaw, /** 
  * Writes `eye`, the point the camera backs away from.
  */
 function leanOut(/** @type {number} */ delta) {
-  const goal = (1 - smoothstep(view.stand, SHOULDER_FROM * 0.55, SHOULDER_FROM)) * (1 - two.k) * (openPanelId() === 'wardrobe' ? 0 : 1);
+  const goal = (1 - smoothstep(view.stand, SHOULDER_FROM * 0.55, SHOULDER_FROM)) * (1 - two.k);
   view.shoulder += (goal - view.shoulder) * damp(5, delta);
   eye.copy(focus);
   if (view.shoulder < 0.01) return;
