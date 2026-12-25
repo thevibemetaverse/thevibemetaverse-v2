@@ -1,7 +1,8 @@
 // @ts-check
 import * as THREE from 'three';
 import { state } from './state.js';
-import { surfaceBelow } from './physics.js';
+import { terrainHeight } from './terrain.js';
+import { surfaceBelow, viewClear } from './physics.js';
 import { MOVE_FLAGS } from './net.js';
 import { openPanelId } from './ui.js';
 import {
@@ -42,7 +43,7 @@ const damp = (/** @type {number} */ rate, /** @type {number} */ dt) => 1 - Math.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const focus = new THREE.Vector3();
-const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, tilt: CAMERA_SKY_TILT };
+const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, clear: 1, close: false, tilt: CAMERA_SKY_TILT };
 let trauma = 0;
 let settled = false;
 
@@ -167,7 +168,8 @@ function easeView(/** @type {number} */ delta) {
 function cameraFloor(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ from) {
   const ground = surfaceBelow(x, z, from).y;
   const overLake = (x - ZONES.LAKE.x) ** 2 + (z - ZONES.LAKE.z) ** 2 < ZONES.LAKE.r ** 2;
-  return Math.max(ground, overLake ? LAKE_LEVEL : SEA_LEVEL) + CAMERA_GROUND_CLEARANCE;
+  // A hillside behind you can rise past the probe; never look out from inside it.
+  return Math.max(ground, terrainHeight(x, z), overLake ? LAKE_LEVEL : SEA_LEVEL) + CAMERA_GROUND_CLEARANCE;
 }
 
 /** Looking down, zoomed in or at the wardrobe mirror, the player is the subject: centre them again. */
@@ -178,7 +180,13 @@ function skyTilt() {
 
 /** @param {THREE.PerspectiveCamera} camera */
 function placeCamera(camera) {
-  const d = view.distance * (1 + view.pull);
+  let d = view.distance * (1 + view.pull);
+  // Walls push the camera in at once and let it out slowly.
+  const clear = viewClear(focus, focus.x + Math.sin(view.yaw) * Math.cos(view.pitch) * d, focus.y + Math.sin(view.pitch) * d, focus.z + Math.cos(view.yaw) * Math.cos(view.pitch) * d);
+  view.clear = Math.min(clear, view.clear + (1 - view.clear) * 0.06);
+  d *= view.clear;
+  // Back against a wall: see past yourself, not into your own coat.
+  if (state.player && d < 5 !== view.close) state.player.visible = !(view.close = d < 5);
   const flat = Math.cos(view.pitch) * d;
   const x = focus.x + Math.sin(view.yaw) * flat;
   const z = focus.z + Math.cos(view.yaw) * flat;

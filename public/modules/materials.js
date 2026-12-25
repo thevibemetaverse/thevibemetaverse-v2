@@ -1,6 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { patchLoad } from './load-field.js';
+import { weatherUniforms } from './weather.js';
 import { seededRandom } from './utils.js';
 
 /**
@@ -19,9 +20,6 @@ import { seededRandom } from './utils.js';
  * @typedef {'concrete' | 'asphalt' | 'plaster' | 'brick' | 'wood' | 'steel' | 'paint' | 'glass' | 'snow' | 'sand' | 'rock' | 'bark'} MaterialName
  * @typedef {{ tint?: number | string, local?: boolean, vertexColors?: boolean, side?: THREE.Side, rough?: number, scale?: number }} MaterialOptions
  */
-
-/** Seen by every material at once. weather.js writes `uWet`. */
-export const surfaceUniforms = { uWet: { value: 0 } };
 
 const SIZE = 512;
 const MASK = SIZE - 1;
@@ -74,7 +72,7 @@ function create(name, { tint, local = false, vertexColors = false, side = THREE.
     uRough: { value: new THREE.Vector2(recipe.rough[0] * rough, recipe.rough[1] * rough) },
   };
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, own, surfaceUniforms);
+    Object.assign(shader.uniforms, own, { uWet: weatherUniforms.uWet });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vStuck;\nvarying vec3 vStuckNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStuck = position;\nvStuckNormal = normal;');

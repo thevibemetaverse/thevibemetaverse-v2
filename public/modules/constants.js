@@ -43,7 +43,6 @@ export const CAMERA_ORBIT_SENSITIVITY_TOUCH = 0.012; // radians per pixel of tou
 
 // -- World --
 export const FOG_DENSITY = 0.0022;
-export const TREE_CLEARANCE = 10;           // min distance between trees (larger for bigger trees)
 
 /**
  * Named places. Procedural scatter (trees, grass, hills, portals) keeps out of
@@ -221,17 +220,6 @@ export const MULTIPLAYER_REMOTE_LERP = 18;
 // -- Land --
 /** Far end of the lake pier, deck height. The pier runs from the shore (x -114) toward -X. */
 export const DOCK_POSITION = Object.freeze({ x: -138, y: 0.6, z: 95 });
-/**
- * Bounce pads on the plaza rim, aimed up and out: position plus launch velocity.
- * @type {ReadonlyArray<{ x: number, z: number, vx: number, vy: number, vz: number }>}
- */
-export const BOUNCE_PADS = Object.freeze([
-  { x: -20.8, z: 45.1, vx: -14, vy: 100, vz: -8 },
-  { x: 15, z: 33, vx: 10, vy: 100, vz: -14 },
-]);
-export const BOUNCE_PAD_RADIUS = 2.8;
-/** Trees per quality tier (ez-tree variants, instanced). */
-export const TREE_COUNT_BY_QUALITY = Object.freeze({ low: 34, medium: 58, high: 76 });
 
 // -- Neighborhood plots --
 export const PLOTS = Object.freeze({

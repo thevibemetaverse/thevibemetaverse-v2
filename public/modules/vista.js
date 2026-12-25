@@ -6,9 +6,11 @@ import { env } from './env.js';
 import { gltfLoader } from './loader.js';
 import { addBox, addCylinder, addSurface } from './physics.js';
 import { patchLoad } from './load-field.js';
+import { material } from './materials.js';
 import { terrainHeight } from './terrain.js';
 import { DOMES } from '../shared/land.js';
 import { seededRandom } from './utils.js';
+import { weather } from './weather.js';
 
 /**
  * The picture everyone remembers: an iron tower, a cathedral, trees like lollipops, and hills
@@ -86,6 +88,13 @@ function gable(/** @type {number} */ w, /** @type {number} */ h, /** @type {numb
   return paint(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.25, bevelSegments: 1, curveSegments: 6 }), color);
 }
 
+/** Warm, weathered, and lighter than the texture alone. */
+function sandstone() {
+  const stone = material('plaster', { vertexColors: true, scale: 1.7 });
+  stone.color.setRGB(2.3, 2.05, 1.72);
+  return stone;
+}
+
 function buildCathedral() {
   const STONE = 0xb4936a;
   const PALE = 0xcbb08a;
@@ -139,7 +148,7 @@ function buildCathedral() {
     put(paint(new THREE.CylinderGeometry(3.5, 3.7, 11, 14), STONE), x, 7.5, 40.5);
     put(paint(new THREE.ConeGeometry(4, 7.5, 14), DARK, 0.8), x, 16.6, 40.5);
   }
-  const mesh = new THREE.Mesh(mergeGeometries(parts), patchLoad(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: false })));
+  const mesh = new THREE.Mesh(mergeGeometries(parts), sandstone());
   mesh.name = 'cathedral';
   mesh.castShadow = mesh.receiveShadow = true;
   const y = terrainHeight(CATHEDRAL.x, CATHEDRAL.z);
@@ -168,13 +177,15 @@ function buildDomes() {
     shader.uniforms.uAir = air;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uAir;')
-      .replace('#include <fog_fragment>', '#ifdef USE_FOG\nfloat hillFog = (1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth)) * uAir;\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, hillFog);\n#endif');
+      .replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, airColor(normalize(vAir)), airAmount(vAir) * uAir);\n#endif');
     // Felt: a fine nap, soft shade where one hill meets the next.
     shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       vec3 cell = floor(vLoad * 1.6);
       float nap = fract(sin(dot(cell, vec3(12.99, 78.23, 37.72))) * 43758.5);
       float far = clamp(fwidth(vLoad.x) + fwidth(vLoad.y), 0.0, 1.0);
       diffuseColor.rgb *= 1.0 + (nap - 0.5) * 0.09 * (1.0 - far);
+      // By evening they are only hills.
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))) * vec3(0.72, 0.86, 0.8) * 0.6, smoothstep(0.35, 1.2, uAir) * 0.85);
       diffuseColor.rgb *= mix(0.74, 1.0, smoothstep(-6.0, 46.0, vLoad.y));`);
   };
   const mesh = new THREE.Mesh(mergeGeometries(parts), material);
@@ -222,7 +233,7 @@ async function raiseTower() {
 
 /** The hills stay crisp in the picture and sink into the night like everything else. */
 export function updateVista() {
-  air.value = env.staged > 0 ? 0.12 : 0.35 + 0.6 * Math.max(env.night, env.unloaded);
+  air.value = env.staged > 0 ? 0.12 : 0.35 + Math.max(env.night, env.unloaded, env.golden * 0.7, weather.rain * 0.8);
 }
 
 export function initVista() {

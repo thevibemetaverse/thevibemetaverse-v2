@@ -45,6 +45,8 @@ import { initVista, updateVista } from './vista.js';
 import { initOpening, updateOpening } from './opening.js';
 import { initAccount } from './account.js';
 import { initMenu } from './menu.js';
+import { initGreen, updateGreen } from './green.js';
+import { initWeather, updateWeather } from './weather.js';
 import { initStory } from './story.js';
 import { initSay, updateSay } from './say.js';
 import { initNpcs, updateNpcs } from './npc.js';
@@ -83,6 +85,8 @@ const FEATURES = [
   ['green-folk', initGreenFolk, updateGreenFolk],
   ['npcs', initNpcs, updateNpcs],
   ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
+  ['weather', initWeather, updateWeather],
+  ['green', initGreen, updateGreen],
   ['water', initWater, updateWater],
   ['critters', initCritters, updateCritters],
   ['clothes', initClothes, () => {}],

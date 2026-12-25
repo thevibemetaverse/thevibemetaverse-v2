@@ -4,20 +4,20 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { state } from './state.js';
 import { addBox } from './physics.js';
-import { createGlows } from './glow.js';
 import { seededRandom } from './utils.js';
 import { terrainHeight } from './terrain.js';
+import { material } from './materials.js';
+import { patchLoad } from './load-field.js';
 import { DOCK_POSITION, LAKE_LEVEL, ZONES } from './constants.js';
 
 /** The pier meets the shore at `shoreX` and ends in a square platform around DOCK_POSITION. */
 const PIER = { shoreX: -114, halfWidth: 3.4, platform: 6 };
-const LAMP_Y = 5.2;
 
 export function createLakeside() {
   createDock();
   const plants = new THREE.Mesh(
     /** @type {THREE.BufferGeometry} */ (mergeGeometries([...lilyPads(), ...reeds()])),
-    new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
+    patchLoad(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))
   );
   plants.name = 'lake-plants';
   state.scene?.add(plants);
@@ -42,36 +42,29 @@ function createDock() {
 
   const parts = [];
   const plank = (w, h, d, x, y, pz, shade) =>
-    parts.push(painted(new THREE.BoxGeometry(w, h, d).translate(x, y, pz), new THREE.Color(0xb07c48).multiplyScalar(shade)));
+    parts.push(painted(new THREE.BoxGeometry(w, h, d).translate(x, y, pz), new THREE.Color(0xffffff).multiplyScalar(shade)));
   const boards = 1.25;
   for (let x = minX + boards / 2, i = 0; x < PIER.shoreX; x += boards, i++) {
     const half = x < maxX ? PIER.platform : PIER.halfWidth;
     const uneven = Math.sin(i * 7.3) * 0.35;
     plank(boards * 0.9, 0.35, half * 2 + uneven, x, deckY - 0.18, z, 0.8 + 0.35 * Math.abs(Math.sin(i * 12.9)));
   }
-  const lamps = [];
   for (const side of [-1, 1]) {
     plank(PIER.shoreX - minX, 0.4, 0.5, (PIER.shoreX + minX) / 2, deckY - 0.55, z + side * (PIER.halfWidth - 0.6), 0.55);
     for (let x = PIER.shoreX - 2; x > maxX + 2; x -= 7.5) plank(0.8, 9, 0.8, x, deckY - 2.7, z + side * PIER.halfWidth, 0.55);
     for (const x of [minX, maxX]) {
       const postZ = z + side * PIER.platform;
-      plank(0.9, 13, 0.9, x, deckY - 2.6, postZ, 0.55);
-      plank(1.5, 0.25, 1.5, x, LAMP_Y - 0.7, postZ, 0.4);
-      plank(1.7, 0.3, 1.7, x, LAMP_Y + 0.8, postZ, 0.4);
-      for (const [dx, dz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) plank(0.14, 1.4, 0.14, x + dx * 0.6, LAMP_Y, postZ + dz * 0.6, 0.4);
-      lamps.push({ x, y: LAMP_Y, z: postZ, color: 0xffb45e, size: 5 });
+      plank(0.9, 9.4, 0.9, x, deckY - 2.6, postZ, 0.6);
     }
   }
   const dock = new THREE.Mesh(
     /** @type {THREE.BufferGeometry} */ (mergeGeometries(parts)),
-    new THREE.MeshLambertMaterial({ vertexColors: true })
+    material('wood', { vertexColors: true, tint: 0xc9c2b6 })
   );
   dock.name = 'dock';
   dock.castShadow = true;
   dock.receiveShadow = true;
-  const glows = createGlows(lamps);
-  glows.name = 'dock-glow';
-  state.scene?.add(dock, glows);
+  state.scene?.add(dock);
 }
 
 /** Notched pads floating in loose rafts near the shore, some in flower. */
@@ -86,10 +79,10 @@ function lilyPads() {
       const z = ZONES.LAKE.z + Math.sin(a) * d;
       const r = 0.9 + rand() * 0.9;
       const pad = new THREE.CircleGeometry(r, 12, rand() * 6, Math.PI * 1.8).rotateX(-Math.PI / 2);
-      parts.push(painted(pad.translate(x, LAKE_LEVEL + 0.2 + rand() * 0.05, z), new THREE.Color(0x4f9440).offsetHSL(0, 0, rand() * 0.1)));
-      if (rand() > 0.35) continue;
+      parts.push(painted(pad.translate(x, LAKE_LEVEL + 0.2 + rand() * 0.05, z), new THREE.Color(0x3d5a30).offsetHSL(0, 0, rand() * 0.1)));
+      if (rand() > 0.12) continue;
       const petals = new THREE.ConeGeometry(0.6, 0.7, 6, 1, true).rotateX(Math.PI);
-      parts.push(painted(petals.translate(x, LAKE_LEVEL + 0.6, z), new THREE.Color(rand() < 0.5 ? 0xff9cc4 : 0xfff2f6)));
+      parts.push(painted(petals.translate(x, LAKE_LEVEL + 0.6, z), new THREE.Color(rand() < 0.5 ? 0xd9c9c4 : 0xe9e5da)));
     }
   }
   return parts;
@@ -112,10 +105,10 @@ function reeds() {
       const turn = rand() * 6;
       const plant = (g, color) => parts.push(painted(g.rotateZ(tilt).rotateY(turn).translate(x, base, z), new THREE.Color(color)));
       if (i < 2) {
-        plant(new THREE.CylinderGeometry(0.05, 0.07, h + 1.4, 3).translate(0, h / 2 + 0.7, 0), 0x9ab05c);
-        plant(new THREE.CapsuleGeometry(0.17, 0.8, 1, 6).translate(0, h, 0), 0x96603a);
+        plant(new THREE.CylinderGeometry(0.05, 0.07, h + 1.4, 3).translate(0, h / 2 + 0.7, 0), 0x6f7547);
+        plant(new THREE.CapsuleGeometry(0.17, 0.8, 1, 6).translate(0, h, 0), 0x4d3524);
       } else {
-        plant(new THREE.ConeGeometry(0.19, h, 3).translate(0, h / 2, 0), i % 2 ? 0x74a84c : 0x8ab352);
+        plant(new THREE.ConeGeometry(0.19, h, 3).translate(0, h / 2, 0), i % 2 ? 0x59693a : 0x788046);
       }
     }
   }

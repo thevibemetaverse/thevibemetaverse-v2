@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { on } from './bus.js';
 import { regionTiles, setTiles } from './load-field.js';
 import { REGIONS } from '../shared/land.js';
+import { initFarSkyline, updateFarSkyline } from './regions/neon-ward-skyline.js';
 
 /**
  * Finished places, far out. Their code downloads when you head toward them, so arriving costs nothing.
@@ -28,11 +29,13 @@ export function initRegions() {
   const lay = () => { for (const id of /** @type {(keyof typeof REGIONS)[]} */ (Object.keys(REGIONS))) setTiles(regionTiles(id)); };
   lay();
   on('land:ready', lay);
+  initFarSkyline();
 }
 
 export function updateRegions(/** @type {number} */ delta) {
   const p = state.player?.position;
   if (!p) return;
+  updateFarSkyline();
   for (const place of places) {
     const d = Math.hypot(p.x - place.at.x, p.z - place.at.z);
     const edge = d - place.at.r;

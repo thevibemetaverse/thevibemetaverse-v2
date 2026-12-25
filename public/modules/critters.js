@@ -7,12 +7,13 @@ import * as THREE from 'three';
 import { state } from './state.js';
 import { env } from './env.js';
 import { seededRandom } from './utils.js';
+import { weather } from './weather.js';
 import { inZone, terrainHeight } from './terrain.js';
 
 const COUNTS = {
-  low: { butterflies: 40, fireflies: 180, birds: 14 },
-  medium: { butterflies: 90, fireflies: 420, birds: 26 },
-  high: { butterflies: 130, fireflies: 650, birds: 34 },
+  low: { butterflies: 14, fireflies: 90, birds: 7 },
+  medium: { butterflies: 26, fireflies: 190, birds: 9 },
+  high: { butterflies: 34, fireflies: 280, birds: 11 },
 };
 /** Butterflies and fireflies stay within this distance of the island's centre. */
 const MEADOW_RADIUS = 200;
@@ -41,8 +42,8 @@ export function updateCritters() {
   const posing = env.staged > 0;
   uniforms.uNight.value = env.night;
   uniforms.uPixels.value = window.innerHeight * (state.renderer?.getPixelRatio() ?? 1) * 0.87;
-  for (const o of dayLife) o.visible = !posing && env.night < 0.95;
-  if (fireflies) fireflies.visible = env.night > 0.05;
+  for (const o of dayLife) o.visible = !posing && env.night < 0.95 && weather.rain < 0.3 && env.unloaded < 0.9;
+  if (fireflies) fireflies.visible = env.night > 0.05 && weather.rain < 0.3 && env.unloaded < 0.9;
 }
 
 /** `count` spots over open meadow, as [x, ground height, z, random] quadruples. */
@@ -102,7 +103,7 @@ function createButterflies(count) {
           -sin(t * 0.8) * 4.0 - sin(t * 1.9 + s) * 4.75);
         float yaw = atan(heading.x, heading.y);
         float flap = sin(uTime * (15.0 + aSeed.w * 6.0) + s) * 0.95 + 0.25;
-        vec3 p = position * 0.8;
+        vec3 p = position * 0.42;
         p.y += abs(p.x) * sin(flap);
         p.x *= cos(flap);
         p.xz = mat2(cos(yaw), -sin(yaw), sin(yaw), cos(yaw)) * p.xz;
@@ -112,8 +113,8 @@ function createButterflies(count) {
         p.y -= uNight * 6.0;
         vReach = length(position.xz);
         float pick = fract(aSeed.w * 17.0);
-        vColor = pick < 0.35 ? vec3(1.0, 0.5, 0.06) : pick < 0.6 ? vec3(0.25, 0.5, 1.0)
-          : pick < 0.8 ? vec3(1.0, 0.92, 0.55) : vec3(1.0, 0.38, 0.6);
+        vColor = pick < 0.35 ? vec3(0.62, 0.3, 0.08) : pick < 0.6 ? vec3(0.3, 0.38, 0.55)
+          : pick < 0.8 ? vec3(0.7, 0.64, 0.42) : vec3(0.68, 0.64, 0.58);
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }
     `,

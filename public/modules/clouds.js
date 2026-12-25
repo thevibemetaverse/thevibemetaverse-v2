@@ -4,8 +4,11 @@ import { state } from './state.js';
 import { env } from './env.js';
 import { SKY_VERTEX, createDome, keyDir, palette, skyNoise } from './sky.js';
 
-/** Turns of the sky per second for each cumulus bank (far to near) and the high wisps. */
-const DRIFT = [0.00006, 0.0001, 0.00016, 0.0011];
+/**
+ * Two sheets of cloud seen in true perspective: broken cumulus below, long combed cirrus above. Light comes
+ * from comparing how thick the cloud is here and a little toward the sun, which gives bright edges, shaded
+ * bellies and a silver lining for a few texture reads.
+ */
 
 const uniforms = {
   uNoise: { value: /** @type {THREE.Texture | null} */ (null) },
@@ -14,93 +17,64 @@ const uniforms = {
   uHorizon: { value: palette.horizon },
   uGlow: { value: palette.glow },
   uKeyDir: { value: keyDir },
-  /** How much of each cloud falls into shade; more when the light is low. */
-  uGloom: { value: 0 },
-  /** Always 0..1; every noise lookup uses whole multiples, so the wrap is seamless. */
+  /** 0 clear, 1 overcast. */
+  uCover: { value: 0.3 },
+  /** Lightning behind the clouds, far off toward -Z. */
+  uFlash: { value: 0 },
   /** 1 empties the sky, for the opening picture. */
   uClear: { value: 0 },
-  uDrift: { value: new THREE.Vector4(0.13, 0.52, 0.81, 0) },
+  uDrift: { value: new THREE.Vector4() },
 };
+/** weather.js writes both. */
+export const cloudWeather = { cover: 0.3, flash: 0 };
 
 const FRAGMENT = /* glsl */ `
   uniform sampler2D uNoise;
-  uniform vec3 uLit;
-  uniform vec3 uShade;
-  uniform vec3 uHorizon;
-  uniform vec3 uGlow;
-  uniform vec3 uKeyDir;
-  uniform float uGloom;
-  uniform float uClear;
+  uniform vec3 uLit, uShade, uHorizon, uGlow, uKeyDir;
+  uniform float uCover, uFlash, uClear;
   uniform vec4 uDrift;
   varying vec3 vDir;
 
-  const float TURN = 6.2831853;
-
-  // Explicit LOD: the azimuth jumps at the seam, which would otherwise pick a blurry mip there.
-  float puffs(vec2 uv) {
-    return textureLod(uNoise, uv, 0.0).g * 0.68 + textureLod(uNoise, uv * 3.0, 0.0).g * 0.32;
-  }
-
-  /**
-   * A row of cumulus standing on the horizon. Coordinates are turns of the sky,
-   * scaled by a whole number so the row closes on itself.
-   */
-  vec4 bank(vec2 sky, float scale, float base, float height, float seed, float haze, float facing) {
-    float rise = sky.y - base;
-    if (rise > height * 1.25 || rise < -0.004) return vec4(0.0);
-
-    vec2 uv = sky * scale + seed;
-    float puff = puffs(uv);
-    // The puffs push the sides out as well as the top, so no cloud ends in a cliff.
-    float mass = textureLod(uNoise, vec2((sky.x + (puff - 0.5) * 0.02) * 2.0, seed + rise * 2.5), 0.0).r;
-    // Steep shoulders, then a taller core: cumulus, not mountains.
-    float tower = height * (smoothstep(0.56, 0.68, mass) * 0.45 + smoothstep(0.62, 0.95, mass) * 0.55);
-    if (tower < 0.002) return vec4(0.0);
-    float depth = tower * (0.25 + puff) - rise;
-    float alpha = smoothstep(0.0, 0.0022, depth) * smoothstep(-0.004, 0.006, rise + (puff - 0.5) * 0.006);
-    if (alpha < 0.01) return vec4(0.0);
-
-    // Slope of the puffs toward the light: broad shapes first, then their detail.
-    vec2 side = normalize(vec2(uKeyDir.x * vDir.z - uKeyDir.z * vDir.x, 0.9));
-    float broad = textureLod(uNoise, uv, 1.0).g - textureLod(uNoise, uv + side * 0.05, 1.0).g;
-    float fine = puff - puffs(uv + side * 0.018);
-    float light = 0.34 + broad * 1.1 + fine * 1.3 + rise / tower * 0.42 - uGloom;
-    vec3 color = mix(uShade, uLit, smoothstep(0.05, 0.75, light));
-    float rim = 1.0 - smoothstep(0.0, 0.006, depth);
-    color += mix(uLit, uGlow, 0.5) * rim * facing * 0.6;
-    return vec4(mix(color, uHorizon, haze), alpha);
-  }
-
-  vec4 wisps(vec3 dir) {
-    float fade = smoothstep(0.07, 0.3, dir.y);
-    if (fade <= 0.0) return vec4(0.0);
-    vec2 uv = dir.xz / (dir.y + 0.2) * vec2(0.11, 0.17) + vec2(uDrift.w, 0.0);
-    float broad = texture2D(uNoise, uv).r;
-    float fine = texture2D(uNoise, uv * vec2(2.0, 4.0) + broad * 0.18).r;
-    float density = broad * 0.6 + fine * 0.4;
-    float alpha = smoothstep(0.54, 0.92, density) * fade * (0.62 - uGloom * 1.3);
-    return vec4(mix(uShade, uLit, smoothstep(0.45, 0.75, density)), alpha);
-  }
-
-  void over(inout vec4 back, vec4 front) {
-    back.rgb = mix(back.rgb, front.rgb, front.a / max(front.a + back.a * (1.0 - front.a), 1e-4));
-    back.a = front.a + back.a * (1.0 - front.a);
+  float cumulus(vec2 p) {
+    float shape = texture2D(uNoise, p * 0.09 + uDrift.xy).r * 0.62 + texture2D(uNoise, p * 0.31 + uDrift.xy * 2.0).g * 0.26;
+    return shape + texture2D(uNoise, p * 1.13 + uDrift.xy * 3.0).r * 0.12;
   }
 
   void main() {
     vec3 dir = normalize(vDir);
-    if (dir.y < -0.03) discard;
-    vec2 sky = vec2(atan(dir.x, dir.z), asin(clamp(dir.y, -1.0, 1.0))) / TURN;
-    float facing = pow(max(dot(dir, uKeyDir), 0.0), 6.0);
+    if (dir.y < 0.004) discard;
+    float near = max(dot(dir, uKeyDir), 0.0);
 
-    vec4 cloud = wisps(dir);
-    over(cloud, bank(sky + vec2(uDrift.x, 0.0), 9.0, 0.003, 0.020, 0.21, 0.5, facing));
-    over(cloud, bank(sky + vec2(uDrift.y, 0.0), 6.0, 0.005, 0.034, 0.58, 0.28, facing));
-    over(cloud, bank(sky + vec2(uDrift.z, 0.0), 4.0, 0.010, 0.050, 0.87, 0.08, facing));
-    cloud.a *= 1.0 - uClear;
-    if (cloud.a < 0.01) discard;
+    // A curved sheet: overhead it is flat, toward the horizon it bends down and out of sight.
+    vec2 p = dir.xz / (dir.y + 0.07);
+    float here = cumulus(p);
+    float edge = mix(0.78, 0.34, uCover);
+    float thick = smoothstep(edge, edge + 0.3, here);
+    vec2 toSun = normalize(uKeyDir.xz + 1e-4) * 0.42;
+    float light = clamp(0.62 + (here - cumulus(p + toSun)) * 3.4 - thick * 0.42, 0.0, 1.0);
+    vec3 color = mix(uShade, uLit, light);
+    color += uGlow * pow(near, 12.0) * (1.0 - thick) * 0.7;
+    float alpha = smoothstep(edge, edge + 0.085, here);
 
-    gl_FragColor = cloud;
+    // Cirrus.
+    vec2 q = dir.xz / (dir.y + 0.16);
+    float comb = texture2D(uNoise, q * vec2(0.05, 0.16) + uDrift.zw).r;
+    float hair = texture2D(uNoise, q * vec2(0.14, 0.62) + comb * 0.22 + uDrift.zw * 2.0).r;
+    float wisp = smoothstep(0.56, 1.0, comb * 0.62 + hair * 0.42) * (0.18 + uCover * 0.6);
+    vec3 high = mix(uLit, uGlow, pow(near, 5.0) * 0.6);
+    color = mix(high, color, alpha / max(alpha + wisp * (1.0 - alpha), 1e-3));
+    alpha = alpha + wisp * (1.0 - alpha);
+
+    // Air in front of them: they pale into the horizon.
+    float haze = exp(-dir.y * 7.5);
+    color = mix(color, mix(uHorizon, uGlow, near * near * near * 0.6), haze * 0.85);
+    alpha *= smoothstep(0.004, 0.09, dir.y);
+
+    float north = pow(max(dot(normalize(dir.xz), vec2(0.0, -1.0)), 0.0), 6.0) * exp(-dir.y * 4.0);
+    color += vec3(0.62, 0.72, 0.9) * uFlash * north * (0.25 + here);
+    alpha *= 1.0 - uClear;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(color, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -114,7 +88,7 @@ export function initClouds() {
     vertexShader: SKY_VERTEX,
     fragmentShader: FRAGMENT,
     transparent: true,
-    // Leave the sky's alpha alone: it tells the bloom pass what may glow.
+    // The sky's alpha tells the bloom pass what may glow; clouds only ever cover it.
     blending: THREE.CustomBlending,
     blendSrc: THREE.SrcAlphaFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -131,8 +105,12 @@ export function initClouds() {
 
 /** @param {number} delta */
 export function updateClouds(delta) {
-  const drift = uniforms.uDrift.value;
-  uniforms.uClear.value = env.staged > 0 ? 1 : 0;
-  uniforms.uGloom.value = env.golden * 0.06 + env.night * 0.26;
-  DRIFT.forEach((speed, i) => drift.setComponent(i, (drift.getComponent(i) + delta * speed) % 1));
+  const d = uniforms.uDrift.value;
+  d.x = (d.x + delta * 0.00042) % 1;
+  d.y = (d.y + delta * 0.00019) % 1;
+  d.z = (d.z + delta * 0.00025) % 1;
+  // Nothing has loaded out there, clouds included.
+  uniforms.uCover.value = cloudWeather.cover * (1 - env.unloaded * 0.75);
+  uniforms.uFlash.value = cloudWeather.flash;
+  uniforms.uClear.value = Math.min(1, Math.max(0, env.staged));
 }
