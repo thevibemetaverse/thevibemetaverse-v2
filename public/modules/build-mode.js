@@ -9,7 +9,7 @@ import { state } from './state.js';
 import { emit, on } from './bus.js';
 import { isTyping, onKey } from './ui.js';
 import { playSfx } from './audio.js';
-import { zoomBy } from './camera.js';
+import { orbitBy, zoomBy } from './camera.js';
 import { home } from './land.js';
 import { carrying } from './carry.js';
 import { ghostMaterial } from './build-material.js';
@@ -22,6 +22,8 @@ import { BY_KEY, PIECES, YAWS, tiltOf, yawOf } from '../shared/pieces.js';
 /** @typedef {import('../shared/pieces.js').Piece} Piece */
 
 const FAR = 170;
+/** With nothing to aim at, a piece lands no further from you than this. */
+const ARM = 56;
 /** A press that moved less than this, in px, was a click and not a look round. */
 const STILL = 6;
 const AIM_EVERY = 0.045;
@@ -99,6 +101,7 @@ export function stop() {
   if (!state.buildMode) return;
   state.buildMode = false;
   if (restoreDistance) state.orbitDistance = restoreDistance;
+  orbitBy(0, 0); // back within the everyday limits
   house = null;
   plan = null;
   if (ghost) ghost.visible = false;
@@ -150,7 +153,7 @@ export function setFree(/** @type {boolean} */ free) {
   refreshStrip();
 }
 
-/** From the eye, past your own shoulder, to whatever is there. @returns {import('./build-snap.js').Hit & { at: THREE.Vector3 } | null} */
+/** From the eye, past your own shoulder, to whatever is there. @returns {import('./build-snap.js').Hit & { at: THREE.Vector3, deep: number } | null} */
 function look() {
   if (!house?.collider || !state.camera || !state.player) return null;
   ray.setFromCamera(pointer, state.camera);
@@ -158,7 +161,9 @@ function look() {
   const skip = Math.max(0, origin.distanceTo(state.player.position) * 0.55 - 6);
   from.copy(origin).addScaledVector(direction, skip);
   to.copy(from).addScaledVector(direction, FAR);
+  // Nothing there at all, as when looking up at the sky: about where a ceiling would be.
   let t = 1;
+  const open = (skip * 0.8 + 26) / FAR;
   /** @type {import('./build-snap.js').Hit} */
   let hit = house.collider.pick(from, to);
   if (hit) t = hit.t;
@@ -167,9 +172,16 @@ function look() {
     t = ground;
     hit = null;
   }
-  // Looking at the sky: an arm's length past the player.
-  if (t >= 1) t = Math.min(1, (skip * 0.8 + 34) / FAR);
-  return Object.assign(hit ?? { slot: -1, t, normal: [0, 1, 0] }, { at: new THREE.Vector3().lerpVectors(from, to, t) });
+  const at = new THREE.Vector3().lerpVectors(from, to, Math.min(t, 1));
+  // Looking at the sky or a long way off: put it down within reach, on whatever ground you're standing on.
+  const p = state.player.position;
+  const away = Math.hypot(at.x - p.x, at.z - p.z);
+  if (!hit && (t >= 1 || away > ARM)) {
+    const flat = Math.hypot(direction.x, direction.z) || 1;
+    const reach = t >= 1 ? ARM * 0.5 : ARM;
+    at.set(p.x + (direction.x / flat) * reach, house.at.y, p.z + (direction.z / flat) * reach);
+  }
+  return Object.assign(hit ?? { slot: -1, t, normal: [0, 1, 0] }, { at, deep: (t >= 1 ? open : Math.min(t, (skip + ARM * 1.6) / FAR)) * FAR });
 }
 
 function aim() {
@@ -177,7 +189,7 @@ function aim() {
   if (!seen || !house) return;
   const h = house;
   const hit = seen.slot >= 0 ? seen : null;
-  const { piece, strength } = findPlace(h, { from: h.toLocal(from), to: h.toLocal(to), hit, at: h.toLocal(seen.at) }, hand);
+  const { piece, strength } = findPlace(h, { from: h.toLocal(from), to: h.toLocal(to), hit, at: h.toLocal(seen.at), deep: seen.deep }, hand);
   const ok = strength > 0 && allowed(h, piece.x, piece.z);
   const moved = !plan || plan.piece.x !== piece.x || plan.piece.y !== piece.y || plan.piece.z !== piece.z || plan.piece.turn !== piece.turn;
   plan = { piece, strength, ok };

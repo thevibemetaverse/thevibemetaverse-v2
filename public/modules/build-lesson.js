@@ -13,7 +13,6 @@ import { home } from './land.js';
 import { BuildView } from './build-mesh.js';
 import { hand, take, toggleBuild } from './build-mode.js';
 import { speaking } from './say.js';
-import { holdingCable } from './components-wiring.js';
 import { siteHere, sites } from './build-store.js';
 import { BY_KEY, MAT, PIECES, draft } from '../shared/pieces.js';
 import { COMPONENTS } from '../shared/power.js';
@@ -44,18 +43,14 @@ function next(h) {
   const lamps = count(h, (d) => d.key === 'lamp');
   const lit = [...(h.power?.parts.values() ?? [])].some((p) => (COMPONENTS[BY_KEY[p.key].id].light ?? 0) >= 0.5 && p.level > 0.1);
   if (lit) return null;
-  if (!state.buildMode) {
-    if (!h.structure.count) return { id: 'start', line: '' };
-    if (makers && lamps) return holdingCable() ? { id: 'join', line: 'Take it to the lamp' } : { id: 'cable', line: 'Run a cable from the generator to the lamp' };
-    return { id: 'again', line: state.isTouchDevice ? '' : 'B to build' };
-  }
+  if (!state.buildMode) return { id: 'idle', line: '' };
   if (ground < 2) return { id: 'ground', key: 'foundation', line: 'Click to lay the ground', touch: 'Tap a spot, then place' };
   if (walls < 3) return { id: 'walls', key: 'wall', line: 'Walls stand along the edges. R turns', touch: 'Walls stand along the edges' };
   if (!count(h, (d) => d.key === 'doorway' || d.key === 'archway')) return { id: 'door', key: 'doorway', line: 'Leave a way in' };
   if (!roofs) return { id: 'roof', key: 'roof', line: 'Look at the top of a wall for the roof' };
   if (!makers) return { id: 'power', key: 'generator', line: 'The generator can go anywhere' };
   if (!lamps) return { id: 'lamp', key: 'lamp', line: 'And a lamp, inside' };
-  return { id: 'leave', line: 'B to put the tools down', touch: 'Close to put the tools down' };
+  return { id: 'leave', line: 'B puts the tools down. Then run a cable from the generator to the lamp', touch: 'Close this, then run a cable from the generator to the lamp' };
 }
 
 function layStack() {

@@ -19,7 +19,7 @@ const WALL = new Set(['picture', 'sconce', 'screen', 'socket', 'neon']);
 
 /**
  * @param {import('./build-house.js').House} house
- * @param {{ from: V3, to: V3, hit: Hit, at: V3 }} aim  in house axes; `at` is what you're looking at, `to` the far end
+ * @param {{ from: V3, to: V3, hit: Hit, at: V3, deep: number }} aim  in house axes; `at` is where a loose piece would land, `to` the far end of the line of sight, `deep` how far along it you're looking
  * @param {{ t: number, m: number, tint: number, yaw: number, tilt: number, turned: boolean, free: boolean }} hand
  * @returns {{ piece: Piece, strength: number, joined: boolean }}
  */
@@ -101,12 +101,12 @@ function rest(/** @type {import('./build-house.js').House} */ house, /** @type {
 /** Leave the coordinate that touches the wall exact. */
 const snapAlong = (/** @type {number} */ v, /** @type {number} */ n, /** @type {(v: number) => number} */ snap) => (Math.abs(n) > 0.5 ? v : snap(v));
 
-/** @param {import('./build-house.js').House} house @param {{ from: V3, to: V3, hit: Hit, at: V3 }} aim @param {any} hand @param {import('../shared/pieces.js').PieceDef} d */
-function joints(house, { from, at }, hand, d) {
+/** @param {import('./build-house.js').House} house @param {{ from: V3, to: V3, hit: Hit, at: V3, deep: number }} aim @param {any} hand @param {import('../shared/pieces.js').PieceDef} d */
+function joints(house, { from, to, deep: depth }, hand, d) {
   const { structure } = house;
-  const dir = [at.x - from.x, at.y - from.y, at.z - from.z];
-  const depth = Math.hypot(dir[0], dir[1], dir[2]) || 1;
-  for (let a = 0; a < 3; a++) dir[a] /= depth;
+  const dir = [to.x - from.x, to.y - from.y, to.z - from.z];
+  const span = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+  for (let a = 0; a < 3; a++) dir[a] /= span;
 
   /** @type {Set<number>} */
   const around = new Set();

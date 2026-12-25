@@ -137,7 +137,7 @@ function big() {
   const LANTERN = G + 3 * S;
   put('floor', -48, LANTERN, 0, { m: TIMBER });
   for (const [x, z, yaw] of [[-48, 8, 0], [-48, -8, 2], [-56, 0, 3], [-40, 0, 1]]) put('glass-wall', x, LANTERN, z, { yaw, m: IRON });
-  put('telescope', -46, LANTERN, 1, { yaw: 0.5, m: BRASS });
+  const lantern = put('telescope', -46, LANTERN, 1, { yaw: 0.5, m: BRASS });
   put('spiral', -48, G, 0, { yaw: 3, m: IRON });
   const cap = LANTERN + S;
   for (const [x, z, yaw] of [[-44, 4, 3], [-52, 4, 2], [-52, -4, 1], [-44, -4, 0]]) put('hip-half', x, cap, z, { yaw, m: TILE });
@@ -335,6 +335,7 @@ function big() {
   const well = put('tank', 46, 0, -49.5, { m: STEEL });
   const bank = [-57, -49, -41].map((x) => put('generator', x, 0, -57, { m: IRON, tint: 18 }));
   const sail = put('turbine', 27, UP, -37, { m: IRON });
+  const porch = put('lamp', 12, G, 20.5, { m: BRASS });
   const path = put('lamp', -54, G, 37.5, { m: BRASS });
 
   for (const [a, c, slack] of [
@@ -343,7 +344,7 @@ function big() {
     [screen, left, 3], [left, synth, 2], [synth, right, 2], [left, arcade, 3], [right, tank, 3], [arcade, lamps[2], 2],
     [store, fridge, 5], [fridge, kettle, 1.5], [kettle, lamps[0], 4], [heat, scope, 4], [beds[0], heat, 3], [heat, lamps[1], 3], [fridge, mill, 5],
     [spare, hush, 1.5], [spare, well, 1.5], [spare, warm[3], 2], [warm[3], warm[1], 1.5], [warm[1], warm[0], 1], [warm[0], warm[2], 1.5], [spare, gen, 4], [mill, warm[0], 4],
-    [lamps[2], core, 4], [bank[0], bank[1], 1], [bank[1], bank[2], 1], [bank[2], mill, 4], [grow, warm[3], 1], [sail, sun[0], 1], [lamps[0], path, 5],
+    [lamps[2], core, 4], [lamps[2], porch, 3], [scope, lantern, 3], [bank[0], bank[1], 1], [bank[1], bank[2], 1], [bank[2], mill, 4], [grow, warm[3], 1], [sail, sun[0], 1], [lamps[0], path, 5],
   ]) wire(a, c, slack);
   return b;
 }

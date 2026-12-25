@@ -1,5 +1,5 @@
 // @ts-check
-/** The one strip along the bottom while you build: kinds, pieces, what they're made of, paint. */
+/** The one strip along the bottom while you build: kinds, then pieces and what they're made of. Paint takes its place while you hold the brush. */
 import * as THREE from 'three';
 import { state } from './state.js';
 import { on } from './bus.js';
@@ -54,10 +54,10 @@ function build() {
   root = el('section', 'build');
   root.setAttribute('aria-label', 'Building');
   root.hidden = true;
-  part = { kinds: el('div', 'build__kinds'), pieces: el('div', 'build__pieces'), made: el('div', 'build__made'), paint: el('div', 'build__paint'), name: el('p', 'build__name'), friend: el('button', 'build__friend') };
+  part = { kinds: el('div', 'build__kinds'), pieces: el('div', 'build__pieces'), made: el('div', 'build__made'), friend: el('button', 'build__friend') };
   part.kinds.setAttribute('role', 'tablist');
-  const foot = el('div', 'build__foot');
-  foot.append(part.name, part.made, part.paint);
+  const row = el('div', 'build__row');
+  row.append(part.pieces, part.made);
   const touch = el('div', 'build__hands');
   touch.append(
     touchButton('undo', 'Undo', '<path d="M9 7 4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-3"/>', undoLast),
@@ -69,7 +69,7 @@ function build() {
   const close = touchButton('close', 'Stop building', '<path d="m6 6 12 12M18 6 6 18"/>', stop);
   /** @type {HTMLButtonElement} */ (part.friend).type = 'button';
   part.friend.hidden = true;
-  root.append(part.friend, touch, close, part.kinds, part.pieces, foot);
+  root.append(part.friend, touch, close, part.kinds, row);
   document.body.append(root);
   for (let i = 0; i < 9; i++) {
     onKey(`Digit${i + 1}`, () => {
@@ -94,6 +94,10 @@ function nextGroup(/** @type {number} */ by) {
 /** @param {string} g */
 function show(g) {
   group = g;
+  if (hand.brush) {
+    hand.brush = false;
+    hand.tint = 0;
+  }
   const first = list()[0];
   if (first && PIECES[hand.t].group !== g) take({ t: first.id });
   else refreshStrip();
@@ -119,7 +123,7 @@ export function refreshStrip() {
   const d = PIECES[hand.t];
   const key = `${group}|${pieces.length}|${hand.t}|${hand.m}|${hand.tint}|${hand.free}|${hand.brush}`;
   if (key === drawn) return;
-  const samePieces = drawn.split('|').slice(0, 2).join('|') === `${group}|${pieces.length}`;
+  const samePieces = drawn.split('|').slice(0, 2).join('|') === `${group}|${pieces.length}` && !drawn.endsWith('true');
   drawn = key;
   still = 0;
   part.kinds.replaceChildren(...groups().map(([id, label]) => {
@@ -130,43 +134,51 @@ export function refreshStrip() {
     b.addEventListener('click', () => { b.blur(); show(id); });
     return b;
   }));
-  if (!samePieces) {
+  const tier = tierOf(house);
+  if (hand.brush) {
+    part.pieces.replaceChildren(...TINTS.map((c, i) => swatch(i ? `Paint ${i}` : 'Bare', c || 'transparent', i === hand.tint, () => {
+      hand.tint = i;
+      refreshStrip();
+    })));
+  } else if (!samePieces) {
     part.pieces.replaceChildren(...pieces.map((p, i) => {
       const b = /** @type {HTMLButtonElement} */ (el('button', 'build__piece'));
       b.type = 'button';
       b.dataset.id = String(p.id);
+      b.title = p.name;
       b.setAttribute('aria-label', p.name);
       if (i < 9) b.append(el('kbd', '', String(i + 1)));
       icon(p.id, p.mats[0], b);
-      b.addEventListener('click', () => { b.blur(); take({ t: p.id }); });
+      b.addEventListener('click', () => { b.blur(); take({ t: p.id, tint: 0 }); });
       return b;
     }));
   }
-  for (const b of /** @type {Iterable<HTMLElement>} */ (part.pieces.children)) {
-    const mine = b.dataset.id === String(hand.t);
-    b.setAttribute('aria-pressed', String(mine));
-    if (mine) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (!hand.brush) {
+    for (const b of /** @type {Iterable<HTMLElement>} */ (part.pieces.children)) {
+      const mine = b.dataset.id === String(hand.t);
+      b.setAttribute('aria-pressed', String(mine));
+      if (mine) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
-  part.name.textContent = d.name;
-  const { tier } = { tier: tierOf(house) };
-  const mats = d.mats.filter((m, i) => !i || MATERIALS[m].tier <= tier);
-  part.made.replaceChildren(...mats.map((m) => swatch(MATERIALS[m].name, MATERIALS[m].color, m === hand.m, () => take({ t: hand.t, m }))));
-  part.paint.hidden = tier < 1;
-  part.paint.replaceChildren(...TINTS.map((c, i) => swatch(i ? `Paint ${i}` : 'Bare', c || 'transparent', i === hand.tint, () => {
-    hand.tint = i;
-    drawn = '';
-    refreshStrip();
-  })), brush());
+  const mats = hand.brush ? [] : d.mats.filter((m, i) => !i || MATERIALS[m].tier <= tier);
+  part.made.replaceChildren(
+    ...(mats.length > 1 ? mats.map((m) => swatch(MATERIALS[m].name, MATERIALS[m].color, m === hand.m, () => take({ t: hand.t, m }))) : []),
+    ...(tier ? [brush()] : []),
+  );
   root.classList.toggle('is-free', hand.free);
 }
 
 function brush() {
-  const b = /** @type {HTMLButtonElement} */ (el('button', 'build__brush', 'Brush'));
+  const b = /** @type {HTMLButtonElement} */ (el('button', 'build__brush'));
   b.type = 'button';
+  b.title = 'Brush';
+  b.setAttribute('aria-label', 'Brush');
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5 19.5 9.5 11 16l-3-3zM8 13c-2.5 0-3.5 1.5-3.6 3.4C4.300 18 3.500 19 2.800 19.500 6 20.500 11 20 11 16"/></svg>';
   b.setAttribute('aria-pressed', String(hand.brush));
   b.addEventListener('click', () => {
     b.blur();
     hand.brush = !hand.brush;
+    if (!hand.brush) hand.tint = 0;
     refreshStrip();
   });
   return b;
@@ -192,6 +204,12 @@ const pictures = new Map();
 const queue = [];
 /** @type {{ target: THREE.WebGLRenderTarget, scene: THREE.Scene, mesh: THREE.Mesh, camera: THREE.OrthographicCamera, canvas: HTMLCanvasElement, pixels: Uint8Array } | null} */
 let studio = null;
+let painted = false;
+/** Rough linear colour of each surface. */
+const TONES = {
+  wood: [0.2, 0.125, 0.07], plaster: [0.5, 0.47, 0.41], concrete: [0.27, 0.265, 0.25], brick: [0.27, 0.115, 0.08], steel: [0.36, 0.38, 0.4],
+  slate: [0.32, 0.32, 0.32], brass: [0.46, 0.3, 0.1], glass: [0.34, 0.42, 0.45],
+};
 
 /** @param {number} t @param {number} m @param {HTMLElement} into */
 function icon(t, m, into) {
@@ -213,20 +231,23 @@ export function updateStrip(/** @type {number} */ delta) {
     root?.classList.toggle('is-quiet', quiet);
   }
   friend();
-  const job = queue.shift();
   const { renderer } = state;
-  if (!job || !renderer) return;
+  if (!queue.length || !renderer) return;
+  const job = queue[0];
   if (!studio) {
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: new THREE.Color() } },
       vertexShader: 'attribute vec4 aColor; varying vec3 vN; varying vec3 vC; void main() { vN = normal; vC = aColor.rgb; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 uColor; varying vec3 vN; varying vec3 vC; void main() {
-        float shade = 0.42 + 0.5 * max(0.0, dot(normalize(vN), normalize(vec3(0.35, 0.85, 0.6)))) + 0.12 * vN.x;
-        vec3 c = mix(uColor, vC, step(0.6, abs(max(vC.r, max(vC.g, vC.b)) - 1.05))) * shade;
-        gl_FragColor = vec4(pow(max(c, vec3(0.012)) * 1.35, vec3(0.4545)), 1.0); }`,
+      // Overcast light and lifted blacks: shapes to recognise, not little photographs.
+      fragmentShader: `varying vec3 vN; varying vec3 vC; void main() {
+        vec3 n = normalize(vN);
+        float shade = 0.66 + 0.26 * n.y + 0.1 * n.z - 0.08 * n.x;
+        vec3 c = mix(vec3(0.2, 0.19, 0.175), min(vC, vec3(0.62)), 0.72) * shade;
+        gl_FragColor = vec4(pow(c * 1.25, vec3(0.4545)), 1.0); }`,
       side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    mesh.frustumCulled = false;
+    mesh.onAfterRender = () => { painted = true; };
     const scene = new THREE.Scene();
     scene.add(mesh);
     const canvas = document.createElement('canvas');
@@ -234,11 +255,10 @@ export function updateStrip(/** @type {number} */ delta) {
     studio = { target: new THREE.WebGLRenderTarget(ICON, ICON, { samples: 4 }), scene, mesh, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400), canvas, pixels: new Uint8Array(ICON * ICON * 4) };
   }
   const { target, scene, mesh, camera, canvas, pixels } = studio;
-  const g = pieceGeometry(job.t, job.m);
+  const g = pieceGeometry(job.t, job.m, TONES);
   g.computeBoundingSphere();
   const s = /** @type {THREE.Sphere} */ (g.boundingSphere);
   mesh.geometry = g;
-  /** @type {THREE.ShaderMaterial} */ (mesh.material).uniforms.uColor.value.set(MATERIALS[job.m].color);
   const r = s.radius * 1.02;
   Object.assign(camera, { left: -r, right: r, top: r, bottom: -r });
   camera.position.set(s.center.x + 60, s.center.y + 52, s.center.z + 96);
@@ -251,12 +271,16 @@ export function updateStrip(/** @type {number} */ delta) {
   renderer.setRenderTarget(target);
   renderer.setClearAlpha(0);
   renderer.clear();
+  painted = false;
   renderer.render(scene, camera);
   renderer.readRenderTargetPixels(target, 0, 0, ICON, ICON, pixels);
   renderer.setRenderTarget(before);
   renderer.setClearAlpha(clear);
   renderer.shadowMap.autoUpdate = auto;
   g.dispose();
+  // Nothing came out (a skipped frame, a lost context): keep the job and try again.
+  if (!painted || !pixels.some((v, i) => i % 4 === 3 && v)) return;
+  queue.shift();
   const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   const out = ctx.createImageData(ICON, ICON);
   for (let y = 0; y < ICON; y++) out.data.set(pixels.subarray((ICON - 1 - y) * ICON * 4, (ICON - y) * ICON * 4), y * ICON * 4);

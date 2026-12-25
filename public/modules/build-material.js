@@ -108,7 +108,7 @@ function forHouse(base, house, kind) {
     v = swap(v, '#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${MOVE_GLSL}${MOVE_NORMAL}`);
     v = swap(v, 'vStuck = position;', `vStuck = position;
       vPaint = aColor.rgb * 2.0;
-      vBits = vec3(float(buildBits), buildRow.x, 0.0);
+      vBits = vec3(float(buildBits), buildRow.x, aColor.a);
       ${MOVE_POSITION}`);
     shader.vertexShader = v;
 
@@ -117,6 +117,11 @@ function forHouse(base, house, kind) {
     // Boards run the way the timber runs.
     f = swap(f, 'Surface surface = surfaceAt(stuck * uShape.x, facing);', `
       int bits = int(vBits.x + 0.5);
+      if (vBits.z > 0.5) {
+        // Thin things right in front of the camera dissolve.
+        float grit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        if (smoothstep(3.0, 9.0, length(vViewPosition)) <= grit) discard;
+      }
       int grain = bits >> 4;
       vec3 along = grain == 1 ? stuck.yxz : grain == 2 ? stuck.zyx : stuck;
       vec3 alongFacing = grain == 1 ? facing.yxz : grain == 2 ? facing.zyx : facing;

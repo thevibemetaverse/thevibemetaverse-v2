@@ -106,6 +106,15 @@ export function scorePower(build, neighbors = [], { night = false, wires = /** @
     }
   }
 
+  // Path lights hand it on, one to the next.
+  for (let round = 0; round < 6; round++) {
+    for (const p of parts) {
+      if (p.key !== 'bollard' || makers.has(p.net)) continue;
+      const lit = parts.find((q) => q.key === 'bollard' && makers.has(q.net) && gap(p, q) < HOUSE_REACH);
+      if (lit) p.net = lit.net;
+    }
+  }
+
   // Air and sky.
   const open = openings(build);
   for (const p of parts) {
