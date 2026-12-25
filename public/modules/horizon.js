@@ -89,7 +89,7 @@ export async function initHorizon() {
 export function updateHorizon() {
   uniforms.uTime.value = env.shaderTime;
   const p = state.player?.position;
-  const near = p ? 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - REGIONS.COLD_STORAGE.x, p.z - REGIONS.COLD_STORAGE.z), 1100, 1700) : 0;
+  const near = p ? 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - REGIONS.COLD_STORAGE.x, p.z - REGIONS.COLD_STORAGE.z), 650, 1000) : 0;
   uniforms.uSeen.value = home.lit && !env.staged ? Math.max(near, env.night, env.golden * 0.4) : 0;
   uniforms.uVoid.value = Math.max(env.unloaded, env.night);
 }

@@ -12,6 +12,7 @@ import { addInteractable } from './interact.js';
 import { home } from './land.js';
 import { BuildView } from './build-mesh.js';
 import { hand, take, toggleBuild } from './build-mode.js';
+import { speaking } from './say.js';
 import { holdingCable } from './components-wiring.js';
 import { siteHere, sites } from './build-store.js';
 import { BY_KEY, MAT, PIECES, draft } from '../shared/pieces.js';
@@ -126,5 +127,5 @@ export function updateLesson(delta, eye) {
     offered = step.id;
     if (PIECES[hand.t].key !== step.key) take({ t: BY_KEY[step.key].id });
   }
-  say(near ? (state.isTouchDevice && step.touch) || step.line : '');
+  say(near && !speaking() ? (state.isTouchDevice && step.touch) || step.line : '');
 }
