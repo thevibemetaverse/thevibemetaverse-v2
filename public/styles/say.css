@@ -1,0 +1,17 @@
+/* Someone is talking. No box: the words, and enough shadow behind them to read over snow. */
+#say {
+  position: fixed; left: 50%; bottom: calc(11vh + var(--safe-b, 0px)); transform: translateX(-50%); z-index: 16;
+  width: min(92vw, 700px); padding: 18px 26px 22px; text-align: center; color: var(--text); font-family: var(--font);
+  opacity: 0; pointer-events: none; transition: opacity .7s ease; cursor: pointer; user-select: none;
+  background: radial-gradient(closest-side, #05070b8c, #05070b52 55%, transparent);
+}
+#say.is-on { opacity: 1; transition-duration: .2s; }
+#say.is-on.is-asking { pointer-events: auto; }
+.say__name { font-size: 13px; font-weight: 500; line-height: 1; letter-spacing: .04em; color: var(--accent); opacity: .9; margin-bottom: 11px; text-shadow: 0 1px 8px #000c; }
+.say__text { margin: 0; min-height: 1.4em; font-size: clamp(19px, 1.75vw, 25px); font-weight: 400; line-height: 1.42; text-wrap: balance; text-shadow: 0 1px 14px #000e, 0 0 3px #000a; }
+.say__text span { display: inline-block; white-space: pre; animation: say-word .34s ease both; }
+.say__more { display: block; width: 14px; height: 1.5px; margin: 13px auto 0; background: var(--text); opacity: 0; }
+.is-asking .say__more { opacity: .4; animation: say-more 2.4s ease-in-out infinite; }
+@keyframes say-word { from { opacity: 0; transform: translateY(3px); } }
+@keyframes say-more { 50% { opacity: .12; } }
+@media (prefers-reduced-motion: reduce) { .say__text span, .say__more { animation-duration: .01s; } }
