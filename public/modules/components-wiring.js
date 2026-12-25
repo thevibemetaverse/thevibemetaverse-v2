@@ -36,6 +36,14 @@ let pulse = null;
 let since = 0;
 const spot = new THREE.Vector3();
 
+/** More machines than this is a system somebody may want to rewire; fewer, and once it all runs there's nothing to offer. */
+const SIMPLE = 6;
+/** @param {import('./build-house.js').House} h */
+function settled(h) {
+  const parts = [...(h.power?.parts.values() ?? [])];
+  return parts.length <= SIMPLE && parts.some((p) => p.need > 0) && parts.every((p) => p.need <= 0 || p.level > 0.9);
+}
+
 export const holdingCable = () => held !== null;
 
 function nearest() {
@@ -59,7 +67,7 @@ function nearest() {
         door = { house: h, slot, at: spot.clone(), open: d.open };
       }
     }
-    if (h !== site || !h.power) continue;
+    if (h !== site || !h.power || (!held && settled(h))) continue;
     for (const [slot] of h.power.parts) {
       const q = h.pieces[slot];
       if (!q || COMPONENTS[q.t]?.fixed || (held && held.slot === slot) || !mayWire(h, slot)) continue;
