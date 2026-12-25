@@ -239,13 +239,14 @@ function offerTools(/** @type {number} */ delta) {
 /** Two a frame, with the game's own renderer. */
 export function updateStrip(/** @type {number} */ delta) {
   offerTools(delta);
+  seeOff(delta);
   if (!house) return;
   still += delta;
   if (quiet !== still > QUIET_AFTER) {
     quiet = !quiet;
     root?.classList.toggle('is-quiet', quiet);
   }
-  friend();
+  friend(delta);
   // What you're looking at first; what you've already left behind can wait until it's asked for again.
   for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].into.isConnected) queue.splice(i, 1);
   for (let n = 0; n < 2 && queue.length; n++) if (!paint(queue[0])) return;
@@ -321,9 +322,25 @@ let tools = null;
 
 let since = 0;
 let offered = '';
-/** Someone's standing on your lot while you build: one line lets them join in. */
-function friend() {
-  if (++since < 30 || !house || !state.player) return;
+/** How long the line stays, in seconds; after that, letting them in is in the menu. */
+const OFFER_FOR = 12;
+/** Who's visiting, and how much of their line is left. @type {Map<string, number>} */
+const visits = new Map();
+let round = 0;
+/** A visit ends when they walk well away, whether you're building or not. */
+function seeOff(/** @type {number} */ delta) {
+  if (!visits.size || (round += delta) < 1) return;
+  round = 0;
+  for (const id of visits.keys()) {
+    const r = state.remotePlayers.get(id);
+    if (!r || !state.player || r.group.position.distanceTo(state.player.position) > NEAR_FRIEND * 2.5) visits.delete(id);
+  }
+}
+/** Someone's standing on your lot while you build: once a visit, one line lets them join in. */
+function friend(/** @type {number} */ delta) {
+  since += delta;
+  if (since < 0.5 || !house || !state.player) return;
+  const passed = since;
   since = 0;
   const rest = leftBehind();
   if (rest) {
@@ -343,6 +360,9 @@ function friend() {
     const crew = new Set((crews.get(house.lot) ?? []).map(([pid]) => pid));
     for (const r of state.remotePlayers.values()) {
       if (crew.has(r.pid) || r.group.position.distanceTo(p) > NEAR_FRIEND) continue;
+      const left = (visits.get(r.id) ?? OFFER_FOR) - (offered === r.id ? passed : 0);
+      visits.set(r.id, left);
+      if (left <= 0) continue;
       who = r;
       break;
     }
@@ -358,4 +378,7 @@ function friend() {
     part.friend.hidden = true;
   };
 }
-on('net:close', () => { offered = ''; });
+on('net:close', () => {
+  offered = '';
+  visits.clear();
+});

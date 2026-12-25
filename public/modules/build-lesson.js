@@ -57,6 +57,7 @@ function next(h) {
   if (walls < 3) return { id: 'walls', key: 'wall', m: MAT.TIMBER, line: 'Walls stand along the edges. R turns', touch: 'Walls stand along the edges' };
   if (!count(h, (d) => d.key === 'window')) return { id: 'window', key: 'window', m: MAT.TIMBER, line: 'A window goes up the same way' };
   if (!count(h, (d) => d.key === 'doorway' || d.key === 'archway')) return { id: 'door', key: 'doorway', m: MAT.TIMBER, line: 'Leave a way in' };
+  if (count(h, (d) => d.key === 'doorway') && !count(h, (d) => !!d.door)) return { id: 'hang', key: 'door', m: MAT.TIMBER, line: 'And a door to close behind you' };
   if (walls < SIDES) return { id: 'close', key: 'wall', m: MAT.TIMBER, line: 'And the last side' };
   if (roofs < SLOPES) return { id: 'roof', key: 'roof-half', m: MAT.TILE, line: 'Look at the top of a wall for the roof' };
   if (!makers) return { id: 'power', key: 'generator', line: 'The generator can go anywhere' };
