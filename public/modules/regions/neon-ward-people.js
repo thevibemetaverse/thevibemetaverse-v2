@@ -159,6 +159,9 @@ const FRAGMENT = /* glsl */ `
   flat varying vec4 vSelf;
   void main() {
     vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+    // Nobody blocks the lens: whoever stands against it dissolves, grain by grain.
+    float grain = fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584))));
+    if (grain > smoothstep(6.0, 12.0, distance(cameraPosition, vP))) discard;
     vec3 sight = normalize(cameraPosition - vP);
     float seed = vSelf.x;
     float dark = fract(seed * 17.0);

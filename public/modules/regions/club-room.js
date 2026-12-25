@@ -73,15 +73,17 @@ export function buildHall(site) {
   for (const [z, y] of [[-262, 26], [-240, 27], [-182, 25]]) kit.bar('steel', [r.x0, y, z], [r.x1, y, z], 1.3, 0x3a3c40, { sides: 9 });
 
   // Booth and stacks.
-  solidBox(site, 'steel', -118, -82, 0, 4.3, -268, -256, 0x2a2b2f);
-  solidBox(site, 'steel', -109, -91, 4.3, 9.4, -261, -257.4, 0x1c1d20);
+  solidBox(site, 'wood', -118, -82, 0, 4.3, -268, -256, 0x6b4632);
+  solidBox(site, 'wood', -109, -91, 4.3, 9.4, -261, -257.4, 0x7d5238);
+  // A warm strip along the lip, so the one person facing you can be seen.
+  kit.box('paint', -100, 4.5, -256.2, 34, 0.24, 0.24, 0xff8a4a, { emit: 3.4 });
   for (const x of [-105, -95]) {
     kit.bar('steel', [x, 9.4, -259.2], [x, 9.7, -259.2], 1.7, 0x0c0c0e, { sides: 20, caps: true });
     kit.box('paint', x + 2.6, 9.6, -260.6, 0.3, 0.3, 0.3, 0xff5a30, { emit: 5 });
   }
   kit.box('paint', -100, 9.6, -259.2, 3, 0.4, 2.6, 0x2a2b30);
   kit.box('paint', -100, 9.86, -259.9, 2.4, 0.05, 0.4, 0x5fd6c0, { emit: 1.6 });
-  site.lamps.push({ x: -100, y: 11, z: -258, color: 0xff8a50, reach: 22, power: 2 });
+  site.lamps.push({ x: -100, y: 11, z: -258, color: 0xff8a50, reach: 22, power: 2 }, ...[-112, -100, -88].map((x) => ({ x, y: 4.6, z: -252.5, color: 0xff8a50, reach: 17, power: 1.5 })));
   for (const x of [-126, -74]) {
     for (let k = 0; k < 3; k++) {
       const y = 0.3 + k * 7;
