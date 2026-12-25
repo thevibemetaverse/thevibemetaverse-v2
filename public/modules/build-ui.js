@@ -222,7 +222,7 @@ function icon(t, m, into) {
   else queue.push({ t, m, into: img });
 }
 
-/** One a frame, with the game's own renderer. */
+/** Two a frame, with the game's own renderer. */
 export function updateStrip(/** @type {number} */ delta) {
   if (!house) return;
   still += delta;
@@ -231,9 +231,15 @@ export function updateStrip(/** @type {number} */ delta) {
     root?.classList.toggle('is-quiet', quiet);
   }
   friend();
+  // What you're looking at first; what you've already left behind can wait until it's asked for again.
+  for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].into.isConnected) queue.splice(i, 1);
+  for (let n = 0; n < 2 && queue.length; n++) if (!paint(queue[0])) return;
+}
+
+/** @param {{ t: number, m: number, into: HTMLElement }} job @returns {boolean} false: nothing came out, try again */
+function paint(job) {
   const { renderer } = state;
-  if (!queue.length || !renderer) return;
-  const job = queue[0];
+  if (!renderer) return false;
   if (!studio) {
     const mat = new THREE.ShaderMaterial({
       vertexShader: 'attribute vec4 aColor; varying vec3 vN; varying vec3 vC; void main() { vN = normal; vC = aColor.rgb; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -279,7 +285,7 @@ export function updateStrip(/** @type {number} */ delta) {
   renderer.shadowMap.autoUpdate = auto;
   g.dispose();
   // Nothing came out (a skipped frame, a lost context): keep the job and try again.
-  if (!painted || !pixels.some((v, i) => i % 4 === 3 && v)) return;
+  if (!painted || !pixels.some((v, i) => i % 4 === 3 && v)) return false;
   queue.shift();
   const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   const out = ctx.createImageData(ICON, ICON);
@@ -288,6 +294,7 @@ export function updateStrip(/** @type {number} */ delta) {
   const url = canvas.toDataURL();
   pictures.set(`${job.t}:${job.m}`, url);
   /** @type {HTMLImageElement} */ (job.into).src = url;
+  return true;
 }
 
 // ── Building together ─────────────────────────────────────────

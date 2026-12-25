@@ -19,7 +19,7 @@ const WALL = new Set(['picture', 'sconce', 'screen', 'socket', 'neon']);
 
 /**
  * @param {import('./build-house.js').House} house
- * @param {{ from: V3, to: V3, hit: Hit, at: V3, deep: number }} aim  in house axes; `at` is where a loose piece would land, `to` the far end of the line of sight, `deep` how far along it you're looking
+ * @param {{ from: V3, to: V3, hit: Hit, at: V3, deep: number, room?: number }} aim  in house axes; `at` is where a loose piece would land, `to` the far end of the line of sight, `deep` how far along it you're looking; `room`: indoors, how far along it you are standing
  * @param {{ t: number, m: number, tint: number, yaw: number, tilt: number, turned: boolean, free: boolean }} hand
  * @returns {{ piece: Piece, strength: number, joined: boolean }}
  */
@@ -101,8 +101,8 @@ function rest(/** @type {import('./build-house.js').House} */ house, /** @type {
 /** Leave the coordinate that touches the wall exact. */
 const snapAlong = (/** @type {number} */ v, /** @type {number} */ n, /** @type {(v: number) => number} */ snap) => (Math.abs(n) > 0.5 ? v : snap(v));
 
-/** @param {import('./build-house.js').House} house @param {{ from: V3, to: V3, hit: Hit, at: V3, deep: number }} aim @param {any} hand @param {import('../shared/pieces.js').PieceDef} d */
-function joints(house, { from, to, deep: depth }, hand, d) {
+/** @param {import('./build-house.js').House} house @param {{ from: V3, to: V3, hit: Hit, at: V3, deep: number, room?: number }} aim @param {any} hand @param {import('../shared/pieces.js').PieceDef} d */
+function joints(house, { from, to, deep: depth, room }, hand, d) {
   const { structure } = house;
   const dir = [to.x - from.x, to.y - from.y, to.z - from.z];
   const span = Math.hypot(dir[0], dir[1], dir[2]) || 1;
@@ -165,7 +165,9 @@ function joints(house, { from, to, deep: depth }, hand, d) {
         const key = `${Math.round(px * 4)},${Math.round(py * 4)},${Math.round(pz * 4)},${t}`;
         const uneven = s[3] !== kind && kind !== 'd' ? 2 : 0;
         // Edges stand out against what's behind them: nearer than what you're looking at costs little.
-        let score = miss + (deep < depth ? Math.min(4, (depth - deep) * 0.2) : (deep - depth) * 0.25) + uneven + (q ? 0.8 : 0);
+        // Indoors, a gap you can see through counts almost as if something were there.
+        const nearer = room === undefined ? Math.min(4, (depth - deep) * 0.2) : deep < room ? 4 : Math.min(1.2, (depth - deep) * 0.06);
+        let score = miss + (deep < depth ? nearer : (deep - depth) * 0.25) + uneven + (q ? 0.8 : 0);
         const known = found.get(key);
         if (known) {
           if (score < known.score) known.score = score;
@@ -177,7 +179,7 @@ function joints(house, { from, to, deep: depth }, hand, d) {
           const v = rotate(t, o[0], o[1], o[2]);
           if (isJoint(px + v[0], py + v[1], pz + v[2])) meets++;
         }
-        score -= Math.min(4, meets) * 1.7;
+        score -= Math.min(5, meets) * 1.7;
         if (outward) {
           const f = rotate(t, 0, 0, 1);
           score -= Math.sign((px - mx) * f[0] + (pz - mz) * f[2]) * outward * 0.7;

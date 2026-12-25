@@ -27,7 +27,9 @@ const ARM = 56;
 /** A press that moved less than this, in px, was a click and not a look round. */
 const STILL = 6;
 const AIM_EVERY = 0.045;
+/** How far back the camera stands: to see the house outdoors, to see past the furniture indoors. */
 const BUILD_DISTANCE = 44;
+const ROOM_DISTANCE = 15;
 const MAX_UNDO = 80;
 const LEAVE_AT = 150;
 
@@ -47,6 +49,9 @@ const shapes = new Map();
 const goal = new THREE.Vector3();
 const turnGoal = new THREE.Quaternion();
 const tone = new THREE.Color();
+/** Under a roof or a ceiling. @type {boolean | null} */
+let indoors = null;
+let sinceRoom = 0;
 let shiver = 0;
 let sinceAim = 1;
 let restoreDistance = 0;
@@ -81,7 +86,8 @@ function start() {
   }
   state.buildMode = true;
   restoreDistance = state.orbitDistance;
-  state.orbitDistance = Math.max(state.orbitDistance, BUILD_DISTANCE);
+  indoors = null;
+  sinceRoom = 1;
   document.body.classList.add('is-building');
   openStrip(house);
   playSfx('click', { volume: 0.4 });
@@ -189,7 +195,7 @@ function aim() {
   if (!seen || !house) return;
   const h = house;
   const hit = seen.slot >= 0 ? seen : null;
-  const { piece, strength } = findPlace(h, { from: h.toLocal(from), to: h.toLocal(to), hit, at: h.toLocal(seen.at), deep: seen.deep }, hand);
+  const { piece, strength } = findPlace(h, { from: h.toLocal(from), to: h.toLocal(to), hit, at: h.toLocal(seen.at), deep: seen.deep, room: indoors && state.camera && state.player ? Math.max(4, state.camera.position.distanceTo(state.player.position) - 4) : undefined }, hand);
   const ok = strength > 0 && allowed(h, piece.x, piece.z);
   const moved = !plan || plan.piece.x !== piece.x || plan.piece.y !== piece.y || plan.piece.z !== piece.z || plan.piece.turn !== piece.turn;
   plan = { piece, strength, ok };
@@ -354,6 +360,14 @@ export function updateBuildMode(delta) {
   if (Math.hypot(p.x - house.at.x, p.z - house.at.z) > LEAVE_AT && home.lot === house.lot && !allowed(house, p.x - house.at.x, p.z - house.at.z)) {
     stop();
     return;
+  }
+  sinceRoom += delta;
+  if (sinceRoom > 0.4) {
+    sinceRoom = 0;
+    const under = !!house.collider?.pick({ x: p.x, y: p.y + 8, z: p.z }, { x: p.x, y: p.y + 60, z: p.z });
+    // Only on the way in and out: in between, the distance is yours.
+    if (under !== indoors) state.orbitDistance = under ? ROOM_DISTANCE : indoors === null ? Math.max(state.orbitDistance, BUILD_DISTANCE) : BUILD_DISTANCE;
+    indoors = under;
   }
   sinceAim += delta;
   if (sinceAim > AIM_EVERY) {
