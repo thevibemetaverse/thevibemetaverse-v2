@@ -105,7 +105,7 @@ const DAY = mood('2f78c4 74b0e2 c0d8e8 e2eaea f6f7f3 a9bccb', 'fff2dc b4d2e6 829
 const GOLDEN = mood('41668c 8a9ea9 cdb8a0 f0c998 f4d8b4 7a8290', 'ffb878 93abc8 64614f', [4.1, 1.3, 0.0009, 0.004, 0.6, 0.92]);
 const DUSK = mood('1f3150 4a5873 957f82 d59a78 b08a88 3f4a63', 'f0966c 7f93b4 474a50', [1.35, 1.3, 0.001, 0.007, 0.45, 1.06]);
 const BLUE = mood('121f36 2b3d58 6a6474 9c7470 595a6c 202b3e', 'a08aa0 6880a4 383c4a', [0, 1.15, 0.0011, 0.011, 0, 1.12]);
-const NIGHT = mood('060b16 0c1829 1d3044 2f4a63 34475c 0e1826', '9dbadf 587aa4 222c3b', [1.0, 0.8, 0.0009, 0.007, 0.12, 1.12]);
+const NIGHT = mood('060b16 0c1829 1d3044 2f4a63 34475c 0e1826', '9dbadf 587aa4 222c3b', [1.75, 1.35, 0.0008, 0.006, 0.12, 1.12]);
 /** The opening picture: flat, clear and cheerful, before anything has gone wrong. */
 const PICTURE = mood('2476d6 59a8ec b0dcf4 dff0f4 ffffff c8dcea', 'fff0d6 b6d8f2 8b9a6c', [3.5, 1.5, 0.00008, 0, 0, 1]);
 

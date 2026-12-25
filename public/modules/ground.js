@@ -105,6 +105,16 @@ function createGroundMaterial() {
           float shine = (0.045 + 0.92 * facing * facing * facing * facing * facing) * skin.water;
           vec3 seen = mirror(vWorld, bounce, skin.blur);
           seen += uSkyKey * pow(max(dot(bounce, uSkyKeyDir), 0.0), mix(900.0, 60.0, skin.blur)) * mix(14.0, 1.6, skin.blur);
+          #if NUM_POINT_LIGHTS > 0
+            // Lamps and neon, drawn out into streaks.
+            vec3 seenFrom = (viewMatrix * vec4(bounce, 0.0)).xyz;
+            for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+              vec3 to = pointLights[i].position + vViewPosition;
+              float d2 = dot(to, to);
+              float hit = max(dot(seenFrom, to) * inversesqrt(d2), 0.0);
+              seen += pointLights[i].color * (pow(hit, mix(700.0, 24.0, skin.blur)) * mix(3.0, 0.5, skin.blur)) / (60.0 + d2 * 0.12);
+            }
+          #endif
           outgoingLight = mix(outgoingLight, seen, shine);
         }
         if (solid < 0.03) outgoingLight = mix(unloadedGround(vWorld), outgoingLight, smoothstep(0.0, 0.03, solid));
