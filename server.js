@@ -9,6 +9,7 @@ import { dirname, join } from 'path';
 import { PORTALS_PRODUCTION_ORIGIN } from './vendor/portals/sdk/network.js';
 import { attachMultiplayerWebSocket } from './server/multiplayer-ws.js';
 import { withStartupHints } from './server/preload.js';
+import { tokenKey } from './server/profiles.js';
 import { flushAllStores } from './server/store.js';
 
 /** Ensure the static portal hub (network index) is listed so the metaverse is not the only destination. */
@@ -81,6 +82,19 @@ app.get('/portals.json', async (req, res) => {
   }));
 });
 
+const YEAR_MS = 365 * 86_400_000;
+const isLocal = (/** @type {string} */ host) => /^(localhost|127\.0\.0\.1)(:|$)/.test(host);
+/**
+ * Keep a browser's token in a cookie as well as its localStorage. It has to come from here: Safari deletes whatever a page
+ * stores by itself after a week without a visit, and the way home with it. The page reads it back (net.js), so no HttpOnly.
+ * Only JSON is read, which another site can't send, so nobody can be handed someone else's token.
+ */
+app.post('/remember', express.json({ limit: '1kb' }), (req, res) => {
+  const token = req.body?.token;
+  if (!tokenKey(token)) return res.sendStatus(400);
+  res.cookie('vibe_token', token, { maxAge: YEAR_MS, sameSite: 'lax', secure: !isLocal(req.get('host') ?? '') }).sendStatus(204);
+});
+
 // Vendored libs and models are never edited in place — let browsers keep them.
 app.use('/vendor', express.static(join(__dirname, 'public', 'vendor'), { maxAge: '30d' }));
 app.use('/assets', express.static(join(__dirname, 'assets'), { maxAge: '7d' }));
@@ -94,7 +108,7 @@ app.get('/', async (req, res, next) => {
     const page = await readFile(join(__dirname, 'public', 'index.html'), 'utf8');
     if (page !== front.page) front = { page, hinted: withStartupHints(page) };
     const host = req.get('host') ?? '';
-    const local = /^(localhost|127\.0\.0\.1)(:|$)/.test(host);
+    const local = isLocal(host);
     // TLS ends at the load balancer, so the request itself always looks like plain http.
     const origin = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${local ? 'http' : 'https'}://${host}` : '';
     res.set('Cache-Control', 'no-cache').type('html').send((await front.hinted).replace('content="/og.jpg"', `content="${origin}/og.jpg"`));

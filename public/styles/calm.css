@@ -13,6 +13,10 @@
 #veil.is-up { opacity: 0; transition-duration: 1.4s; }
 #veil.is-quick:not(.is-up) { transition-duration: .4s; }
 
+.picture-return { position: fixed; left: 50%; bottom: calc(5vh + var(--safe-b)); transform: translateX(-50%); z-index: 15; min-height: 44px; padding: 0 18px; border: 0; background: none;
+  color: var(--text); font: 400 16px/1 var(--font); text-shadow: 0 1px 12px #000c, 0 0 2px #0008; white-space: nowrap; text-decoration: underline; text-decoration-color: #ece6da66; text-underline-offset: 5px; cursor: pointer; }
+.picture-return:hover, .picture-return:focus-visible { text-decoration-color: currentColor; }
+
 #interact-prompt, #hold-prompt {
   position: fixed; left: 50%; bottom: calc(15vh + var(--safe-b)); top: auto; transform: translateX(-50%); z-index: 15;
   display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 0; border-radius: 4px; box-shadow: none;

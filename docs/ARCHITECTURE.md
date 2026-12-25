@@ -10,7 +10,8 @@ no DOM work per frame); `docs/next/BRIEF.md` says what the game is trying to be.
   else is a plugin in `server/features/`.
 - **Rules both sides need** (land, pieces, power, story, places) are in `public/shared/`, imported by both.
 - **Same world for everyone:** the sun and the weather follow the server's clock (`serverNow()`).
-- **No login:** a secret token in `localStorage` is who you are. A name and password can be added later to use it elsewhere.
+- **No login:** a secret token in `localStorage`, with a copy in a cookie, is who you are. A name and password can be added later to use it elsewhere.
+- **Coming back:** a browser with a home starts at its lamp. Any other starts at the opening picture, with a line to sign in.
 
 ## Add a feature
 

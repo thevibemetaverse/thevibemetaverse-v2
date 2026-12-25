@@ -344,7 +344,8 @@ export function attachMultiplayerWebSocket(server) {
 
   function handleHello(ws, msg) {
     const profile = profileForToken(msg.token);
-    const name = cleanPublicText(msg.name, MAX_NAME_LENGTH);
+    // A name the browser made up just now never replaces the one they went by.
+    const name = cleanPublicText((msg.madeUp === true && profile.name) || msg.name, MAX_NAME_LENGTH);
     /** @type {Client} */
     const client = {
       id: newClientId(),
@@ -373,6 +374,7 @@ export function attachMultiplayerWebSocket(server) {
       type: 'welcome',
       id: client.id,
       t: Date.now(),
+      name,
       wallet: publicWallet(profile),
       players: [...clients.values()].map(describe),
     };

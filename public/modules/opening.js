@@ -5,7 +5,9 @@ import { state } from './state.js';
 import { env } from './env.js';
 import { arrive } from './player.js';
 import { home } from './land.js';
-import { onNet, sendNet } from './net.js';
+import { beenHere, onNet, sendNet } from './net.js';
+import { openReturn } from './account.js';
+import { el, openPanelId } from './ui.js';
 import { whisper } from './say.js';
 import { setNametagsHidden } from './nametag.js';
 import { setUnload } from './load-field.js';
@@ -16,9 +18,10 @@ import { terrainHeight } from './terrain.js';
 import { LOTS, arrivalOf } from '../shared/land.js';
 
 /**
- * The first thing you see: the picture. You, the tower, the cathedral, hills like felt, a flat blue sky.
- * It holds until you touch something. Then, if you're new, it unloads around you, and you're standing
- * on the last bit of ground with a dead streetlight. If you have a home, you go there.
+ * The first thing you see. With a home, it's your own street: no picture, nothing to press.
+ * Without one, it's the picture. You, the tower, the cathedral, hills like felt, a flat blue sky.
+ * It holds until you touch something. Then it unloads around you, and you're standing on the last bit
+ * of ground with a dead streetlight. On a browser that doesn't know you, a line under it opens your home.
  */
 
 const VEIL_LIMIT_MS = 4500;
@@ -35,6 +38,8 @@ let since = 0;
 let ground = 0;
 /** Their home from the first version was moved here just now. */
 let returned = false;
+/** The way in for someone this browser doesn't know. @type {HTMLButtonElement | null} */
+let door = null;
 const eye = new THREE.Vector3();
 const look = new THREE.Vector3();
 
@@ -50,6 +55,15 @@ function frameSelfie(/** @type {THREE.PerspectiveCamera} */ camera) {
   camera.updateProjectionMatrix();
 }
 
+/** Nobody has to sign in, so it's one quiet line, and touching anything else starts as before. */
+function offerReturn() {
+  if (home.lit || state.account) return;
+  door = /** @type {HTMLButtonElement} */ (el('button', 'picture-return', 'I’ve been here before'));
+  door.type = 'button';
+  door.addEventListener('click', openReturn);
+  document.body.append(door);
+}
+
 function showPicture() {
   stage = 'picture';
   document.body.classList.add('is-picture');
@@ -60,10 +74,13 @@ function showPicture() {
   state.cameraOverride = frameSelfie;
   state.avatar?.playEmote('selfie');
   setNametagsHidden(true);
+  offerReturn();
 }
 
 function leavePicture() {
   if (stage !== 'picture') return;
+  door?.remove();
+  door = null;
   stage = 'leaving';
   since = 0;
   if (home.lit) veil?.classList.add('is-quick');
@@ -120,8 +137,12 @@ export function initOpening() {
   let known = false;
   if (!elsewhere && !following) document.body.classList.add('is-picture'); // no controls over it
   if (!elsewhere && !following) env.staged = 1; // from the first frame, so light and reflections are the picture's
+  let late = false;
   const start = () => {
     if (stage !== 'waiting' || following) return;
+    if (!elsewhere && home.lit) return goHome();
+    // Someone who's been here may have a home: hear from the server before showing them the picture.
+    if (!elsewhere && beenHere && !known && !late) return;
     if (elsewhere) stage = 'done'; // land.js already knows where they stand
     else showPicture();
     lift();
@@ -133,26 +154,32 @@ export function initOpening() {
   onNet('welcome', (msg) => { returned ||= msg.returned === true; });
   let ready = false;
   onVista(() => { ready = true; setTimeout(start, 60); });
+  on('net:open', () => {
+    if (stage === 'picture' && home.lit) leavePicture(); // the server took its time
+    else if (ready || (home.lit && !elsewhere)) start(); // home doesn't wait for the tower
+  });
   on('invite:settled', ({ found }) => {
     if (!following) return;
     following = false;
     elsewhere = found;
     if (!found) env.staged = 1;
-    if (ready || found) start();
+    if (ready || found || home.lit) start();
   });
   setTimeout(() => {
     following = false;
+    late = true;
     start();
   }, VEIL_LIMIT_MS);
+  const signingIn = (/** @type {Event} */ e) => openPanelId() !== null || (door !== null && e.target === door);
   const go = () => {
     // Until the server says who you are there's nowhere to go, but never hold anyone more than a moment.
     if (known || since > 6) leavePicture();
   };
   window.addEventListener('keydown', (e) => {
-    if (stage !== 'picture' || e.metaKey || e.ctrlKey || e.altKey || /^(F\d+|Shift|Meta|Control|Alt|PrintScreen)/.test(e.key)) return;
-    go();
+    if (stage !== 'picture' || e.metaKey || e.ctrlKey || e.altKey || /^(F\d+|Shift|Meta|Control|Alt|PrintScreen|Tab|Escape)/.test(e.key)) return;
+    if (!signingIn(e)) go();
   });
-  window.addEventListener('pointerdown', go);
+  window.addEventListener('pointerdown', (e) => { if (!signingIn(e)) go(); });
 }
 
 export function updateOpening(/** @type {number} */ delta) {
