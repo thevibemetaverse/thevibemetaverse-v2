@@ -71,6 +71,8 @@
   cast and drawn over the one head we have. All invented.
 - **E is for the person you came to.** The high five waits until nothing else is in reach.
 - **A crowd thins out in front of you.** Named people never dissolve; strangers between the lens and you do.
+- **Whoever is talking has a little light on their face,** only as much as the place is short of. It's a term in the
+  people's own material, not a lamp, and by day it does nothing.
 - **The ice at the gate offers the hold key** to someone who has stood there seven seconds, and not before.
 - **Players aren't handed a name that one of the cast has.**
 

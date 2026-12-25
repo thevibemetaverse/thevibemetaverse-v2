@@ -60,6 +60,8 @@ const VERTEX = /* glsl */ `
   attribute vec4 aTo;   // where they walk to (x, z); mode; umbrella
   attribute vec4 aSelf; // seed, height, hat, coat
   uniform float uYield;
+  uniform vec4 uSightline;
+  flat varying float vThere;
   varying vec3 vP;
   varying vec3 vN;
   varying float vPart;
@@ -146,6 +148,16 @@ const VERTEX = /* glsl */ `
       at.xz += d / max(near_, 0.01) * smoothstep(5.0, 1.0, near_) * 3.0 * uFeet[i].w * uYield * step(abs(at.y - uFeet[i].z), 6.0);
     }
     vP = at + p;
+    // Whoever stands against the lens, or between it and you, thins out: all of them at once, never a head left over.
+    vec3 chest = at + vec3(0.0, 6.0, 0.0) - cameraPosition;
+    vec2 to = uSightline.xz - cameraPosition.xz;
+    float reach = max(length(to), 0.01);
+    float along = dot(chest.xz, to / reach);
+    float across = length(chest.xz - to / reach * along);
+    bool level = abs(at.y + 6.0 - uSightline.y) < 9.0;
+    vThere = smoothstep(6.0, 11.0, length(chest));
+    if (level) vThere *= 1.0 - uSightline.w * (1.0 - smoothstep(1.8, 3.4, across)) * smoothstep(-2.0, 1.0, along) * smoothstep(1.2, 3.0, reach - along);
+    if (vThere < 0.06) on = false;
     vN = n;
     gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
     if (!on) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -154,7 +166,7 @@ const VERTEX = /* glsl */ `
 
 const FRAGMENT = /* glsl */ `
   ${COMMON_GLSL}
-  uniform vec4 uSightline;
+  flat varying float vThere;
   varying vec3 vP;
   varying vec3 vN;
   varying float vPart;
@@ -163,17 +175,8 @@ const FRAGMENT = /* glsl */ `
   flat varying vec4 vSelf;
   void main() {
     vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-    // Nobody blocks the lens: whoever stands against it dissolves, grain by grain.
     float grain = fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584))));
-    float there = smoothstep(6.0, 12.0, distance(cameraPosition, vP));
-    // And whoever stands between it and you thins out, so you never lose yourself in a crowd.
-    vec3 to = uSightline.xyz - cameraPosition;
-    float reach = max(length(to), 0.01);
-    float along = dot(vP - cameraPosition, to / reach);
-    vec3 off = vP - cameraPosition - to / reach * along;
-    off.y *= 0.45;
-    there *= 1.0 - 0.9 * uSightline.w * (1.0 - smoothstep(1.7, 3.0, length(off))) * step(0.0, along) * smoothstep(1.2, 3.0, reach - along);
-    if (grain > there) discard;
+    if (grain > vThere) discard;
     vec3 sight = normalize(cameraPosition - vP);
     float seed = vSelf.x;
     float dark = fract(seed * 17.0);
