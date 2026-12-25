@@ -9,8 +9,9 @@ import { sendNet } from './net.js';
 import { setNametagsHidden } from './nametag.js';
 import { setUnload } from './load-field.js';
 import { onVista } from './vista.js';
+import { isInvite } from './invite.js';
 import { terrainHeight } from './terrain.js';
-import { arrivalOf } from '../shared/land.js';
+import { LOTS, arrivalOf } from '../shared/land.js';
 
 /**
  * The first thing you see: the picture. You, the tower, the cathedral, hills like felt, a flat blue sky.
@@ -25,6 +26,7 @@ const DROP_SECONDS = 1.9;
 /** @type {HTMLElement | null} */
 let veil = null;
 const lift = () => veil?.classList.add('is-up');
+const lower = () => veil?.classList.remove('is-up');
 /** @type {'waiting' | 'picture' | 'leaving' | 'done'} */
 let stage = 'waiting';
 let since = 0;
@@ -63,6 +65,23 @@ function leavePicture() {
   if (home.lit) veil?.classList.remove('is-up');
 }
 
+/** Close your eyes, be somewhere else. @param {() => void} go */
+export function blink(go) {
+  if (stage !== 'done') return;
+  veil?.classList.add('is-quick');
+  lower();
+  setTimeout(() => {
+    go();
+    setTimeout(lift, 120);
+  }, 450);
+}
+/** Stand at the lamp of lot `i`, `aside` units along the street so nobody lands on anybody. */
+export function standAt(/** @type {number} */ i, aside = 0) {
+  if (!LOTS[i]) return;
+  const { x, z } = arrivalOf(i);
+  arrive(x + aside, z, Math.PI);
+}
+
 function goHome() {
   stage = 'done';
   env.staged = 0;
@@ -70,10 +89,7 @@ function goHome() {
   state.cameraOverride = null;
   state.avatar?.stopEmote();
   setNametagsHidden(false);
-  if (home.lot >= 0) {
-    const { x, z } = arrivalOf(home.lot);
-    arrive(x, z, Math.PI);
-  }
+  standAt(home.lot);
   if (!home.lit) env.unloaded = 1;
   state.keys = {};
   state.gameState = 'EXPLORING';
@@ -85,11 +101,13 @@ export function initOpening() {
   veil = document.getElementById('veil');
   const query = new URLSearchParams(location.search);
   // Someone sent you to a place, or you came through a portal: go straight there.
-  const elsewhere = ['pos', 'invite', 'with', 'portal', 'ref'].some((k) => query.has(k));
+  let elsewhere = ['pos', 'invite', 'portal', 'ref'].some((k) => query.has(k));
+  // Following a friend: wait in the dark until we know where they live. A link to nobody opens like any other day.
+  let following = !elsewhere && isInvite(query.get('with'));
   let known = false;
-  if (!elsewhere) env.staged = 1; // from the first frame, so light and reflections are the picture's
+  if (!elsewhere && !following) env.staged = 1; // from the first frame, so light and reflections are the picture's
   const start = () => {
-    if (stage !== 'waiting') return;
+    if (stage !== 'waiting' || following) return;
     if (elsewhere) stage = 'done'; // land.js already knows where they stand
     else showPicture();
     lift();
@@ -98,8 +116,19 @@ export function initOpening() {
     if (stage === 'picture') state.avatar?.playEmote('selfie');
   });
   on('land:ready', () => { known = true; });
-  onVista(() => setTimeout(start, 60));
-  setTimeout(start, VEIL_LIMIT_MS);
+  let ready = false;
+  onVista(() => { ready = true; setTimeout(start, 60); });
+  on('invite:settled', ({ found }) => {
+    if (!following) return;
+    following = false;
+    elsewhere = found;
+    if (!found) env.staged = 1;
+    if (ready || found) start();
+  });
+  setTimeout(() => {
+    following = false;
+    start();
+  }, VEIL_LIMIT_MS);
   const go = () => {
     // Until the server says who you are there's nowhere to go, but never hold anyone more than a moment.
     if (known || since > 6) leavePicture();

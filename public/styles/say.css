@@ -15,3 +15,4 @@
 @keyframes say-word { from { opacity: 0; transform: translateY(3px); } }
 @keyframes say-more { 50% { opacity: .12; } }
 @media (prefers-reduced-motion: reduce) { .say__text span, .say__more { animation-duration: .01s; } }
+.say__name:empty { display: none; }

@@ -82,6 +82,9 @@ export function moveDoor(h, id, open) {
 /** @param {string} id a player near you */
 export const letIn = (id) => sendNet({ type: 'crew_add', id });
 
+/** @param {string} pid someone you let in before */
+export const takeBack = (pid) => sendNet({ type: 'crew_del', pid });
+
 export function initBuildStore() {
   onNet('build', (msg) => {
     const l = LOTS[msg.lot];
@@ -144,7 +147,12 @@ export function initBuildStore() {
   });
   onNet('wire_del', ({ lot, i }) => sites.get(lot)?.unwire(i));
   onNet('door', ({ lot, id, open }) => sites.get(lot)?.setDoor(id, open));
-  onNet('crew', ({ lot, crew }) => crews.set(lot, crew));
+  onNet('crew', ({ lot, crew }) => {
+    const mayI = (/** @type {Array<[string, string]>} */ list = []) => list.some(([pid]) => pid === state.wallet.pid);
+    const news = !mayI(crews.get(lot)) && mayI(crew) && lot !== home.lot;
+    crews.set(lot, crew);
+    emit('crew', { lot, news });
+  });
   onNet('shapes', ({ list }) => {
     for (const [lot, shape, lit] of list) shapes.set(lot, { h: fromBase64(shape), lit });
     drawSkyline();

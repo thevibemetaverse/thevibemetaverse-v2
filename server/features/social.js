@@ -183,19 +183,33 @@ export function register(hub) {
   }
 
   hub.on('invited_by', (client, msg) => {
-    if (typeof msg.pid !== 'string' || !PID_RE.test(msg.pid) || msg.pid === client.profile.pid) return;
-    const inviter = byPid.get(msg.pid);
-    if (!inviter) return;
-    const mine = social(client);
-    const firstVisit = newcomers.has(client) && !mine.invitedBy && !isGuest(client);
+    const inviter = typeof msg.pid === 'string' && PID_RE.test(msg.pid) ? byPid.get(msg.pid) : null;
+    if (!inviter) {
+      hub.send(client, { type: 'invite_host', lot: -1 }); // so they aren't left waiting for nobody
+      return;
+    }
+    const lot = hub.land.lotOf(msg.pid)?.i ?? -1;
+    // Your own link, opened by yourself, is just the way home.
+    if (msg.pid === client.profile.pid) {
+      hub.send(client, { type: 'invite_host', pid: msg.pid, name: client.name, id: null, lot, mine: client.lot });
+      return;
+    }
+    const theirs = social(client);
+    const firstVisit = newcomers.has(client) && !theirs.invitedBy && !isGuest(client);
     if (firstVisit) {
-      mine.invitedBy = msg.pid;
+      theirs.invitedBy = msg.pid;
       hub.grant(client, { dust: INVITE_DUST, reason: `A welcome gift from ${displayName(inviter)}` });
       creditInviter(inviter);
     }
     const host = onlineClient(msg.pid);
-    hub.send(client, { type: 'invite_host', name: displayName(inviter), id: host?.id ?? null });
-    if (host) hub.send(host, { type: 'invite_arrived', id: client.id, name: client.name });
+    const mine = hub.land.lendBeside(client, lot);
+    hub.send(client, { type: 'invite_host', pid: msg.pid, name: displayName(inviter), id: host?.id ?? null, lot, mine });
+    // Said once an hour for each visitor, however often the link is opened.
+    const key = `with:${client.profile.pid}:${msg.pid}`;
+    if (host && !announcedAsks.has(key)) {
+      announcedAsks.add(key);
+      hub.send(host, { type: 'invite_arrived', id: client.id, pid: client.profile.pid, name: client.name, lot });
+    }
   }, { perSecond: 0.2, burst: 2 });
 
   // ── Reports ─────────────────────────────────────────────────

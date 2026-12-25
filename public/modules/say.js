@@ -18,6 +18,7 @@ import { CAST, VOICES } from './npc-cast.js';
  * @property {(who: string, index: number) => void} [onLine]
  * @property {{ x: number, y?: number, z: number }} [at] - who is talking, live; walking away from it ends the conversation
  * @property {number} [reach] - how far away that is
+ * @property {boolean} [hush] - nobody says it: a line the world leaves for you, without a voice
  * @property {boolean} [auto] - lines move on by themselves, for things people say without being asked
  */
 
@@ -93,6 +94,9 @@ export function say(who, lines, o = {}) {
   const mine = now;
   return () => { if (now === mine) end(false); };
 }
+
+/** One line nobody says, for things you'd want to know. It waits for a pause. @param {string} text */
+export const whisper = (text) => say('', text, { auto: true, hush: true });
 
 function begin(/** @type {{ who: string, lines: Line[], o: SayOptions }} */ talk) {
   now = { ...talk, i: -1, t: 0, words: [], spoken: 0, length: 0 };
@@ -179,7 +183,7 @@ export function updateSay(/** @type {number} */ delta) {
   now.t += delta;
   while (now && now.spoken < now.words.length && now.t >= now.words[now.spoken]) {
     const word = textEl.children[now.spoken]?.textContent ?? '';
-    murmur(lineAt(now.i).who, now.spoken, word.length, now.spoken === now.words.length - 1);
+    if (!now.o.hush) murmur(lineAt(now.i).who, now.spoken, word.length, now.spoken === now.words.length - 1);
     now.spoken++;
   }
   const { at, reach = REACH, auto } = now.o;
