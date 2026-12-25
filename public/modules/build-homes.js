@@ -140,7 +140,7 @@ function big() {
   const lantern = put('telescope', -46, LANTERN, 1, { yaw: 0.5, m: BRASS });
   put('spiral', -48, G, 0, { yaw: 3, m: IRON });
   const cap = LANTERN + S;
-  for (const [x, z, yaw] of [[-44, 4, 3], [-52, 4, 2], [-52, -4, 1], [-44, -4, 0]]) put('hip-half', x, cap, z, { yaw, m: TILE });
+  for (const [x, z, yaw] of [[-40, 4, 3], [-52, 8, 2], [-56, -4, 1], [-44, -8, 0]]) put('hip-half', x, cap, z, { yaw, m: TILE });
   for (const [x, z] of [[-56, 8], [-40, 8], [-56, -8], [-40, -8]]) for (let s = 0; s < 4; s++) if (s > 1 || x + z !== -48) put('post', x, G + s * S, z, { m: IRON });
 
   // ── Porch and balcony ──
