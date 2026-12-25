@@ -10,6 +10,7 @@ import { UPPER, WARD } from './neon-ward-plan.js';
 import { uniforms } from './neon-ward-glsl.js';
 import { createClubMusic } from './club-music.js';
 import { clubPhase } from './club.js';
+import { radioAt } from './neon-ward-finds.js';
 import { trainZ } from './neon-ward-train.js';
 
 const LOOKAHEAD_S = 0.3;
@@ -111,10 +112,14 @@ export function updateSound(/** @type {number} */ delta) {
   const t = ctx.currentTime;
   mixIn -= delta;
   const h = heard(p.x, p.y, p.z);
+  // A small radio, tuned to the only thing on.
+  const r = radioAt();
+  const close = r ? 0.34 * (1 - ease(Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z), 5, 46)) : 0;
+  if (close > h.gain) Object.assign(h, { gain: close, hz: Math.max(h.hz, 2300), room: 0.03 });
   if (mixIn <= 0) {
     mixIn = 0.1;
     const set = (/** @type {AudioParam} */ a, /** @type {number} */ v, glide = 0.18) => a.setTargetAtTime(v, t, glide);
-    const inside = h.hz > 700 || (p.y < 40 && h.room > 0.1);
+    const inside = (h.hz > 2400 && close < h.gain) || (p.y < 40 && h.room > 0.1);
     const near = 1 - ease(Math.hypot(p.x - WARD.x, p.z - WARD.z), 420, 620);
     set(rig.bus.gain, near);
     set(music.level, h.gain);

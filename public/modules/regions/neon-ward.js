@@ -18,8 +18,12 @@ import { clubPeople, createCrowd, streetPeople } from './neon-ward-people.js';
 import { buildRamen, initRamen, updateRamen } from './ramen.js';
 import { createTrain, updateTrain } from './neon-ward-train.js';
 import { createHead, updateHead } from './neon-ward-head.js';
+import { initFinds, updateFinds } from './neon-ward-finds.js';
+import { initCast, updateCast } from './neon-ward-cast.js';
 import { sleepSound, updateSound } from './neon-ward-sound.js';
 import { createFloor, createRain, createSteam, rainNow, updateFeet } from './neon-ward-weather.js';
+
+export { anchors } from './neon-ward-cast.js';
 
 const root = new THREE.Group();
 root.name = 'neon-ward';
@@ -105,6 +109,11 @@ export async function init() {
   initClub();
   initRamen(root);
   sendNet({ type: 'ward_state' });
+  initFinds(root);
+  initCast(root).then((filled) => {
+    // The booth's stand-in steps down when the real one arrives: they are last in the crowd.
+    if (filled.includes('dj')) /** @type {THREE.InstancedBufferGeometry} */ (/** @type {THREE.Mesh} */ (dancers).geometry).instanceCount--;
+  });
   createHead(root).catch((err) => console.warn('[ward] head', err));
   state.scene?.add(root);
   ready = true;
@@ -122,6 +131,8 @@ export function update(/** @type {number} */ delta) {
   updateRamen(delta);
   updateTrain(train);
   updateHead(delta);
+  updateFinds(delta);
+  updateCast(delta);
   updateSound(delta);
   const inside = !!cam && inRoom(cam);
   club.visible = !!cam && Math.hypot(cam.x - WARD.x + 80, cam.z - WARD.z + 210) < 110 && cam.y < 60;

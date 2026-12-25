@@ -42,7 +42,7 @@ const damp = (/** @type {number} */ rate, /** @type {number} */ dt) => 1 - Math.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const focus = new THREE.Vector3();
-const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, clear: 1, tilt: CAMERA_SKY_TILT };
+const view = { yaw: 0, pitch: CAMERA_PITCH_DEFAULT, distance: 0, roll: 0, fov: CAMERA_FOV, pull: 0, clear: 1, close: false, tilt: CAMERA_SKY_TILT };
 let trauma = 0;
 let settled = false;
 
@@ -183,6 +183,8 @@ function placeCamera(camera) {
   const clear = viewClear(focus, focus.x + Math.sin(view.yaw) * Math.cos(view.pitch) * d, focus.y + Math.sin(view.pitch) * d, focus.z + Math.cos(view.yaw) * Math.cos(view.pitch) * d);
   view.clear = Math.min(clear, view.clear + (1 - view.clear) * 0.06);
   d *= view.clear;
+  // Back against a wall: see past yourself, not into your own coat.
+  if (state.player && d < 5 !== view.close) state.player.visible = !(view.close = d < 5);
   const flat = Math.cos(view.pitch) * d;
   const x = focus.x + Math.sin(view.yaw) * flat;
   const z = focus.z + Math.cos(view.yaw) * flat;
