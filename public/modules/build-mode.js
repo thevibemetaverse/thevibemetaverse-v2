@@ -76,14 +76,18 @@ export function toggleBuild() {
   else start();
 }
 
-function start() {
-  if (state.gameState !== 'EXPLORING' || state.cameraOverride || carrying()) return;
-  house = siteHere();
+/** The house you could start on from where you stand. */
+export function within() {
+  if (state.gameState !== 'EXPLORING' || state.cameraOverride || carrying()) return null;
+  const h = siteHere();
   const p = state.player?.position;
-  if (!house || !p || Math.hypot(p.x - house.at.x, p.z - house.at.z) > LEAVE_AT && !allowed(house, p.x - house.at.x, p.z - house.at.z)) {
-    house = null;
-    return;
-  }
+  if (!h || !p) return null;
+  return Math.hypot(p.x - h.at.x, p.z - h.at.z) <= LEAVE_AT || allowed(h, p.x - h.at.x, p.z - h.at.z) ? h : null;
+}
+
+function start() {
+  house = within();
+  if (!house) return;
   state.buildMode = true;
   restoreDistance = state.orbitDistance;
   indoors = null;

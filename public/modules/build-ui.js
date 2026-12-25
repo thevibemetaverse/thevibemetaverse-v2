@@ -5,7 +5,7 @@ import { state } from './state.js';
 import { on } from './bus.js';
 import { el, onKey } from './ui.js';
 import { pieceGeometry } from './build-mesh.js';
-import { hand, place, setFree, stop, take, takeAway, turnHand, undoLast } from './build-mode.js';
+import { hand, place, setFree, stop, take, takeAway, turnHand, undoLast, toggleBuild, within } from './build-mode.js';
 import { crews, letIn } from './build-store.js';
 import { home } from './land.js';
 import { MATERIALS, PIECES, TINTS } from '../shared/pieces.js';
@@ -222,8 +222,23 @@ function icon(t, m, into) {
   else queue.push({ t, m, into: img });
 }
 
+/** Fingers have no B: on ground you can build on, one more button beside the board. */
+function offerTools(/** @type {number} */ delta) {
+  if (!state.isTouchDevice || (idle += delta) < 0.4) return;
+  idle = 0;
+  const can = !state.buildMode && !!within();
+  if (can === offering) return;
+  offering = can;
+  if (!tools) {
+    tools = touchButton('open', 'Build', '<path d="m13.5 9.5-8.8 8.8a1.8 1.8 0 0 0 2.5 2.5L16 12M11 6.5l3-3c2.2-.6 4.4 0 6 1.6l-1.6 1.7 1.8 1.8-3.4 3.4z"/>', toggleBuild);
+    document.body.append(tools);
+  }
+  tools.hidden = !can;
+}
+
 /** Two a frame, with the game's own renderer. */
 export function updateStrip(/** @type {number} */ delta) {
+  offerTools(delta);
   if (!house) return;
   still += delta;
   if (quiet !== still > QUIET_AFTER) {
@@ -296,6 +311,11 @@ function paint(job) {
   /** @type {HTMLImageElement} */ (job.into).src = url;
   return true;
 }
+
+let idle = 0;
+let offering = false;
+/** @type {HTMLButtonElement | null} */
+let tools = null;
 
 // ── Building together ─────────────────────────────────────────
 

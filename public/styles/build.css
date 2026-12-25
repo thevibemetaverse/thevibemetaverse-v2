@@ -32,7 +32,7 @@
 .build__brush[aria-pressed='true'] { opacity: 1; background: #ece6da24; box-shadow: inset 0 0 0 1px #ece6da66; }
 .build__friend { min-height: 40px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 4px; background: #0c0e13c7; }
 .build__friend[hidden] { display: none; }
-.build__hands, .build__touch--close { display: none; }
+.build__hands, .build__touch--close, .build__touch--open { display: none; }
 
 body.is-building #interact-prompt, body.is-building #hold-prompt { display: none; }
 
@@ -60,6 +60,8 @@ body.is-building #interact-prompt, body.is-building #hold-prompt { display: none
   .build__touch svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .build__touch--put { grid-column: 1 / -1; width: 72px; height: 72px; background: var(--accent); color: var(--accent-ink) !important; border: 0; }
   .build__touch--close { display: grid; position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(66px + var(--safe-t)); }
+  .build__touch--open:not([hidden]) { display: grid; position: fixed; z-index: 12; width: 58px; height: 58px; right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(172px + var(--safe-b)); color: var(--text); }
+  .build__touch--open[hidden] { display: none; }
   .build.is-free .build__touch--free { background: #ece6da; color: #0c0e13; }
   body.is-building #mobile-controls .touch-btn, body.is-building .menu-open { display: none; }
   body.is-building #joystick-zone { bottom: calc(144px + var(--safe-b)); }
@@ -68,6 +70,7 @@ body.is-building #interact-prompt, body.is-building #hold-prompt { display: none
   .build__hands { bottom: calc(118px + var(--safe-b)); grid-template-columns: repeat(5, 48px); align-items: end; }
   .build__touch { width: 48px; height: 48px; }
   .build__touch--put { grid-column: auto; width: 60px; height: 60px; }
+  .build__touch--open { right: calc(32px + env(safe-area-inset-right, 0px)) !important; bottom: calc(114px + var(--safe-b)) !important; }
   body.is-building #joystick-zone { bottom: calc(116px + var(--safe-b)); }
 }
 @media (prefers-reduced-motion: reduce) { .build { animation: none; } }
