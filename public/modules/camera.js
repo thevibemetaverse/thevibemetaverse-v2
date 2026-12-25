@@ -111,6 +111,7 @@ export function updateCamera(delta = 1 / 60) {
   }
   if (state.cameraOverride) {
     state.cameraOverride(camera, delta);
+    if (view.close) player.visible = !(view.close = false);
     settled = false;
     setSightline(0, 0, 0, 0);
     return;

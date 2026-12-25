@@ -23,6 +23,9 @@ Object.assign(SFX, {
 const SCALE = [0, 2, 4, 7, 9];
 const noteOf = (/** @type {number} */ n) => 2 ** ((SCALE[(n - 1) % 5] + 12 * Math.floor((n - 1) / 5)) / 12) * 0.75;
 
+/** Out of sight past this, unless it's lit. */
+const GONE_AT = 250;
+
 const b = { x: BALL.x, y: BALL.r, z: BALL.z, vx: 0, vy: 0, vz: 0 };
 /** What the server's position added when it last disagreed; it melts away. */
 const off = new THREE.Vector3();
@@ -102,10 +105,13 @@ export function initBall() {
 export function updateBall(/** @type {number} */ delta) {
   const p = body.pos;
   const near = Math.hypot(p.x - BALL.x, p.z - BALL.z) < 620;
-  root.visible = near;
+  // From the streets it would be a toy floating on the horizon. Only when it's lit is it there to be seen from afar.
+  const seen = sun > 0 ? 1 : 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - b.x, p.z - b.z), GONE_AT - 70, GONE_AT);
+  root.visible = near && seen > 0;
   if (!near) return;
   // Drawn lines catch the light there is; they aren't a light.
-  wire.material.opacity = 0.8 - env.night * 0.5;
+  wire.material.opacity = (0.8 - env.night * 0.5) * seen;
+  ball.scale.setScalar(0.4 + 0.6 * seen);
   wait -= delta;
   if (sun > 0) {
     sun = Math.max(0.001, sun - delta);
