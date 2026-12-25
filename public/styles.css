@@ -221,6 +221,10 @@ canvas { display: block; touch-action: none; }
   text-align: right;
   font-weight: 600;
 }
+.credits ul { margin: 0; padding: 0; list-style: none; }
+.credits li { padding: 3px 0; }
+.credits p { margin: 8px 0 0; }
+.credits a { color: inherit; }
 .settings-panel__mono {
   font-family: monospace;
   font-variant-numeric: tabular-nums;
