@@ -4,6 +4,8 @@ import { state } from './state.js';
 import { env } from './env.js';
 import { gltfLoader } from './loader.js';
 import { home } from './land.js';
+import { on } from './bus.js';
+import { ending, flag } from './story.js';
 import { keyDir, palette } from './sky.js';
 import { skyColors } from './lighting.js';
 import { getNoiseMap } from './terrain.js';
@@ -57,6 +59,10 @@ let share = 0;
 let wake = 0;
 let wakeNow = 0;
 let stir = 0;
+/** After he has been asked what he wants: most of the stone goes back to being lines. */
+let lighter = 0;
+let lighterNow = 0;
+let shareNow = 0;
 /** @type {THREE.BufferGeometry | null} */
 let geometry = null;
 /** @type {Promise<void> | null} */
@@ -249,7 +255,18 @@ let head = null;
 /** @type {(() => void)[]} */
 const far = [];
 
+/** How far he has come round, from what has been said to him. */
+function followStory() {
+  const end = ending();
+  setHeadWake(end === 'finish' ? 0 : end || flag('head_truth') ? 1 : flag('head_fifth') ? 0.66 : flag('head_2') ? 0.4 : flag('head_1') ? 0.16 : 0);
+  setHeadShare(end === 'ask' ? 0 : end ? 1 : flag('head_truth') ? 0.8 : 0);
+  lighter = end === 'ask' ? 1 : 0;
+  if (lighter) import('./regions/cold-storage-porch.js').then((m) => m.moveIn()).catch((err) => console.warn('[horizon]', err));
+}
+
 export function initHorizon() {
+  on('story:ready', followStory);
+  on('story:beat', followStory);
   for (const load of [() => import('./regions/cold-storage-far.js'), () => import('./regions/chip-mesa-far.js')]) {
     load().then((m) => { m.initFar(); far.push(m.updateFar); }).catch((err) => console.warn('[horizon]', err));
   }
@@ -371,7 +388,7 @@ export function updateHorizon(delta = 1 / 60) {
   for (const update of far) update();
   if (!camera || !head) return;
   const away = Math.hypot(camera.position.x - HEAD.x, camera.position.z - HEAD.z);
-  const close = 1 - THREE.MathUtils.smoothstep(away, 1100, 1700);
+  const close = 1 - THREE.MathUtils.smoothstep(away, 650, 1000);
   uniforms.uSeen.value = env.staged ? 0 : Math.max(close, home.lit ? Math.max(env.night, env.golden * 0.4) : 0);
   head.visible = uniforms.uSeen.value > 0.002;
   if (!head.visible) return;
@@ -379,7 +396,9 @@ export function updateHorizon(delta = 1 / 60) {
   uniforms.uVoid.value = Math.max(env.unloaded, env.night);
   const near = 1 - THREE.MathUtils.smoothstep(camera.position.distanceTo(CENTRE), NEAR, FAR);
   uniforms.uNear.value = near;
-  uniforms.uFront.value = Math.max(share * 1.12, near * UNFINISHED * 1.02);
+  shareNow += (share - shareNow) * (1 - Math.exp(-delta * 0.35));
+  lighterNow += (lighter - lighterNow) * (1 - Math.exp(-delta * 0.25));
+  uniforms.uFront.value = THREE.MathUtils.lerp(Math.max(shareNow * 1.12, near * UNFINISHED * 1.02), 0.27, lighterNow);
   stir = Math.max(0, stir - delta * 0.3);
   wakeNow += (wake - wakeNow) * (1 - Math.exp(-delta * 0.5));
   // Asleep: a flicker behind the stone, like someone dreaming.
