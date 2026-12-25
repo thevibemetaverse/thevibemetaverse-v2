@@ -45,7 +45,8 @@ export function updateEnv() {
   const a = env.phase * Math.PI * 2;
   // Both arc across the -Z half of the sky: that's where new arrivals are looking.
   // The sun swings toward -Z near the horizon so sunrise and sunset land in frame.
-  env.sunDir.set(Math.cos(a) * 0.85, Math.sin(a), -0.3 - 0.75 * Math.cos(a) ** 2).normalize();
+  // It never climbs far above 45 degrees: light that rakes across the ground is what gives it shape.
+  env.sunDir.set(Math.cos(a) * 0.85, Math.sin(a) * 0.62, -0.55 - 0.5 * Math.cos(a) ** 2).normalize();
   env.moonDir.set(-Math.cos(a) * 0.85, -Math.sin(a) * 0.45, -0.75).normalize();
   const h = env.sunDir.y;
   env.night = 1 - THREE.MathUtils.smoothstep(h, -0.22, 0.12);

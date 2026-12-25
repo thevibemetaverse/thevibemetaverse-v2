@@ -3,17 +3,14 @@ import * as THREE from 'three';
 import { state } from './state.js';
 import { env } from './env.js';
 import { horizonGlow, keyDir, palette, sceneToDisplay, updateSky } from './sky.js';
-import { isPostFxActive } from './postfx.js';
+import { isPostFxActive } from './quality.js';
+import { air } from './air.js';
 import {
-  FOG_DENSITY,
-  KEY_LIGHT_MIN_ELEVATION,
   KEY_LIGHT_STEP,
-  NOON_FOG_THINNING,
   REFLECTION_PHASE_STEP,
   SHADOW_DISTANCE,
   SHADOW_MAP_SIZE,
   SHADOW_NORMAL_BIAS,
-  SHADOW_RANGE,
   SHADOW_RANGE_LOW,
 } from './constants.js';
 
@@ -33,6 +30,12 @@ export const skyColors = {
   ambient: new THREE.Color(),
 };
 
+/** Lowest the key light sits (sine of elevation): long evening shadows that still fit the shadow camera. */
+const MIN_ELEVATION = 0.17;
+/** Half-width of the shadowed square. It sits ahead of the camera, where people look. */
+const SHADOW_REACH = 105;
+const SHADOW_AHEAD = 0.45;
+
 /** @type {THREE.DirectionalLight} */
 let keyLight;
 /** @type {THREE.HemisphereLight} */
@@ -44,8 +47,8 @@ export function setupLighting() {
   state.scene.add(hemisphere);
 
   const low = state.quality === 'low';
-  const range = low ? SHADOW_RANGE_LOW : SHADOW_RANGE;
-  const mapSize = low ? SHADOW_MAP_SIZE / 2 : SHADOW_MAP_SIZE;
+  const range = low ? SHADOW_RANGE_LOW : SHADOW_REACH;
+  const mapSize = low ? SHADOW_MAP_SIZE / 2 : state.quality === 'high' ? SHADOW_MAP_SIZE * 2 : SHADOW_MAP_SIZE;
   shadowTexel = (range * 2) / mapSize;
 
   keyLight = new THREE.DirectionalLight();
@@ -58,6 +61,7 @@ export function setupLighting() {
   });
   state.scene.add(keyLight, keyLight.target);
 
+  state.scene.environmentIntensity = 0.5;
   setupReflections();
   updateLighting();
 }
@@ -78,21 +82,36 @@ export function updateLighting() {
 }
 
 const view = new THREE.Vector3();
+const shown = new THREE.Color();
 
-/** Tint fog like the stretch of horizon the camera faces, so distant hills melt into it. */
+/** Hand the sky's colors and this hour's haze to the air (air.js), which every material shares. */
 function updateFog() {
   state.camera.getWorldDirection(view);
   const { sunDir } = env;
   const flat = Math.hypot(view.x, view.z) * Math.hypot(sunDir.x, sunDir.z);
   const facing = flat > 1e-4 ? (view.x * sunDir.x + view.z * sunDir.z) / flat : 0;
   skyColors.horizon.lerpColors(palette.horizon, palette.glow, horizonGlow(facing));
+  // Straight to the screen, three mixes fog in after tone mapping; in HDR, before it.
+  const direct = !isPostFxActive();
+  const put = (/** @type {THREE.Color} */ c, /** @type {number} */ at) => {
+    shown.copy(c);
+    if (direct) sceneToDisplay(shown).convertLinearToSRGB();
+    shown.toArray(air, at);
+  };
+  put(palette.horizon, 0);
+  put(palette.glow, 4);
+  air[3] = 1;
+  air[7] = 0.35 * (1 - env.night);
+  keyDir.toArray(air, 8);
+  air[11] = palette.haze;
+  air[12] = palette.mist;
+  air[13] = 0.13;
+  air[14] = env.shaderTime;
+  air[15] = 0;
+  // For shaders that only know three's own fog.
   state.scene.fog.color.copy(skyColors.horizon);
-  // three mixes fog in after tone mapping when drawing straight to the screen, but
-  // before it when drawing into the composer, where bright haze also reads thicker.
-  const postFx = isPostFxActive();
-  if (!postFx) sceneToDisplay(state.scene.fog.color);
-  const noon = Math.max(0, sunDir.y);
-  state.scene.fog.density = FOG_DENSITY * (postFx ? 0.65 : 1) * (1 - noon * NOON_FOG_THINNING);
+  if (direct) sceneToDisplay(state.scene.fog.color);
+  state.scene.fog.density = palette.haze * 0.9;
 }
 
 // --- Shadows ------------------------------------------------------------------
@@ -106,7 +125,7 @@ const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
 function aimKeyLight() {
   wanted.copy(keyDir);
-  wanted.y = Math.max(wanted.y, KEY_LIGHT_MIN_ELEVATION);
+  wanted.y = Math.max(wanted.y, MIN_ELEVATION);
   wanted.normalize();
   if (wanted.angleTo(aim) > KEY_LIGHT_STEP) aim.copy(wanted);
 
@@ -114,6 +133,9 @@ function aimKeyLight() {
   across.crossVectors(WORLD_UP, aim).normalize();
   up.crossVectors(aim, across);
   focus.copy(state.player?.position ?? state.camera.position);
+  state.camera.getWorldDirection(view);
+  focus.x += view.x * SHADOW_REACH * SHADOW_AHEAD;
+  focus.z += view.z * SHADOW_REACH * SHADOW_AHEAD;
   const snapX = Math.round(focus.dot(across) / shadowTexel) * shadowTexel;
   const snapY = Math.round(focus.dot(up) / shadowTexel) * shadowTexel;
   const depth = focus.dot(aim);

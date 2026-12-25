@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { ISLAND_RADIUS, PLAYER_SPAWN_Z, ZONES } from './constants.js';
 import { seededRandom } from './utils.js';
+import { GRASS_TONES } from './sky.js';
 import { LOAD_GLSL, loadUniforms } from './load-field.js';
 
 const { smoothstep, clamp } = THREE.MathUtils;
@@ -235,6 +236,7 @@ export const TERRAIN_GLSL = /* glsl */ `
   ${LOAD_GLSL}
   uniform sampler2D uTerrainMap;
   uniform sampler2D uNoiseMap;
+  uniform vec3 uGrass[3];
 
   // height, path, grass density, sand
   vec4 terrainAt(vec2 xz) {
@@ -243,18 +245,23 @@ export const TERRAIN_GLSL = /* glsl */ `
     return texture2D(uTerrainMap, xz / ${TERRAIN_MAP_SPAN.toFixed(1)} + 0.5);
   }
 
+  // 1 on the wide mown lawn along the Green's west side (lawnAmount() in JS).
+  float lawnAt(vec2 xz) {
+    return smoothstep(44.0, 78.0, -xz.x) * step(dot(xz, xz), 250000.0) * smoothstep(-0.05, 0.2, loadedAt(xz));
+  }
+
+  // Hollows are deep and cool, open ground lighter, and straw drifts across both in long streaks.
   vec3 grassTone(vec2 xz) {
-    float broad = texture2D(uNoiseMap, xz / 260.0).r;
-    float patches = texture2D(uNoiseMap, xz / 90.0).g;
-    vec3 deep = vec3(0.055, 0.21, 0.045);
-    vec3 fresh = vec3(0.17, 0.42, 0.06);
-    vec3 warm = vec3(0.33, 0.46, 0.08);
-    vec3 c = mix(deep, fresh, smoothstep(0.25, 0.7, broad));
-    return mix(c, warm, smoothstep(0.55, 0.9, patches) * 0.55);
+    float broad = texture2D(uNoiseMap, xz / 310.0).r;
+    float patches = texture2D(uNoiseMap, xz / 97.0).g;
+    float streak = texture2D(uNoiseMap, xz * vec2(1.0, 0.36) / 141.0 + 0.3).a;
+    vec3 c = mix(uGrass[0], uGrass[1], smoothstep(0.2, 0.75, broad * 0.6 + patches * 0.4));
+    c = mix(c, uGrass[2], smoothstep(0.46, 0.8, streak * 0.7 + broad * 0.35) * 0.75);
+    return mix(c, vec3(0.36, 0.56, 0.34) * (0.93 + 0.14 * broad), lawnAt(xz));
   }
 `;
 
 /** Uniforms required by {@link TERRAIN_GLSL}. */
 export function terrainUniforms() {
-  return { uTerrainMap: { value: getTerrainMap() }, uNoiseMap: { value: getNoiseMap() }, ...loadUniforms() };
+  return { uTerrainMap: { value: getTerrainMap() }, uNoiseMap: { value: getNoiseMap() }, uGrass: { value: GRASS_TONES }, ...loadUniforms() };
 }
