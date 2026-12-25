@@ -3,7 +3,7 @@
 Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 
 **Done and checked in a real browser**
-- Calm screen: no dock, pills, banners or tutorial; one menu (Tab or Esc)
+- Calm screen: no dock, pills, banners or tutorial; one menu (Tab or Esc). Tokens are the one counter, by the menu button
 - World 6,000 each way, the sea is gone, the unloaded plain, `load-field.js`, land and lots on the server
 - First view: the famous picture (`vista.js`, `opening.js`), then it unloads
 - Accounts (name and password), clothes

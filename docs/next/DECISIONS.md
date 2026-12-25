@@ -105,7 +105,8 @@
 
 ## Tokens
 
-- **One resource, one number.** On screen while you build, and for a moment when it changes. Never otherwise.
+- **One resource, one number.** In the top corner with its icon, on the strip while you build, and lit for a moment when it
+  changes. The owner asked for it: it's the one counter on an otherwise empty screen.
 - **Taking down gives back everything,** to whoever paid. A price should make you choose, not make you afraid to try.
 - **A first house is 90 of the 400 you start with.** Scarcity is for the big house, not the first evening.
 - **Racks make tokens, generators only make power.** So a good income is a wiring and cooling puzzle, which building already
