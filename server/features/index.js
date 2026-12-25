@@ -18,9 +18,10 @@ import { register as toys } from './toys.js';
 import { register as wonder } from './wonder.js';
 import { register as tokens } from './tokens.js';
 import { register as night } from './night.js';
+import { register as notes } from './notes.js';
 
 /** Order only matters for join hooks: progress stamps streaks before others read them, and an old home is moved before land says where home is. */
-const FEATURES = [progress, tokens, items, social, accounts, clothes, returning, land, builds, plots, race, events, fishing, story, ward, lake, run, toys, wonder, night];
+const FEATURES = [progress, tokens, items, social, accounts, clothes, returning, land, builds, plots, race, events, fishing, story, ward, lake, run, toys, wonder, night, notes];
 
 export function registerFeatures(hub) {
   for (const register of FEATURES) register(hub);

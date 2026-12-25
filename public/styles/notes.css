@@ -1,0 +1,35 @@
+/* A message someone left on the ground, or the one you're leaving. No box, like the rest of the talk (say.css). */
+.note {
+  position: fixed; left: 50%; bottom: calc(7vh + var(--safe-b, 0px)); transform: translateX(-50%); z-index: 16;
+  width: min(92vw, 640px); padding: 26px 30px 22px; display: grid; justify-items: center; gap: 12px; text-align: center;
+  color: var(--text); font-family: var(--font); animation: calm-in .3s ease;
+  background: radial-gradient(closest-side, #05070ba6, #05070b73 60%, transparent);
+}
+.note[hidden] { display: none; }
+.note__head { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: 13px; color: var(--text-dim); text-shadow: 0 1px 8px #000c; }
+.note__name { font-weight: 500; letter-spacing: .04em; color: var(--accent); overflow-wrap: anywhere; }
+.note__text { margin: 0; font-size: clamp(19px, 1.75vw, 25px); line-height: 1.42; text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 1px 14px #000e, 0 0 3px #000a; }
+.note__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; }
+.note__do { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text-dim); font: 400 15px var(--font); text-shadow: 0 1px 10px #000c; cursor: pointer; transition: color .15s; }
+.note__do:hover, .note__do:focus-visible { color: var(--text); outline: 0; text-decoration: underline; text-underline-offset: 4px; }
+.note__do:first-child { color: var(--text); }
+.note__do kbd { min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 4px; border: 1px solid #ece6da99; background: #0c0e1366; color: var(--text); font: 500 12px/1 var(--font); }
+.note__form { width: 100%; display: flex; align-items: baseline; border-bottom: 1px solid var(--line-strong); }
+.note__form:focus-within { border-color: var(--accent); }
+.note__input { flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: 400 21px var(--font); text-align: center; text-shadow: 0 1px 14px #000e; }
+.note__input::placeholder { color: var(--text-dim); }
+.note__count { width: 0; direction: rtl; font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.note__hint { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-dim); text-shadow: 0 1px 8px #000c; text-wrap: balance; }
+.note__hint.is-no { color: var(--accent); }
+/* Thumbs and the keyboard have the bottom of the screen. */
+@media (hover: none), (pointer: coarse) { .note { bottom: auto; top: calc(96px + var(--safe-t, 0px)); padding: 18px 16px 8px; border-radius: 6px; background: #05070ba6; } .note__do kbd { display: none; } }
+/* One thing at a time: chat steps back while you write. */
+body:has(.note:not([hidden])) .chat { visibility: hidden; }
+
+.notes p { margin: 0; line-height: 1.5; }
+.notes__sum, .notes__about, .notes__none { color: var(--text-dim); }
+.notes__list { list-style: none; margin: 14px 0 0; padding: 0; }
+.notes__row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.notes__text { overflow-wrap: anywhere; }
+.notes__about { font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .note { animation: none; } }
