@@ -17,6 +17,17 @@
   color: var(--text); font: 400 16px/1 var(--font); text-shadow: 0 1px 12px #000c, 0 0 2px #0008; white-space: nowrap; text-decoration: underline; text-decoration-color: #ece6da66; text-underline-offset: 5px; cursor: pointer; }
 .picture-return:hover, .picture-return:focus-visible { text-decoration-color: currentColor; }
 
+/* Welcome back: your name, beside you at home, over the hills in the picture. */
+.greeting { position: fixed; left: 50%; transform: translateX(-50%); z-index: 15; width: min(90vw, 720px); text-align: center; color: var(--text); font-family: var(--font); text-shadow: 0 1px 16px #000c, 0 0 3px #0008; pointer-events: none; transition: opacity .8s; animation: calm-in 1.2s ease; }
+/* Beside you: what people say goes along the bottom, the night along the top. On a phone, between the night and your head. */
+.greeting--home { left: 9vw; top: 50%; transform: translateY(-50%); width: 30vw; text-align: left; }
+@media (max-width: 720px), (orientation: portrait) { .greeting--home { left: 5vw; top: calc(21vh + var(--safe-t)); transform: none; width: 90vw; text-align: center; } }
+.greeting--picture { top: calc(6vh + var(--safe-t)); }
+.greeting.is-over { opacity: 0; }
+.greeting__line { font-size: 18px; line-height: 1.4; }
+.greeting__name { font-size: clamp(32px, 5vw, 54px); font-weight: 300; line-height: 1.15; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .greeting { animation: none; transition-duration: .01s; } }
+
 #interact-prompt, #hold-prompt {
   position: fixed; left: 50%; bottom: calc(15vh + var(--safe-b)); top: auto; transform: translateX(-50%); z-index: 15;
   display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 0; border-radius: 4px; box-shadow: none;

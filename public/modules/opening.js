@@ -7,6 +7,7 @@ import { arrive } from './player.js';
 import { home } from './land.js';
 import { beenHere, onNet, sendNet } from './net.js';
 import { openReturn } from './account.js';
+import { endWelcomeBack, greetAtHome, sayWelcomeBack, updateGreeting } from './greeting.js';
 import { el, openPanelId } from './ui.js';
 import { whisper } from './say.js';
 import { setNametagsHidden } from './nametag.js';
@@ -18,7 +19,7 @@ import { terrainHeight } from './terrain.js';
 import { LOTS, arrivalOf } from '../shared/land.js';
 
 /**
- * The first thing you see. With a home, it's your own street: no picture, nothing to press.
+ * The first thing you see. With a home, it's your own street and a welcome: no picture, nothing to press.
  * Without one, it's the picture. You, the tower, the cathedral, hills like felt, a flat blue sky.
  * It holds until you touch something. Then it unloads around you, and you're standing on the last bit
  * of ground with a dead streetlight. On a browser that doesn't know you, a line under it opens your home.
@@ -58,7 +59,7 @@ function frameSelfie(/** @type {THREE.PerspectiveCamera} */ camera) {
 /** Nobody has to sign in, so it's one quiet line, and touching anything else starts as before. */
 function offerReturn() {
   if (home.lit || state.account) return;
-  door = /** @type {HTMLButtonElement} */ (el('button', 'picture-return', 'I’ve been here before'));
+  door = /** @type {HTMLButtonElement} */ (el('button', 'picture-return', beenHere ? 'I already have a home' : 'I’ve been here before'));
   door.type = 'button';
   door.addEventListener('click', openReturn);
   document.body.append(door);
@@ -75,12 +76,14 @@ function showPicture() {
   state.avatar?.playEmote('selfie');
   setNametagsHidden(true);
   offerReturn();
+  if (beenHere) sayWelcomeBack('picture');
 }
 
 function leavePicture() {
   if (stage !== 'picture') return;
   door?.remove();
   door = null;
+  endWelcomeBack();
   stage = 'leaving';
   since = 0;
   if (home.lit) veil?.classList.add('is-quick');
@@ -114,6 +117,7 @@ function goHome() {
   setNametagsHidden(false);
   standAt(home.lot);
   if (!home.lit) env.unloaded = 1;
+  else if (beenHere) greetAtHome();
   state.keys = {};
   state.gameState = 'EXPLORING';
   sendNet({ type: 'emote', id: 'rest' });
@@ -183,6 +187,7 @@ export function initOpening() {
 }
 
 export function updateOpening(/** @type {number} */ delta) {
+  updateGreeting(delta);
   if (stage !== 'picture' && stage !== 'leaving') return;
   since += delta;
   if (stage === 'picture') return;
