@@ -4,8 +4,11 @@
  * (mesh, player physics, grass, water depth, tree placement) reads it from here.
  */
 import * as THREE from 'three';
-import { ISLAND_RADIUS, PLAYER_SPAWN_Z, ZONES } from './constants.js';
+import { ISLAND_RADIUS, ZONES } from './constants.js';
+import { DOMES } from '../shared/land.js';
+import { FIRST_MAST, HILLTOP, TRAM_STOP } from './green-places.js';
 import { seededRandom } from './utils.js';
+import { GRASS_TONES } from './sky.js';
 import { LOAD_GLSL, loadUniforms } from './load-field.js';
 
 const { smoothstep, clamp } = THREE.MathUtils;
@@ -14,34 +17,31 @@ const LAKE_DEPTH = 9;
 /** Hills have settled to flat ground this far inside the edge. */
 const BEACH_INLAND = 28;
 
-/** Rounded hills: [x, z, radius, height]. Kept clear of ZONES, the portal field and the tower. */
+/**
+ * Rounded hills: [x, z, radius, height]. The north is lawn, so the landmarks show; the tall one in the
+ * south-east is the climb.
+ */
 const HILLS = [
-  [184, -110, 60, 23],
   [226, -60, 42, 12],
   [-214, -70, 56, 23],
   [-234, 4, 42, 11],
-  [112, -52, 30, 6],
-  [-104, -76, 32, 7],
-  [8, 204, 68, 19],
-  [84, 204, 54, 14],
-  [-70, 208, 56, 20],
-  [-132, 186, 46, 13],
-  [140, 176, 48, 13],
+  [HILLTOP.x, HILLTOP.z, 74, 34],
+  [HILLTOP.x + 5, HILLTOP.z + 3, 40, 11],
+  [204, 140, 44, 11],
+  [-222, 168, 46, 12],
+  [-60, 128, 34, 5],
 ];
 
 /** Walking routes as quadratic curves: [from, bend, to, half width]. */
 const PATHS = [
-  [[0, PLAYER_SPAWN_Z + 6], [0, 90], [0, 70], 5],
-  [[14, 64], [30, 92], [52, 101], 3.6],
-  [[-14, 66], [-26, 84], [-52, 92], 3.6],
-  [[-52, 92], [-82, 106], [-114, 95], 3.4],
-  [[22, 44], [54, 30], [94, 29], 4],
-  [[80, 98], [86, 92], [94, 91], 3.6],
-  [[0, 24], [2, 4], [0, -18], 4.4],
-  [[-1, 2], [-30, 14], [-72, 2], 3],
-  [[1, 2], [30, 10], [62, -8], 3],
-  [[2, -14], [52, -70], [26, -142], 2.6],
-  [[26, -142], [16, -176], [-12, -200], 2.2],
+  [[0, 304], [-22, 190], [-2, 72], 3.6],
+  [[-22, 54], [-66, 58], [-113, 94], 3],
+  [[-304, 44], [-200, 34], [-66, 62], 2.8],
+  [[23, 44], [104, 24], [182, 33], 3],
+  [[230, 32], [264, 18], [304, 14], 3],
+  [[16, 64], [60, 72], [118, 78], 2.7],
+  [[118, 78], [172, 80], [176, 132], 2.6],
+  [[176, 132], [180, 180], [138, 183], 2.3],
 ];
 const PATH_STEPS = 10;
 const paths = PATHS.map(([a, b, c, w]) => createPath(a, b, c, w));
@@ -99,9 +99,24 @@ export function terrainHeight(/** @type {number} */ x, /** @type {number} */ z, 
     const t = ((x - hx) * (x - hx) + (z - hz) * (z - hz)) / (r * r);
     if (t < 1) h += top * (1 - t) * (1 - t);
   }
-  // Seaside hills settle down before the beach begins.
+  // Nothing in nature is flat: a slow swell everywhere people didn't level the ground.
+  const wild = (1 - lawnAmount(x, z)) * clear(x, z, ZONES.PLAZA) * clear(x, z, ZONES.LAKE) * clear(x, z, FIRST_MAST)
+    * (1 - smoothstep(z, 130, 160) * (1 - smoothstep(x, 40, 80)));
+  if (wild > 0) h += wild * Math.max(0, 1.1 + 1.3 * Math.sin(x * 0.043 + 1) * Math.sin(z * 0.051) + 0.8 * Math.sin(x * 0.083 + z * 0.067));
+  // Hills settle down before the streets begin.
+  h *= 1 - tramStop(x, z);
   return h && h * (1 - smoothstep(coast, -BEACH_INLAND - 40, -BEACH_INLAND));
 }
+
+/** 1 on the levelled ground of the tram stop. */
+export function tramStop(/** @type {number} */ x, /** @type {number} */ z, soft = 22) {
+  const s = TRAM_STOP;
+  return 1 - smoothstep(Math.hypot(Math.max(s.minX - x, 0, x - s.maxX), Math.max(s.minZ - z, 0, z - s.maxZ)), 0, soft);
+}
+
+/** 0 inside a round place, 1 well outside it. */
+const clear = (/** @type {number} */ x, /** @type {number} */ z, /** @type {{ x: number, z: number, r: number }} */ c) =>
+  smoothstep(Math.hypot(x - c.x, z - c.z), c.r + 2, c.r + 34);
 
 /** The open lawn in front of the tower: mown, no path, nothing wild. 1 inside, fading out at the edges. */
 export function lawnAmount(/** @type {number} */ x, /** @type {number} */ z) {
@@ -122,18 +137,22 @@ export function pathAmount(/** @type {number} */ x, /** @type {number} */ z) {
   return best;
 }
 
-const ROUND_ZONES = [ZONES.PLAZA, ZONES.LAKE, ZONES.PULSE, ZONES.RACE];
+const ROUND_ZONES = [ZONES.PLAZA, ZONES.LAKE, ZONES.PULSE, FIRST_MAST];
 
 /** True when (x, z) is within `margin` of any named zone. */
 export function inZone(/** @type {number} */ x, /** @type {number} */ z, margin = 0) {
-  const n = ZONES.NEIGHBORHOOD;
-  if (Math.abs(x - n.x) < n.halfX + margin && Math.abs(z - n.z) < n.halfZ + margin) return true;
   return ROUND_ZONES.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + margin) ** 2);
 }
 
 /** 1 where wild grass grows, 0 in zones, on paths and on sand. */
 function grassAmount(x, z) {
-  if (inZone(x, z, 0.8)) return 0;
+  if (Math.hypot(x - ZONES.LAKE.x, z - ZONES.LAKE.z) < ZONES.LAKE.r + 0.8) return 0;
+  if (x > 84 && x < 127 && z > 89.5 && z < 102.5) return 0; // under the platform
+  // Grass has been winning against the old paving for years: thick at the rim, thin where people stand.
+  for (const c of [ZONES.PLAZA, FIRST_MAST]) {
+    const d = Math.hypot(x - c.x, z - c.z) / c.r;
+    if (d < 1) return 0.62 * smoothstep(d, 0.72, 1);
+  }
   return (1 - smoothstep(pathAmount(x, z), 0.05, 0.5));
 }
 
@@ -173,6 +192,27 @@ export function getTerrainMap() {
   terrainMap.minFilter = terrainMap.magFilter = THREE.LinearFilter;
   terrainMap.needsUpdate = true;
   return terrainMap;
+}
+
+const SHADE_SIZE = 512;
+const shade = new Uint8Array(SHADE_SIZE * SHADE_SIZE).fill(255);
+const shadeMap = new THREE.DataTexture(shade, SHADE_SIZE, SHADE_SIZE, THREE.RedFormat);
+shadeMap.minFilter = shadeMap.magFilter = THREE.LinearFilter;
+shadeMap.needsUpdate = true;
+
+/** Darken the ground under something that stands on it, for good: it still reads where real shadows end. */
+export function paintShade(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, amount = 0.4) {
+  const unit = SHADE_SIZE / TERRAIN_MAP_SPAN;
+  const cx = (x / TERRAIN_MAP_SPAN + 0.5) * SHADE_SIZE;
+  const cz = (z / TERRAIN_MAP_SPAN + 0.5) * SHADE_SIZE;
+  const reach = r * unit;
+  for (let j = Math.max(0, Math.floor(cz - reach)); j <= Math.min(SHADE_SIZE - 1, cz + reach); j++) {
+    for (let i = Math.max(0, Math.floor(cx - reach)); i <= Math.min(SHADE_SIZE - 1, cx + reach); i++) {
+      const k = 1 - Math.hypot(i + 0.5 - cx, j + 0.5 - cz) / reach;
+      if (k > 0) shade[j * SHADE_SIZE + i] *= 1 - amount * smoothstep(k, 0, 0.8);
+    }
+  }
+  shadeMap.needsUpdate = true;
 }
 
 export const NOISE_SIZE = 256;
@@ -236,26 +276,42 @@ export const TERRAIN_GLSL = /* glsl */ `
   ${LOAD_GLSL}
   uniform sampler2D uTerrainMap;
   uniform sampler2D uNoiseMap;
+  uniform sampler2D uShadeMap;
+  uniform vec3 uGrass[3];
+
+  float shadeAt(vec2 xz) { return dot(xz, xz) > 105000.0 ? 1.0 : textureLod(uShadeMap, xz / ${TERRAIN_MAP_SPAN.toFixed(1)} + 0.5, 0.0).r; }
+
+  float lawnAt(vec2 xz);
 
   // height, path, grass density, sand
   vec4 terrainAt(vec2 xz) {
     // Past the baked map the world is flat: only the biome decides what grows.
-    if (dot(xz, xz) > 105000.0) return vec4(0.0, 0.0, biomeAt(xz) == 1 ? smoothstep(-0.05, 0.25, loadedAt(xz)) : 0.0, 0.0);
+    if (dot(xz, xz) > 105000.0) return vec4(0.0, 0.0, biomeAt(xz) == 1 ? 1.0 - lawnAt(xz) : 0.0, 0.0);
     return texture2D(uTerrainMap, xz / ${TERRAIN_MAP_SPAN.toFixed(1)} + 0.5);
   }
 
+  const vec3 DOME_AT[${DOMES.length}] = vec3[](${DOMES.map(([x, z, r]) => `vec3(${x.toFixed(1)}, ${z.toFixed(1)}, ${r.toFixed(1)})`).join(', ')});
+  // lawnAmount() in JS, plus the ground the great domes stand on.
+  float lawnAt(vec2 xz) {
+    float near = (1.0 - smoothstep(120.0, 170.0, abs(xz.x + 4.0))) * (1.0 - smoothstep(118.0, 150.0, abs(xz.y + 112.0)));
+    if (xz.y > -160.0 || dot(xz, xz) > 340000.0) return near;
+    float domes = 1.0;
+    for (int i = 0; i < ${DOMES.length}; i++) domes = min(domes, (distance(xz, DOME_AT[i].xy) - DOME_AT[i].z) / 40.0);
+    return max(near, 1.0 - smoothstep(0.05, 0.5, max(domes, 0.0)));
+  }
+
+  // Hollows are deep and cool, open ground lighter, and straw drifts across both in long streaks.
   vec3 grassTone(vec2 xz) {
-    float broad = texture2D(uNoiseMap, xz / 260.0).r;
-    float patches = texture2D(uNoiseMap, xz / 90.0).g;
-    vec3 deep = vec3(0.055, 0.21, 0.045);
-    vec3 fresh = vec3(0.17, 0.42, 0.06);
-    vec3 warm = vec3(0.33, 0.46, 0.08);
-    vec3 c = mix(deep, fresh, smoothstep(0.25, 0.7, broad));
-    return mix(c, warm, smoothstep(0.55, 0.9, patches) * 0.55);
+    float broad = texture2D(uNoiseMap, xz / 310.0).r;
+    float patches = texture2D(uNoiseMap, xz / 97.0).g;
+    float streak = texture2D(uNoiseMap, xz * vec2(1.0, 0.36) / 141.0 + 0.3).a;
+    vec3 c = mix(uGrass[0], uGrass[1], smoothstep(0.2, 0.75, broad * 0.6 + patches * 0.4));
+    c = mix(c, uGrass[2], smoothstep(0.46, 0.8, streak * 0.7 + broad * 0.35) * 0.75);
+    return mix(c, vec3(0.115, 0.27, 0.13) * (0.92 + 0.16 * broad), lawnAt(xz));
   }
 `;
 
 /** Uniforms required by {@link TERRAIN_GLSL}. */
 export function terrainUniforms() {
-  return { uTerrainMap: { value: getTerrainMap() }, uNoiseMap: { value: getNoiseMap() }, ...loadUniforms() };
+  return { uTerrainMap: { value: getTerrainMap() }, uNoiseMap: { value: getNoiseMap() }, uShadeMap: { value: shadeMap }, uGrass: { value: GRASS_TONES }, ...loadUniforms() };
 }

@@ -14,6 +14,9 @@ const MIN_PIXEL_RATIO = 0.6;
 const SLOW_MS = 21;
 const FAST_MS = 14;
 
+/** Whether the scene is drawn into the HDR buffer (postfx.js) rather than straight to the screen. */
+export const isPostFxActive = () => state.quality !== 'low' && !state.renderer?.xr?.isPresenting;
+
 let frames = 0;
 let elapsed = 0;
 let ratio = 1;

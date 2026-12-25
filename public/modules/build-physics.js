@@ -9,7 +9,8 @@ const CELL = 8;
 const HEAD = 9.2;
 
 /**
- * A solid in its piece's yaw frame. @typedef {{ slot: number, x: number, y: number, z: number, cos: number, sin: number, s: any[], see: boolean, slope: boolean, stamp: number }} Block
+ * A solid in its piece's yaw frame. @typedef {{ slot: number, soft: boolean, step: number, x: number, y: number, z: number, cos: number, sin: number, s: any[], see: boolean, slope: boolean, stamp: number }} Block
+ * step: treads wind so tightly that the one after next is already underfoot
  */
 
 const COS = Array.from({ length: YAWS }, (_, i) => Math.cos((i / YAWS) * Math.PI * 2));
@@ -55,10 +56,11 @@ export class BuildCollider {
   }
 
   /** @param {number} slot @param {import('../shared/pieces.js').Piece} p */
-  add(slot, p) {
+  add(slot, p, open = false) {
     this.remove(slot);
     const d = PIECES[p.t];
-    if (d.key === 'rug' || d.key === 'neon' || d.key === 'socket') return;
+    // You can pick these out, never walk into them.
+    const soft = open || SOFT.has(d.key);
     const see = d.bears && d.group !== 'stairs' && d.group !== 'frame' && d.key !== 'parapet' && d.key !== 'wall-low' && d.key !== 'wall-quarter';
     const tilt = tiltOf(p.turn) % TILTS;
     /** @type {Block[]} */
@@ -67,7 +69,7 @@ export class BuildCollider {
       const { s, flip } = tilted(raw, tilt);
       const yaw = (yawOf(p.turn) + (flip ? YAWS / 2 : 0)) % YAWS;
       const slope = s[6] === 'ramp' || s[6] === 'hip' || s[6] === 'valley';
-      const b = { slot, x: p.x, y: p.y, z: p.z, cos: COS[yaw], sin: SIN[yaw], s, see: see && (s[6] !== 'glass' || d.group === 'wall'), slope, stamp: 0 };
+      const b = { slot, soft, step: d.key === 'spiral' ? 1.6 : 0, x: p.x, y: p.y, z: p.z, cos: COS[yaw], sin: SIN[yaw], s, see: see && !open && (s[6] !== 'glass' || d.group === 'wall'), slope, stamp: 0 };
       blocks.push(b);
       const cx = (s[0] + s[3]) / 2;
       const cz = (s[2] + s[5]) / 2;
@@ -101,10 +103,9 @@ export class BuildCollider {
     for (const b of blocks) b.slot = -1;
   }
 
-  /** Open doors let you through. @param {number} slot @param {boolean} open @param {import('../shared/pieces.js').Piece} p */
+  /** Open doors let you through, and can still be picked. @param {number} slot @param {boolean} open @param {import('../shared/pieces.js').Piece} p */
   setDoor(slot, open, p) {
-    if (open) this.remove(slot);
-    else this.add(slot, p);
+    this.add(slot, p, open);
   }
 
   #cell(/** @type {number} */ x, /** @type {number} */ z) {
@@ -138,6 +139,7 @@ export class BuildCollider {
     const list = this.#cell(x, z);
     if (!list) return best;
     for (const b of list) {
+      if (b.soft) continue;
       const lx = b.cos * (x - b.x) - b.sin * (z - b.z);
       const lz = b.sin * (x - b.x) + b.cos * (z - b.z);
       const { s } = b;
@@ -160,7 +162,7 @@ export class BuildCollider {
         const list = this.#cell((i + 0.5) * CELL, (k + 0.5) * CELL);
         if (!list) continue;
         for (const b of list) {
-          if (b.stamp === this.stamp) continue;
+          if (b.soft || b.stamp === this.stamp) continue;
           b.stamp = this.stamp;
           const { s } = b;
           let lx = b.cos * (x - b.x) - b.sin * (z - b.z);
@@ -173,7 +175,7 @@ export class BuildCollider {
           if (d2 >= radius * radius || outside(s, lx, lz, radius)) continue;
           const top = b.y + (b.slope ? slopeTop(s, nx, nz) : s[4]);
           const low = b.slope ? top - s[7] : b.y + s[1];
-          if (y + STEP_UP >= top || y + height <= low) continue;
+          if (y + STEP_UP + b.step >= top || y + height <= low) continue;
           const over = y + height - low;
           if (d2 < 1e-8) {
             // Overhead: jumping into a ceiling, or walking in under a slope.
@@ -251,6 +253,7 @@ export class BuildCollider {
   dispose() { this.off(); }
 }
 
+const SOFT = new Set(['rug', 'neon', 'socket', 'sconce', 'picture', 'panel-light', 'pendant']);
 const here = { x: 0, z: 0 };
 const hit = { slot: -1, normal: [0, 1, 0] };
 const face = { x: 0, y: 0, z: 0 };

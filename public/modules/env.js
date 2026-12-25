@@ -23,6 +23,8 @@ export const env = {
   shaderTime: 0,
   /** 0 on loaded ground, 1 out where nothing has loaded. Set by land.js. */
   unloaded: 0,
+  /** 0 in the open world, 1 deep in Neon Ward, where it is always 3 a.m. Set by regions/neon-ward-skyline.js. */
+  gloom: 0,
   /** 1 while the opening picture holds: flat noon light from behind the camera. Set by opening.js. */
   staged: 0,
 };
@@ -45,9 +47,10 @@ export function updateEnv() {
       : 0.5 + ((raw - DAY_SHARE) / (1 - DAY_SHARE)) * 0.5;
 
   const a = env.phase * Math.PI * 2;
-  // Both arc across the -Z half of the sky: that's where new arrivals are looking.
-  // The sun swings toward -Z near the horizon so sunrise and sunset land in frame.
-  env.sunDir.set(Math.cos(a) * 0.85, Math.sin(a), -0.3 - 0.75 * Math.cos(a) ** 2).normalize();
+  // At noon the sun stands in the south, behind anyone facing the landmarks. Toward the horizon it swings north,
+  // so sunrise and sunset happen behind them.
+  // It never climbs far above 45 degrees: light that rakes across the ground is what gives it shape.
+  env.sunDir.set(Math.cos(a) * 0.85, Math.sin(a) * 0.62, 0.62 - 1.25 * Math.cos(a) ** 2).normalize();
   env.moonDir.set(-Math.cos(a) * 0.85, -Math.sin(a) * 0.45, -0.75).normalize();
   if (env.staged > 0) {
     env.phase = 0.2;
@@ -55,6 +58,7 @@ export function updateEnv() {
   }
   const h = env.sunDir.y;
   env.night = 1 - THREE.MathUtils.smoothstep(h, -0.22, 0.12);
-  env.golden = Math.exp(-((h / 0.2) ** 2));
+  env.golden = Math.exp(-((h / 0.2) ** 2)) * (1 - env.gloom);
+  env.night = Math.max(env.night, env.gloom);
   env.shaderTime = (performance.now() / 1000) % 1000;
 }

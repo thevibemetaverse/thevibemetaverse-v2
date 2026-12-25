@@ -46,11 +46,14 @@ import { initOpening, updateOpening } from './opening.js';
 import { initAccount } from './account.js';
 import { initMenu } from './menu.js';
 import { initBuild, updateBuild } from './build.js';
+import { initGreen, updateGreen } from './green.js';
+import { initWeather, updateWeather } from './weather.js';
 import { initStory } from './story.js';
 import { initSay, updateSay } from './say.js';
 import { initNpcs, updateNpcs } from './npc.js';
 import { initNeighbors, updateNeighbors } from './neighbors.js';
 import { initGreenFolk, updateGreenFolk } from './npc-green.js';
+import { initWonder, updateWonder } from './wonder.js';
 
 /**
  * One broken feature must never cost someone the whole world: a feature that
@@ -85,6 +88,9 @@ const FEATURES = [
   ['green-folk', initGreenFolk, updateGreenFolk],
   ['npcs', initNpcs, updateNpcs],
   ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
+  ['wonder', initWonder, updateWonder], // after land, before weather
+  ['weather', initWeather, updateWeather],
+  ['green', initGreen, updateGreen],
   ['water', initWater, updateWater],
   ['critters', initCritters, updateCritters],
   ['clothes', initClothes, () => {}],

@@ -63,6 +63,13 @@ export function biomeAt(x, z) {
   return isLoaded(x, z) ? data[texel(tileOf(x), tileOf(z)) + 1] || BIOME.GREEN : 0;
 }
 
+/** What the tile at (x, z) is, or is about to be when the wave reaches it; 0 for nothing. @param {number} x @param {number} z */
+export function tileBiome(x, z) {
+  const tx = tileOf(x);
+  const tz = tileOf(z);
+  return inMap(tx, tz) && data[texel(tx, tz)] ? data[texel(tx, tz) + 1] : 0;
+}
+
 /** Mark tiles loaded without any show. @param {number[]} flat - tx, tz, biome, … */
 export function setTiles(flat) {
   for (let i = 0; i < flat.length; i += 3) {
@@ -146,7 +153,9 @@ export const LOAD_GLSL = /* glsl */ `
     float d = uWaves[w - 1].z - distance(xz, uWaves[w - 1].xy);
     return exp(-abs(d) / 9.0);
   }
-  const vec3 WIRE = vec3(0.16, 0.62, 0.78);
+  // What hasn't loaded is drawn, not built: pale survey ink. The front that builds it carries the lamp's warmth.
+  const vec3 WIRE = vec3(0.30, 0.50, 0.60);
+  const vec3 FRONT = vec3(1.0, 0.56, 0.24);
   #endif
 `;
 
@@ -181,7 +190,9 @@ export function patchLoad(material) {
         vLoad = loadWorld.xyz;
         #include <project_vertex>
         float rise = 1.0 - smoothstep(0.0, 1.3, loadedAt(loadWorld.xz));
-        if (rise > 0.0 && waveGlow(loadWorld.xz) > 0.002) {
+        // What already stands on the patch stays put when the wave leaves it.
+        bool rooted = uPatch.z > 0.0 && distance(loadWorld.xz, uPatch.xy) < uPatch.z;
+        if (!rooted && rise > 0.0 && waveGlow(loadWorld.xz) > 0.002) {
           gl_Position = projectionMatrix * viewMatrix * vec4(loadWorld.x, loadWorld.y * (1.0 - rise * rise * 0.85), loadWorld.z, 1.0);
         }`);
     shader.fragmentShader = shader.fragmentShader
@@ -190,14 +201,15 @@ export function patchLoad(material) {
         float solid = loadedAt(vLoad.xz);
         float front = waveGlow(vLoad.xz);
         if (solid < 0.0) {
-          vec3 q = abs(fract(vLoad / 4.0 - 0.5) - 0.5) * 4.0;
+          vec3 span = vec3(8.0, 1.6, 8.0);
+          vec3 q = abs(fract(vLoad / span - 0.5) - 0.5) * span;
           vec3 qw = fwidth(vLoad) * 1.1 + 0.02;
           vec3 ql = 1.0 - smoothstep(vec3(0.0), qw, q);
-          if (max(ql.y, max(ql.x, ql.z) * 0.8) < 0.5) discard;
+          if (max(ql.y * step(qw.y, 0.8), max(ql.x, ql.z)) < 0.5) discard;
         }`)
       .replace('#include <opaque_fragment>', /* glsl */ `
-        if (solid < 0.0) outgoingLight = WIRE * 0.55;
-        outgoingLight += WIRE * front * 2.2;
+        if (solid < 0.0) outgoingLight = WIRE * 0.5;
+        outgoingLight += FRONT * front * front * 1.7;
         #include <opaque_fragment>`);
   };
   const key = material.customProgramCacheKey?.bind(material);

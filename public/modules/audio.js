@@ -46,6 +46,8 @@ const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5
 
 /** @type {Engine | null} */
 let engine = null;
+/** For places that bring their own sound. */
+export const getAudio = () => engine;
 let muted = false;
 /** @type {HTMLButtonElement | null} */
 let muteButton = null;
@@ -403,7 +405,7 @@ function updateMix(/** @type {Engine} */ { ctx, music, beds, windTone }) {
   const toPulse = Math.hypot(p.x - PULSE.x, p.y * 0.8, p.z - PULSE.z);
   const near = 1 - smooth(toPulse, PULSE.r * 0.9, PULSE_AUDIBLE_DIST);
   const height = smooth(p.y, 25, 150);
-  music.setMix({ pulse: near, island: 1 - smooth(near, 0.12, 0.75), night: env.night, golden: env.golden, height });
+  music.setMix({ pulse: near, island: (1 - smooth(near, 0.12, 0.75)) * (1 - env.gloom), night: env.night, golden: env.golden, height });
 
   const outside = 1 - near * 0.85;
   const low = 1 - smooth(p.y, 12, 70);
@@ -419,7 +421,7 @@ function updateMix(/** @type {Engine} */ { ctx, music, beds, windTone }) {
   const toLake = Math.hypot(p.x - LAKE.x, p.z - LAKE.z) - LAKE.r;
   const ripple = 0.5 + 0.5 * Math.sin(t * 2.3 + Math.sin(t * 0.9) * 2);
   set(beds.lap.gain, (1 - smooth(toLake, -10, 36)) * low * 0.05 * ripple, 0.22);
-  set(beds.crickets.gain, smooth(env.night, 0.45, 0.95) * low * 0.018 * outside * (1 - smooth(coastDistance(p.x, p.z), -20, 10)), 1);
+  set(beds.crickets.gain, smooth(env.night, 0.45, 0.95) * low * 0.018 * outside * (1 - env.gloom) * (1 - smooth(coastDistance(p.x, p.z), -20, 10)), 1);
 }
 
 const perch = { x: 0, y: 0, z: 0 };

@@ -12,9 +12,11 @@
  * @property {(pos: import('three').Vector3, delta: number) => void} [carry]
  *   Called each frame while this provider's surface is what the player stands on
  *   (moving platforms: apply this frame's platform motion to `pos`).
- * @property {(from: import('three').Vector3, to: import('three').Vector3) => number} [sight]
+ * @property {(from: { x: number, y: number, z: number }, to: { x: number, y: number, z: number }) => number} [sight]
  *   Share of the way from → to before a wall, 0..1. Keeps the camera on your side of it.
  * @property {boolean} [house] Has rooms: the camera may sit under its floors.
+ * @property {(x: number, y: number, z: number) => boolean} [blocks]
+ *   Whether a camera at this point would be inside something. Leave out thin or low things.
  */
 
 /** Ledges up to this tall are walked onto without jumping. */
@@ -48,13 +50,6 @@ export function surfaceBelow(x, z, y, open = false) {
     }
   }
   return hit;
-}
-
-/** How much of the way from → to is in plain view, 0..1. @param {import('three').Vector3} from @param {import('three').Vector3} to */
-export function clearView(from, to) {
-  let t = 1;
-  for (const p of providers) if (p.sight) t = Math.min(t, p.sight(from, to));
-  return t;
 }
 
 /** Terrain / platform height for placing things. Defaults to looking down from the sky. */
@@ -123,4 +118,23 @@ export function addCylinder(c) {
       pos.z = c.z + dz * k;
     },
   });
+}
+
+/** How much of the way from `a` to (x, y, z) a camera can back off before it hits a wall, 0..1. @param {{ x: number, y: number, z: number }} a */
+export function viewClear(a, x, y, z) {
+  const far = Math.hypot(x - a.x, y - a.y, z - a.z);
+  const steps = Math.ceil(far / 1.5);
+  let best = 1;
+  for (const p of providers) {
+    const seen = p.sight?.(a, { x, y, z }) ?? 1;
+    // In front of the wall, not in it.
+    if (seen < 1) best = Math.min(best, Math.max(0.1, seen - 1.4 / far));
+  }
+  for (let i = 2; i <= steps; i++) {
+    const t = i / steps;
+    for (const p of providers) {
+      if (p.blocks?.(a.x + (x - a.x) * t, a.y + (y - a.y) * t, a.z + (z - a.z) * t)) return Math.min(best, (i - 1) / steps);
+    }
+  }
+  return best;
 }
