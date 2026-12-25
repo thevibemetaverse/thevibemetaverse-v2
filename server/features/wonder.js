@@ -167,7 +167,9 @@ export function register(hub) {
     const lamp = lot >= 0 && hub.land.lots[lot] ? lampOf(lot) : null;
     const near = lamp && c.y < 4 && Math.hypot(c.x - lamp.x, c.z - lamp.z) < LAMP_REACH;
     if (near && c.stillMs > SHADE_MS) {
-      c.shade = { lot, x: round(c.x - lamp.x), z: round(c.z - lamp.z), ry: round(c.ry % (Math.PI * 2)), arms: c.signalAt ? 1 : 0, at: t, pid: c.profile.pid };
+      // Arms out counts for as long as they stay put.
+      const same = c.shade?.lot === lot && Math.hypot(c.x - lamp.x - c.shade.x, c.z - lamp.z - c.shade.z) < 1;
+      c.shade = { lot, x: round(c.x - lamp.x), z: round(c.z - lamp.z), ry: round(c.ry % (Math.PI * 2)), arms: c.signalAt || (same && c.shade.arms) ? 1 : 0, at: t, pid: c.profile.pid };
     } else if (c.shade && (!lamp || lot !== c.shade.lot || Math.hypot(c.x - lamp.x - c.shade.x, c.z - lamp.z - c.shade.z) > 13)) leaveShade(c);
   }
 
