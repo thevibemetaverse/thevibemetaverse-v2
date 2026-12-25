@@ -87,7 +87,7 @@ export const shots = {
   },
   /** The same home at night: the cables go in, one after another. */
   wired: {
-    data: `${DATA}/data-house`, query: 'ref=x&time=0.6&weather=clear', token: 'q'.repeat(32), name: 'Ada', seconds: 5,
+    data: `${DATA}/data-house-2`, query: 'ref=x&time=0.6&weather=clear', token: 'q'.repeat(32), name: 'Ada', seconds: 5,
     setup: async (g) => {
       const at = await lot(g);
       await g.tp(at.x + 14, 0.2, at.z + 50, Math.PI);

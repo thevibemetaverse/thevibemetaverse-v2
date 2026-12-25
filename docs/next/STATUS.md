@@ -15,6 +15,8 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 - Cold Storage and Chip Mesa: the walk up him, the room, all three endings reached by playing, diner, track, spire
 - Building and power: 459-piece show home, snapping, support, cables, doors, saved per lot; the first lesson
 - Fishing, Juno's run, three toys
+- Friends: invite links, crews, visiting, returning homes rebuilt from the first version, a mirror for clothes
+- Building rule: crew edit everything, strangers only add (24 pieces each), the owner can clear what they added
 - Restraint pass 1: hoverboard, grabbing portals and join lines cut; two-shot conversations; seated pose; Ward faces
 - Growing the world: signals at the edge load ground; two linked browsers load four times as much
 - `tools/play.mjs` drives the real game on its own clock; server checks per feature in `tools/smoke/`
