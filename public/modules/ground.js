@@ -247,7 +247,7 @@ const GROUND_GLSL = /* glsl */ `
     vec3 paving = vec3(0.155, 0.15, 0.142) * (0.66 + near.g * 0.4 + grit * 0.35) * (1.0 - seams(xz, 4.0, 0.05) * 0.5);
     paving = mix(paving, vec3(0.235, 0.232, 0.225) * (0.8 + grit * 0.3) * (1.0 - seam(dot(xz, rim.yx), 6.0, 0.05) * 0.5), kerb);
     // Weeds along the outer edge.
-    paving = mix(paving, grassTone(xz) * 0.5, smoothstep(0.62, 0.7, near.b * 0.55 + grit * 0.25 + (1.0 - smoothstep(0.0, 1.3, side)) * 0.4) * 0.8);
+    paving = mix(paving, grassTone(xz) * 0.32, smoothstep(0.62, 0.7, near.b * 0.55 + grit * 0.25 + (1.0 - smoothstep(0.0, 1.3, side)) * 0.4) * 0.8);
     c = mix(c, paving, walk);
 
     // Puddles gather in the dips and along the gutter, and never quite dry.

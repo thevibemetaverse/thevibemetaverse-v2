@@ -63,6 +63,13 @@ export function biomeAt(x, z) {
   return isLoaded(x, z) ? data[texel(tileOf(x), tileOf(z)) + 1] || BIOME.GREEN : 0;
 }
 
+/** What the tile at (x, z) is, or is about to be when the wave reaches it; 0 for nothing. @param {number} x @param {number} z */
+export function tileBiome(x, z) {
+  const tx = tileOf(x);
+  const tz = tileOf(z);
+  return inMap(tx, tz) && data[texel(tx, tz)] ? data[texel(tx, tz) + 1] : 0;
+}
+
 /** Mark tiles loaded without any show. @param {number[]} flat - tx, tz, biome, … */
 export function setTiles(flat) {
   for (let i = 0; i < flat.length; i += 3) {

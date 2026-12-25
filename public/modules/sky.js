@@ -101,9 +101,9 @@ function mood(sky, light, levels) {
  * dark enough for lamps to matter. Why this one: docs/next/ART.md.
  */
 const DAWN = mood('58708a a7aba9 e3c3a0 fbd3a0 fbdab8 858995', 'ffc08a a3b4c8 6a6252', [3.8, 1.3, 0.0013, 0.016, 0.8, 1]);
-const DAY = mood('2f78c4 74b0e2 c4e0e6 e6efe2 f6f7f3 a9bccb', 'fff2dc b4d2e6 82906e', [3.7, 1.65, 0.0005, 0.0012, 0.16, 0.95]);
-const GOLDEN = mood('41668c 8fa3a8 dfc096 fbcf8c fbd9ac 7a8290', 'ffb26a 93abc8 6a6250', [4.9, 1.35, 0.001, 0.006, 0.75, 0.98]);
-const DUSK = mood('22365a 59657e bd8a74 ef9a60 cf9480 454d66', 'ff8c54 8297ba 4f4a50', [1.5, 1.3, 0.0011, 0.009, 0.5, 1.06]);
+const DAY = mood('2f78c4 74b0e2 c0d8e8 e2eaea f6f7f3 a9bccb', 'fff2dc b4d2e6 82906e', [3.7, 1.65, 0.0005, 0.0012, 0.16, 0.95]);
+const GOLDEN = mood('41668c 8a9ea9 cdb8a0 f0c998 f4d8b4 7a8290', 'ffb878 93abc8 64614f', [4.7, 1.35, 0.0009, 0.0045, 0.7, 0.98]);
+const DUSK = mood('1f3150 4a5873 957f82 d59a78 b08a88 3f4a63', 'f0966c 7f93b4 474a50', [1.35, 1.3, 0.001, 0.007, 0.45, 1.06]);
 const BLUE = mood('121f36 2b3d58 6a6474 9c7470 595a6c 202b3e', 'a08aa0 6880a4 383c4a', [0, 1.15, 0.0011, 0.011, 0, 1.12]);
 const NIGHT = mood('060b16 0c1829 1d3044 2f4a63 34475c 0e1826', '9dbadf 587aa4 222c3b', [1.0, 0.8, 0.0009, 0.007, 0.12, 1.12]);
 /** The opening picture: flat, clear and cheerful, before anything has gone wrong. */

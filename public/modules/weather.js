@@ -156,7 +156,7 @@ export function updateWeather() {
     }
   }
   skyWeather.gloom = weather.rain * 0.9;
-  cloudWeather.cover = 0.24 + 0.1 * Math.sin(t / 211) + weather.rain * 0.7;
+  cloudWeather.cover = 0.14 + 0.09 * Math.sin(t / 211) + weather.rain * 0.7;
   cloudWeather.flash = weather.flash;
 
   if (!rainMesh) return;
