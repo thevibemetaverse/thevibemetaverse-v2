@@ -196,6 +196,29 @@ canvas { display: block; touch-action: none; }
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+.controls-help {
+  padding: 10px 14px;
+  border-top: 1px solid rgba(255,255,255,0.15);
+}
+.controls-help summary { cursor: pointer; font-weight: 700; }
+.controls-help__title {
+  margin: 12px 0 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+}
+.controls-help__list {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 16px;
+  margin: 0;
+}
+.controls-help__list dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
 .settings-panel__mono {
   font-family: monospace;
   font-variant-numeric: tabular-nums;

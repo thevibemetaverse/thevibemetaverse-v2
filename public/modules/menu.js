@@ -11,7 +11,7 @@ let list;
 export const menuOpen = () => root?.classList.contains('is-open') ?? false;
 
 /** Reading order; anything not named here goes at the end. */
-const ORDER = ['home', 'invite', 'wardrobe', 'journal', 'people', 'photo', 'emotes', 'chat', 'mute', 'account'];
+const ORDER = ['home', 'invite', 'wardrobe', 'journal', 'people', 'photo', 'emotes', 'chat', 'mute', 'account', 'settings'];
 const place = (/** @type {string} */ id) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
 
 function show(/** @type {boolean} */ open) {
@@ -41,7 +41,11 @@ export function initMenu() {
   const open = /** @type {HTMLButtonElement} */ (el('button', 'menu-open'));
   open.type = 'button';
   open.setAttribute('aria-label', 'Menu');
-  open.addEventListener('click', () => show(!menuOpen()));
+  open.addEventListener('click', () => {
+    open.blur(); // so Space keeps meaning "jump"
+    if (openPanelId()) closePanel();
+    show(!menuOpen());
+  });
   document.body.append(root, open);
   window.addEventListener('keydown', (e) => {
     if (e.repeat || isTyping(e.target)) return;
