@@ -16,8 +16,8 @@ import { ghostMaterial } from './build-material.js';
 import { pieceGeometry } from './build-mesh.js';
 import { findPlace } from './build-snap.js';
 import { addPieces, addWire, allowed, paintPiece, removePieces, siteHere } from './build-store.js';
-import { closeStrip, openStrip, refreshStrip, tierOf } from './build-ui.js';
-import { BY_KEY, PIECES, YAWS, rotate, tiltOf, yawOf } from '../shared/pieces.js';
+import { closeStrip, openStrip, refreshStrip } from './build-ui.js';
+import { BY_KEY, PIECES, YAWS, tiltOf, yawOf } from '../shared/pieces.js';
 
 /** @typedef {import('../shared/pieces.js').Piece} Piece */
 
@@ -31,7 +31,8 @@ const LEAVE_AT = 150;
 
 /** What's in your hand. */
 export const hand = { t: BY_KEY.foundation.id, m: BY_KEY.foundation.mats[0], tint: 0, yaw: 0, tilt: 0, turned: false, free: false, brush: false };
-export const building = () => state.buildMode;
+/** Where the piece in your hand would go now, in the lot's axes. */
+export const aimed = () => plan;
 
 /** @type {import('./build-house.js').House | null} */
 let house = null;
@@ -361,5 +362,3 @@ export function updateBuildMode(delta) {
   glass.uniforms.uTone.value.lerp(tone, k);
   glass.uniforms.uAlpha.value = plan.ok ? 1 : 0.62;
 }
-
-export { rotate, tierOf };

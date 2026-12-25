@@ -39,6 +39,12 @@
 
 body.is-building #interact-prompt, body.is-building #hold-prompt { display: none; }
 
+@media (hover: hover) {
+  .build__kinds, .build__foot, .build__pieces { transition: opacity .5s; }
+  .build.is-quiet:not(:hover, :focus-within) :is(.build__kinds, .build__foot) { opacity: 0; }
+  .build.is-quiet:not(:hover, :focus-within) .build__pieces { opacity: .45; }
+}
+
 @media (pointer: coarse) {
   .build { left: 0; right: 0; bottom: calc(6px + var(--safe-b)); transform: none; max-width: none; gap: 4px; padding: 0 6px; }
   .build__kind { min-height: 44px; padding: 0 9px; }
@@ -72,7 +78,7 @@ body.is-building #interact-prompt, body.is-building #hold-prompt { display: none
 @media (prefers-reduced-motion: reduce) { .build { animation: none; } }
 
 .build-line {
-  position: fixed; z-index: 15; left: 50%; bottom: calc(24vh + var(--safe-b)); transform: translateX(-50%); margin: 0; width: max-content; max-width: 88vw; text-align: center;
+  position: fixed; z-index: 15; left: 50%; bottom: calc(196px + var(--safe-b)); transform: translateX(-50%); margin: 0; width: max-content; max-width: 88vw; text-align: center;
   color: var(--text); font: 400 16px/1.3 var(--font); text-shadow: 0 1px 12px #000c, 0 0 2px #0008; pointer-events: none; animation: calm-in .5s ease;
 }
 .build-line[hidden] { display: none; }

@@ -15,6 +15,8 @@ const GROUPS = [['floor', 'Ground'], ['wall', 'Walls'], ['frame', 'Frame'], ['ro
 const TIERS = [0, 9, 36];
 const ICON = 96;
 const NEAR_FRIEND = 50;
+/** Leave the choice alone this long and the strip steps back. */
+const QUIET_AFTER = 4;
 
 /** @type {HTMLElement | null} */
 let root = null;
@@ -25,6 +27,9 @@ let group = 'floor';
 let house = null;
 let drawn = '';
 let best = 0;
+/** Seconds since you last changed what's in your hand. */
+let still = 0;
+let quiet = false;
 
 /** Counts only ever up within a visit, so nothing disappears from the strip under your hand. @param {import('./build-house.js').House} h */
 export function tierOf(h) {
@@ -32,6 +37,7 @@ export function tierOf(h) {
   return TIERS.findLastIndex((n) => best >= n);
 }
 
+const groups = () => GROUPS.filter(([g]) => Object.values(PIECES).some((d) => d.group === g && d.tier <= (house ? tierOf(house) : 0)));
 const list = () => Object.values(PIECES).filter((d) => d.group === group && d.tier <= (house ? tierOf(house) : 0));
 
 /** @param {string} name @param {string} label @param {string} icon @param {() => void} act */
@@ -81,7 +87,7 @@ function build() {
 }
 
 function nextGroup(/** @type {number} */ by) {
-  const shown = GROUPS.map(([g]) => g);
+  const shown = groups().map(([g]) => g);
   return shown[(shown.indexOf(group) + by + shown.length) % shown.length];
 }
 
@@ -115,7 +121,8 @@ export function refreshStrip() {
   if (key === drawn) return;
   const samePieces = drawn.split('|').slice(0, 2).join('|') === `${group}|${pieces.length}`;
   drawn = key;
-  part.kinds.replaceChildren(...GROUPS.map(([id, label]) => {
+  still = 0;
+  part.kinds.replaceChildren(...groups().map(([id, label]) => {
     const b = /** @type {HTMLButtonElement} */ (el('button', 'build__kind', label));
     b.type = 'button';
     b.setAttribute('role', 'tab');
@@ -198,8 +205,13 @@ function icon(t, m, into) {
 }
 
 /** One a frame, with the game's own renderer. */
-export function updateStrip() {
+export function updateStrip(/** @type {number} */ delta) {
   if (!house) return;
+  still += delta;
+  if (quiet !== still > QUIET_AFTER) {
+    quiet = !quiet;
+    root?.classList.toggle('is-quiet', quiet);
+  }
   friend();
   const job = queue.shift();
   const { renderer } = state;

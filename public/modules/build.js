@@ -39,7 +39,7 @@ export function updateBuild(delta) {
   updateBuildMaterials();
   updateBuildStore();
   updateBuildMode(delta);
-  updateStrip();
+  updateStrip(delta);
   updateWiring(delta);
   startFrame();
   for (const h of houses) h.update(delta, eye);

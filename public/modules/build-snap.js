@@ -3,7 +3,7 @@
  * Where the piece in your hand wants to go. You look; every way it could join what's there is tried, and the one
  * nearest to your line of sight wins. Pure data: no scene, no DOM.
  */
-import { GROUND_FLOOR, PIECES, YAWS, isComponent, packTurn, quantize, rotate, yawOf } from '../shared/pieces.js';
+import { GROUND_FLOOR, PIECES, YAWS, isComponent, packTurn, quantize, rotate, tiltOf, unrotate, yawOf } from '../shared/pieces.js';
 
 /** @typedef {import('../shared/pieces.js').Piece} Piece */
 /** @typedef {{ x: number, y: number, z: number }} V3 */
@@ -138,6 +138,8 @@ function joints(house, { from, at }, hand, d) {
   const outward = d.group === 'wall' ? 1 : d.group === 'roof' ? -1 : d.key === 'balcony' ? 1 : 0;
   /** @type {Map<string, { x: number, y: number, z: number, turn: number, score: number }>} */
   const found = new Map();
+  // Only the ground itself goes below the grass.
+  const lowest = d.key.startsWith('foundation') ? -2 : -0.01;
   for (const [x, y, z, kind, turn] of joints.values()) {
     if ((kind === 'd') !== (d.snaps[0][3] === 'd')) continue;
     // Only what's near the line of sight is worth the arithmetic.
@@ -153,7 +155,7 @@ function joints(house, { from, at }, hand, d) {
       for (const s of d.snaps) {
         const w = rotate(t, s[0], s[1], s[2]);
         const [px, py, pz] = [x - w[0], y - w[1], z - w[2]];
-        if (py < -2) continue;
+        if (py < lowest) continue;
         const [cx, cy, cz] = [px + c[0] - from.x, py + c[1] - from.y, pz + c[2] - from.z];
         const deep = cx * dir[0] + cy * dir[1] + cz * dir[2];
         const miss = Math.hypot(cx - dir[0] * deep, cy - dir[1] * deep, cz - dir[2] * deep);
@@ -194,6 +196,12 @@ function blocked(structure, p, d) {
     if (e.group !== d.group || isComponent(q.t) || e.door !== d.door || !(d.group === 'floor' || d.group === 'wall' || d.group === 'roof')) continue;
     const w = rotate(q.turn, e.centre[0], e.centre[1], e.centre[2]);
     const gap = [q.x + w[0] - p.x - c[0], q.y + w[1] - p.y - c[1], q.z + w[2] - p.z - c[2]];
+    if (d.group === 'floor' && !tiltOf(p.turn) && !tiltOf(q.turn) && Math.abs(gap[1]) < 0.6 && d.key.startsWith('floor') === e.key.startsWith('floor')) {
+      // Side by side, never half on top of each other.
+      const v = unrotate(q.turn, gap[0], 0, gap[2]);
+      const across = (yawOf(p.turn) - yawOf(q.turn) + YAWS) % (YAWS / 2) === YAWS / 4;
+      if (Math.abs(v[0]) < e.half[0] + d.half[across ? 2 : 0] - 1.2 && Math.abs(v[2]) < e.half[2] + d.half[across ? 0 : 2] - 1.2) return true;
+    }
     const same = Math.abs((yawOf(p.turn) - yawOf(q.turn)) % (YAWS / 2)) < 2;
     // A floor laid on its foundation is fine; two floors in one place aren't.
     if (Math.hypot(gap[0], gap[2]) < 3.5 && Math.abs(gap[1]) < Math.max(0.6, d.half[1] * 0.8) && (d.group !== 'wall' || same)) return !(d.key.startsWith('floor') !== e.key.startsWith('floor') && d.group === 'floor');
