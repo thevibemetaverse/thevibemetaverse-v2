@@ -231,7 +231,7 @@ export function initGreenFolk() {
   const off = addCarryable({
     id: 'free-chair', object: free, label: 'Take it',
     socket: () => ({
-      position: { x: FERRIS_CHAIR.x, y: DECK, z: FERRIS_CHAIR.z }, radius: 12, label: 'Give it back',
+      position: { x: FERRIS_CHAIR.x, y: DECK, z: FERRIS_CHAIR.z }, radius: 16, label: 'Give it back',
       onPlace: () => { setFlag('chair_back'); off(); },
     }),
   });
@@ -285,7 +285,7 @@ export function initGreenFolk() {
     // From across the lawn he's a T. Nobody's watching, as far as he knows. Come closer and his arms come down. Nearly.
     onUpdate(npc) {
       const how = ending();
-      npc.pose(how === 'finish' ? 'tpose' : how ? 'pockets' : npc.talking || npc.distance < 58 ? 'almost' : 'tpose');
+      npc.pose(how === 'finish' ? 'tpose' : how ? 'pockets' : npc.talking || npc.distance < 38 ? 'almost' : 'tpose');
     },
   });
 }

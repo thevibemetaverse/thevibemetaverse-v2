@@ -11,6 +11,7 @@ import { createBody } from './npc-body.js';
 import { HOLDING, NPC_POSES } from './npc-poses.js';
 import { CAST } from './npc-cast.js';
 import { say } from './say.js';
+import { carrying } from './carry.js';
 import { finishTalk, holds, nextTalk } from './story.js';
 
 /**
@@ -58,7 +59,7 @@ const DROWSY = 170;
 const HIDE = 480;
 const LOAD = 620;
 const NOTICE = 26;
-const TALK_REACH = 13;
+const TALK_REACH = 15;
 const PACE = 8.5;
 const TURN = 5;
 /** Two new things said per visit, then small talk: nobody empties themselves onto a stranger. */
@@ -125,7 +126,7 @@ export class Npc {
     state.scene?.add(this.group);
     this.unprompt = o.quiet ? null : addInteractable({
       position: this.group.position, radius: TALK_REACH, label: o.label ?? 'Talk',
-      enabled: () => !this.busy && !this.away && !this.talking && this.avatar !== null && this.group.visible,
+      enabled: () => !this.busy && !carrying() && !this.away && !this.talking && this.avatar !== null && this.group.visible,
       onInteract: () => this.chat(),
     });
     if (this.routine) this.#keepRoutine(0, true);
