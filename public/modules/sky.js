@@ -134,6 +134,13 @@ const VOID = Object.fromEntries(Object.entries({
   ['key', new THREE.Color('#a9c4e6')], ['hemiSky', new THREE.Color('#7f97b8')], ['hemiGround', new THREE.Color('#2b3444')],
 ]));
 
+/** Neon Ward: low cloud lit from underneath by a city. */
+const GLOOM = Object.fromEntries(Object.entries({
+  zenith: '#070a10', mid: '#101821', horizon: '#26333b', glow: '#2b353a', cloudLit: '#1c262d', cloudShade: '#0a0e14',
+}).map(([k, v]) => [k, displayToScene(new THREE.Color(v))]).concat([
+  ['key', new THREE.Color('#8fb0c8')], ['hemiSky', new THREE.Color('#5c7c90')], ['hemiGround', new THREE.Color('#3a2c2a')],
+]));
+
 function updatePalette() {
   const { phase } = env;
   let next = DAY_KEYS.findIndex((key) => key.at > phase);
@@ -149,10 +156,15 @@ function updatePalette() {
   keyDir.copy(phase > 0.525 && phase < 0.975 ? env.moonDir : env.sunDir);
   // Where the world hasn't loaded, neither has the sky.
   const gone = env.unloaded;
-  if (gone < 0.001) return;
-  for (const name of [...SKY_TINTS, ...LIGHT_TINTS]) palette[name].lerp(VOID[name], gone);
-  palette.keyPower = THREE.MathUtils.lerp(palette.keyPower, 0.9, gone);
-  palette.hemiPower = THREE.MathUtils.lerp(palette.hemiPower, 1.05, gone);
+  if (gone >= 0.001) {
+    for (const name of [...SKY_TINTS, ...LIGHT_TINTS]) palette[name].lerp(VOID[name], gone);
+    palette.keyPower = THREE.MathUtils.lerp(palette.keyPower, 0.9, gone);
+    palette.hemiPower = THREE.MathUtils.lerp(palette.hemiPower, 1.05, gone);
+  }
+  if (env.gloom < 0.001) return;
+  for (const name of [...SKY_TINTS, ...LIGHT_TINTS]) palette[name].lerp(GLOOM[name], env.gloom);
+  palette.keyPower = THREE.MathUtils.lerp(palette.keyPower, 0.22, env.gloom);
+  palette.hemiPower = THREE.MathUtils.lerp(palette.hemiPower, 0.62, env.gloom);
 }
 
 /**
@@ -292,6 +304,7 @@ const SKY_FRAGMENT = /* glsl */ `
   uniform float uGolden;
   uniform float uTime;
   uniform float uAurora;
+  uniform float uCover;
   uniform mat3 uStarTurn;
   uniform vec3 uMeteorHead;
   uniform vec3 uMeteorTail;
@@ -452,6 +465,7 @@ const SKY_FRAGMENT = /* glsl */ `
       light += deep * (1.0 - moonlight.a) + moonlight.rgb * moonUp;
     }
 
+    light *= 1.0 - uCover; // Neon Ward's cloud hides sun, moon and stars.
     gl_FragColor = vec4(color + light, 1.0);
     // For the bloom pass: lights in the sky may glow, a bright gradient may not.
     if (uGlowMask) gl_FragColor.a = min(max(light.r, max(light.g, light.b)), 1.0);
@@ -473,6 +487,7 @@ const uniforms = {
   uGolden: { value: 0 },
   uTime: { value: 0 },
   uAurora: { value: 0 },
+  uCover: { value: 0 },
   uStarTurn: { value: new THREE.Matrix3() },
   uMeteorHead: { value: new THREE.Vector3(0, 1, 0) },
   uMeteorTail: { value: new THREE.Vector3(0, 1, 0.1) },
@@ -517,6 +532,7 @@ export function updateSky() {
   updatePalette();
   uniforms.uNight.value = Math.max(env.night, env.unloaded * 0.85);
   uniforms.uGolden.value = env.golden;
+  uniforms.uCover.value = env.gloom;
   uniforms.uTime.value = env.shaderTime;
   uniforms.uGlowMask.value = isPostFxActive();
   const seconds = serverNow() / 1000;

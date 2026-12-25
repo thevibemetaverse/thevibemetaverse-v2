@@ -23,6 +23,8 @@ export const env = {
   shaderTime: 0,
   /** 0 on loaded ground, 1 out where nothing has loaded. Set by land.js. */
   unloaded: 0,
+  /** 0 in the open world, 1 deep in Neon Ward, where it is always 3 a.m. Set by regions/neon-ward-skyline.js. */
+  gloom: 0,
 };
 
 /** Fraction of the cycle that is daytime. */
@@ -47,6 +49,7 @@ export function updateEnv() {
   env.moonDir.set(-Math.cos(a) * 0.85, -Math.sin(a) * 0.45, -0.75).normalize();
   const h = env.sunDir.y;
   env.night = 1 - THREE.MathUtils.smoothstep(h, -0.22, 0.12);
-  env.golden = Math.exp(-((h / 0.2) ** 2));
+  env.golden = Math.exp(-((h / 0.2) ** 2)) * (1 - env.gloom);
+  env.night = Math.max(env.night, env.gloom);
   env.shaderTime = (performance.now() / 1000) % 1000;
 }
