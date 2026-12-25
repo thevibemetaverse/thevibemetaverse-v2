@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { PORTALS_PRODUCTION_ORIGIN } from './vendor/portals/sdk/network.js';
 import { attachMultiplayerWebSocket } from './server/multiplayer-ws.js';
+import { withStartupHints } from './server/preload.js';
 import { flushAllStores } from './server/store.js';
 
 /** Ensure the static portal hub (network index) is listed so the metaverse is not the only destination. */
@@ -84,15 +85,19 @@ app.get('/portals.json', async (req, res) => {
 app.use('/vendor', express.static(join(__dirname, 'public', 'vendor'), { maxAge: '30d' }));
 app.use('/assets', express.static(join(__dirname, 'assets'), { maxAge: '7d' }));
 
+/** @type {{ page: string, hinted: Promise<string> }} */
+let front = { page: '', hinted: Promise.resolve('') };
+
 /** Link previews need an absolute image address, and only the request knows which domain we're on. */
 app.get('/', async (req, res, next) => {
   try {
     const page = await readFile(join(__dirname, 'public', 'index.html'), 'utf8');
+    if (page !== front.page) front = { page, hinted: withStartupHints(page) };
     const host = req.get('host') ?? '';
     const local = /^(localhost|127\.0\.0\.1)(:|$)/.test(host);
     // TLS ends at the load balancer, so the request itself always looks like plain http.
     const origin = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${local ? 'http' : 'https'}://${host}` : '';
-    res.set('Cache-Control', 'no-cache').type('html').send(page.replace('content="/og.jpg"', `content="${origin}/og.jpg"`));
+    res.set('Cache-Control', 'no-cache').type('html').send((await front.hinted).replace('content="/og.jpg"', `content="${origin}/og.jpg"`));
   } catch (err) {
     next(err);
   }
