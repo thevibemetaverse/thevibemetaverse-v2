@@ -17,11 +17,6 @@ const BEACH_INLAND = 28;
 
 /** Rounded hills: [x, z, radius, height]. Kept clear of ZONES, the portal field and the tower. */
 const HILLS = [
-  [-12, -200, 74, 36],
-  [58, -214, 52, 21],
-  [-86, -192, 64, 26],
-  [124, -172, 64, 32],
-  [-148, -146, 70, 39],
   [184, -110, 60, 23],
   [226, -60, 42, 12],
   [-214, -70, 56, 23],
@@ -109,6 +104,11 @@ export function terrainHeight(/** @type {number} */ x, /** @type {number} */ z, 
   return h && h * (1 - smoothstep(coast, -BEACH_INLAND - 40, -BEACH_INLAND));
 }
 
+/** The open lawn in front of the tower: mown, no path, nothing wild. 1 inside, fading out at the edges. */
+export function lawnAmount(/** @type {number} */ x, /** @type {number} */ z) {
+  return (1 - smoothstep(Math.abs(x + 4), 120, 170)) * (1 - smoothstep(Math.abs(z + 112), 118, 150));
+}
+
 /** 1 on the middle of a walking path, fading to 0 at its edge. */
 export function pathAmount(/** @type {number} */ x, /** @type {number} */ z) {
   let best = 0;
@@ -164,8 +164,9 @@ export function getTerrainMap() {
       const x = ((i + 0.5) / MAP_SIZE - 0.5) * TERRAIN_MAP_SPAN;
       const coast = coastDistance(x, z);
       data[o++] = half(terrainHeight(x, z, coast));
-      data[o++] = half(pathAmount(x, z));
-      data[o++] = half(grassAmount(x, z));
+      const wild = 1 - lawnAmount(x, z);
+      data[o++] = half(pathAmount(x, z) * wild);
+      data[o++] = half(grassAmount(x, z) * wild);
       data[o++] = half(sandAmount(x, z));
     }
   }

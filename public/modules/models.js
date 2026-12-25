@@ -14,29 +14,7 @@ import { state } from './state.js';
  */
 
 /** @type {ModelPlacement[]} */
-export const MODEL_PLACEMENTS = [
-  {
-    name: 'chest-freezer',
-    path: 'assets/models/chest_freezer.glb',
-    position: [43, 3, -38.5],
-    rotation: [0, -50, 0],
-    scale: 0.1,
-  },
-  {
-    name: 'bbq-sauce',
-    path: 'assets/models/sweet_baby_rays_bbq_sauce.glb',
-    position: [35, 5, -51.5],
-    rotation: [0, -25, 0],
-    scale: 5,
-  },
-  {
-    name: 'eiffel-tower',
-    path: 'assets/models/eiffel_tower.glb',
-    position: [2, 0, -100.5],
-    rotation: [0, -90, 0],
-    scale: 10,
-  },
-];
+export const MODEL_PLACEMENTS = [];
 
 /** @type {Map<string, THREE.Object3D>} */
 const loadedModels = new Map();

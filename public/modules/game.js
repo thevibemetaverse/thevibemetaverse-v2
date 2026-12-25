@@ -30,10 +30,9 @@ import { initInteract, updateInteract } from './interact.js';
 import { initFx, updateFx } from './fx.js';
 import { initWater, updateWater } from './water.js';
 import { initCritters, updateCritters } from './critters.js';
-import { initPlaza, updatePlaza } from './plaza.js';
 import { initSocial, updateSocial } from './social.js';
 import { initPhotoMode, updatePhotoMode } from './photo-mode.js';
-import { initCosmetics, updateCosmetics } from './cosmetics.js';
+import { initClothes } from './clothes.js';
 import { initAudio, updateAudio } from './audio.js';
 import { initEmotes, updateEmotes } from './emotes.js';
 import { initLand, updateLand } from './land.js';
@@ -42,7 +41,9 @@ import { initCarry, updateCarry } from './carry.js';
 import { initBroadcast, updateBroadcast } from './broadcast.js';
 import { initRegions, updateRegions } from './regions.js';
 import { initHorizon, updateHorizon } from './horizon.js';
-import { initOpening } from './opening.js';
+import { initVista, updateVista } from './vista.js';
+import { initOpening, updateOpening } from './opening.js';
+import { initAccount } from './account.js';
 import { initMenu } from './menu.js';
 
 /**
@@ -69,12 +70,12 @@ const FEATURES = [
   ['carry', initCarry, updateCarry],
   ['broadcast', initBroadcast, updateBroadcast],
   ['lamps', initLamps, updateLamps],
-  ['opening', initOpening, () => {}],
+  ['vista', initVista, updateVista],
+  ['opening', initOpening, updateOpening],
   ['horizon', () => { initHorizon().catch((err) => console.warn('[horizon]', err)); }, updateHorizon],
   ['water', initWater, updateWater],
-  ['plaza', initPlaza, updatePlaza],
   ['critters', initCritters, updateCritters],
-  ['cosmetics', initCosmetics, updateCosmetics],
+  ['clothes', initClothes, () => {}],
   ['emotes', initEmotes, updateEmotes],
   ['social', initSocial, updateSocial],
   ['photo-mode', initPhotoMode, updatePhotoMode],
@@ -112,6 +113,7 @@ export function init() {
   guard('models', initModels);
   for (const [name, initFeature] of FEATURES) guard(name, initFeature);
   guard('postfx', initPostFx);
+  guard('account', initAccount);
   guard('menu', initMenu);
   guard('settings', initSettings);
   guard('dev-tools', initDevTools);

@@ -21,6 +21,8 @@ const uniforms = {
   uCover: { value: 0.3 },
   /** Lightning behind the clouds, far off toward -Z. */
   uFlash: { value: 0 },
+  /** 1 empties the sky, for the opening picture. */
+  uClear: { value: 0 },
   uDrift: { value: new THREE.Vector4() },
 };
 /** weather.js writes both. */
@@ -29,7 +31,7 @@ export const cloudWeather = { cover: 0.3, flash: 0 };
 const FRAGMENT = /* glsl */ `
   uniform sampler2D uNoise;
   uniform vec3 uLit, uShade, uHorizon, uGlow, uKeyDir;
-  uniform float uCover, uFlash;
+  uniform float uCover, uFlash, uClear;
   uniform vec4 uDrift;
   varying vec3 vDir;
 
@@ -70,6 +72,7 @@ const FRAGMENT = /* glsl */ `
 
     float north = pow(max(dot(normalize(dir.xz), vec2(0.0, -1.0)), 0.0), 6.0) * exp(-dir.y * 4.0);
     color += vec3(0.62, 0.72, 0.9) * uFlash * north * (0.25 + here);
+    alpha *= 1.0 - uClear;
     if (alpha < 0.004) discard;
     gl_FragColor = vec4(color, alpha);
     #include <tonemapping_fragment>
@@ -109,4 +112,5 @@ export function updateClouds(delta) {
   // Nothing has loaded out there, clouds included.
   uniforms.uCover.value = cloudWeather.cover * (1 - env.unloaded * 0.75);
   uniforms.uFlash.value = cloudWeather.flash;
+  uniforms.uClear.value = Math.min(1, Math.max(0, env.staged));
 }

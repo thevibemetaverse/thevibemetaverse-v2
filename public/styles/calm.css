@@ -9,8 +9,9 @@
 }
 #hud, #enter-vr, #player-name-input, .avatar-picker-shell, #slot-dock, #slot-top-left, #slot-top-right, #slot-right { display: none !important; }
 
-#veil { position: fixed; inset: 0; z-index: 40; background: #05070b; pointer-events: none; transition: opacity 2.6s ease; }
-#veil.is-up { opacity: 0; }
+#veil { position: fixed; inset: 0; z-index: 40; background: #05070b; pointer-events: none; transition: opacity 1.4s ease; }
+#veil.is-up { opacity: 0; transition-duration: 1.4s; }
+#veil.is-quick:not(.is-up) { transition-duration: .4s; }
 
 #interact-prompt, #hold-prompt {
   position: fixed; left: 50%; bottom: calc(15vh + var(--safe-b)); top: auto; transform: translateX(-50%); z-index: 15;
@@ -36,3 +37,23 @@
 
 /* Chat is a voice in the dark: nothing until someone speaks or you press Enter. */
 .chat:not(.is-open) .chat__form, .chat:not(.is-open) form { opacity: 0; pointer-events: none; }
+
+.panel { border: 0; border-radius: 6px; background: #0c0e13f2; box-shadow: 0 30px 80px #000a; }
+.panel__title { font-weight: 400; font-size: 22px; }
+.btn { border-radius: 4px; font-weight: 500; }
+.account { display: grid; gap: 16px; }
+.account p { margin: 0; line-height: 1.5; color: var(--text-dim); }
+.account .account__line { color: var(--accent); }
+.account .account__line:empty { display: none; }
+.account__field { display: grid; gap: 6px; color: var(--text-dim); font-size: 14px; }
+.account__other { min-height: 44px; border: 0; background: none; color: var(--text-dim); font: 400 15px var(--font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.field { border-radius: 4px; background: #ffffff0a; }
+
+.clothes { display: grid; gap: 20px; }
+.clothes__head { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: var(--text-dim); }
+.clothes__name { color: var(--text); }
+.clothes__options { display: flex; flex-wrap: wrap; gap: 8px; }
+.clothes__options button { min-width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 4px; background: var(--dye, transparent); color: var(--text-dim); font: 400 14px var(--font); cursor: pointer; }
+.clothes__cut { padding: 0 11px; }
+.clothes__options button[aria-checked='true'] { color: var(--text); outline: 1.5px solid var(--text); outline-offset: 2px; }
+@media (pointer: coarse) { .clothes__options button { min-width: 44px; height: 44px; } }

@@ -5,6 +5,8 @@ Resume here. Read `BRIEF.md`, `PLAN.md`, then this.
 **Done and checked in a real browser**
 - Calm screen: no dock, pills, banners or tutorial; one menu (Tab or Esc)
 - World 6,000 each way, the sea is gone, the unloaded plain, `load-field.js`, land and lots on the server
+- First view: the famous picture (`vista.js`, `opening.js`), then it unloads
+- Accounts (name and password), clothes
 - Opening: carry the light, fit it, hold T, the street loads in with the sky; name on the post; saved
 - Growing the world: signals at the edge load ground; two linked browsers load four times as much
 - `tools/play.mjs` drives the real game on its own clock; server checks per feature in `tools/smoke/`
