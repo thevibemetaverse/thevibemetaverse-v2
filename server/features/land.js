@@ -18,6 +18,8 @@ import { findProfileByPid } from '../profiles.js';
 const REACH = 34;
 /** A signal reaches this far past where you stand, tiles. */
 const EDGE_REACH = 3;
+/** Further than this and it isn't beside anyone; two streets. */
+const BESIDE = 700;
 const SIGNAL_REST_MS = 6_000;
 /** Keeps the save, and what a newcomer downloads, small. */
 const MAX_TILES = 20_000;
@@ -113,8 +115,21 @@ export function register(hub) {
     return owners[tileKey(tileOf(x), tileOf(z))] === pid;
   }
 
+  /** Someone following a friend is lent the free lot nearest to theirs, unless they already have one. */
+  function lendBeside(client, host) {
+    if (lotOf(client.profile.pid) || !LOTS[host]) return client.lot;
+    const far = (i) => Math.hypot(LOTS[i].x - LOTS[host].x, LOTS[i].z - LOTS[host].z);
+    let best = -1;
+    for (const { i } of LOTS) if (!lots[i] && !(lent.has(i) && lent.get(i) !== client) && far(i) < BESIDE && (best < 0 || far(i) < far(best))) best = i;
+    if (best < 0 || best === client.lot) return client.lot;
+    if (lent.get(client.lot) === client) lent.delete(client.lot);
+    lent.set(best, client);
+    client.lot = best;
+    return best;
+  }
+
   /** Other features ask who owns what through here. */
-  hub.land = { chain, mayBuild, lotOf, lots, load, settle, freeLot, homeOf: (client) => client.lot ?? -1 };
+  hub.land = { chain, mayBuild, lotOf, lots, load, settle, freeLot, lendBeside, homeOf: (client) => client.lot ?? -1 };
 
   hub.on('lamp_light', (client) => {
     const i = client.lot;

@@ -11,12 +11,13 @@ let list;
 export const menuOpen = () => root?.classList.contains('is-open') ?? false;
 
 /** Reading order; anything not named here goes at the end. */
-const ORDER = ['home', 'wardrobe', 'journal', 'people', 'photo', 'emotes', 'chat', 'mute', 'account'];
+const ORDER = ['home', 'invite', 'wardrobe', 'journal', 'people', 'photo', 'emotes', 'chat', 'mute', 'account'];
+const place = (/** @type {string} */ id) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
 
 function show(/** @type {boolean} */ open) {
   if (open) {
     list.replaceChildren(...[...dockItems.values()]
-      .sort((a, b) => (ORDER.indexOf(a.id) + 99) % 100 - (ORDER.indexOf(b.id) + 99) % 100)
+      .sort((a, b) => place(a.id) - place(b.id))
       .map(({ label, onClick }) => {
         const b = /** @type {HTMLButtonElement} */ (el('button', 'menu__item', label));
         b.type = 'button';

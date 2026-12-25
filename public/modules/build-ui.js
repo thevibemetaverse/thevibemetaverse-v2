@@ -5,7 +5,7 @@ import { state } from './state.js';
 import { on } from './bus.js';
 import { el, onKey } from './ui.js';
 import { pieceGeometry } from './build-mesh.js';
-import { hand, place, setFree, stop, take, takeAway, turnHand, undoLast, toggleBuild, within } from './build-mode.js';
+import { clearLeftBehind, hand, leftBehind, place, setFree, stop, take, takeAway, turnHand, undoLast, toggleBuild, within } from './build-mode.js';
 import { crews, letIn } from './build-store.js';
 import { home } from './land.js';
 import { MATERIALS, PIECES, TINTS } from '../shared/pieces.js';
@@ -325,6 +325,18 @@ let offered = '';
 function friend() {
   if (++since < 30 || !house || !state.player) return;
   since = 0;
+  const rest = leftBehind();
+  if (rest) {
+    if (offered === `rest:${rest.pid}`) return;
+    offered = `rest:${rest.pid}`;
+    part.friend.hidden = false;
+    part.friend.textContent = `Take away everything ${rest.name || 'they'} added`;
+    part.friend.onclick = () => {
+      clearLeftBehind();
+      part.friend.hidden = true;
+    };
+    return;
+  }
   const p = state.player.position;
   let who = null;
   if (house.lot === home.lot) {

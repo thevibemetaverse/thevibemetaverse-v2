@@ -10,16 +10,18 @@ import { emit, on } from './bus.js';
 import { isTyping, onKey } from './ui.js';
 import { playSfx } from './audio.js';
 import { orbitBy, zoomBy } from './camera.js';
-import { home } from './land.js';
+import { mayBuild } from './land.js';
 import { carrying } from './carry.js';
+import { whisper } from './say.js';
 import { ghostMaterial } from './build-material.js';
 import { pieceGeometry } from './build-mesh.js';
 import { findPlace } from './build-snap.js';
-import { addPieces, addWire, allowed, paintPiece, removePieces, siteHere, yours } from './build-store.js';
+import { addPieces, addWire, allowed, paintPiece, removePieces, roleAt, siteHere, yours } from './build-store.js';
 import { closeStrip, openStrip, refreshStrip } from './build-ui.js';
 import { BY_KEY, PIECES, YAWS, tiltOf, yawOf } from '../shared/pieces.js';
 
 /** @typedef {import('../shared/pieces.js').Piece} Piece */
+/** @typedef {import('./build-house.js').House} House */
 
 const FAR = 170;
 /** With nothing to aim at, a piece lands no further from you than this. */
@@ -57,8 +59,9 @@ let sinceAim = 1;
 let restoreDistance = 0;
 /** @type {{ piece: Piece, strength: number, ok: boolean } | null} */
 let plan = null;
-/** @type {Array<{ add?: number[], del?: Array<[number, Piece]>, wires?: number[][], paint?: [number, number] }>} */
+/** @type {Array<{ add?: Array<[number, Piece]>, del?: Array<[number, Piece]>, wires?: number[][], paint?: [number, number] }>} */
 const undo = [];
+let undoLot = -1;
 
 const pointer = new THREE.Vector2(0, 0.12);
 const press = { x: 0, y: 0, t: 0, button: -1, live: false };
@@ -82,12 +85,14 @@ export function within() {
   const h = siteHere();
   const p = state.player?.position;
   if (!h || !p) return null;
-  return Math.hypot(p.x - h.at.x, p.z - h.at.z) <= LEAVE_AT || allowed(h, p.x - h.at.x, p.z - h.at.z) ? h : null;
+  return Math.hypot(p.x - h.at.x, p.z - h.at.z) <= LEAVE_AT || roleAt(h) === 'owner' && mayBuild(p.x, p.z) ? h : null;
 }
 
 function start() {
   house = within();
   if (!house) return;
+  if (house.lot !== undoLot) undo.length = 0;
+  undoLot = house.lot;
   state.buildMode = true;
   restoreDistance = state.orbitDistance;
   indoors = null;
@@ -200,7 +205,7 @@ function aim() {
   const h = house;
   const hit = seen.slot >= 0 ? seen : null;
   const { piece, strength } = findPlace(h, { from: h.toLocal(from), to: h.toLocal(to), hit, at: h.toLocal(seen.at), deep: seen.deep, room: indoors && state.camera && state.player ? Math.max(4, state.camera.position.distanceTo(state.player.position) - 4) : undefined }, hand);
-  const ok = strength > 0 && allowed(h, piece.x, piece.z);
+  const ok = strength > 0 && allowed(h, piece);
   const moved = !plan || plan.piece.x !== piece.x || plan.piece.y !== piece.y || plan.piece.z !== piece.z || plan.piece.turn !== piece.turn;
   plan = { piece, strength, ok };
   if (!moved || !ghost) return;
@@ -240,7 +245,8 @@ export function place() {
   aim();
   if (!plan) return;
   if (!plan.ok) return refuse();
-  remember({ add: addPieces(house, [plan.piece]) });
+  const { piece } = plan;
+  remember({ add: addPieces(house, [piece]).map((i) => /** @type {[number, Piece]} */ ([i, piece])) });
   emit('build:placed', { house, piece: plan.piece });
   if ('vibrate' in navigator && state.isTouchDevice) navigator.vibrate(10);
   plan = null;
@@ -256,14 +262,36 @@ export function takeAway() {
   const p = house.pieces[seen.slot];
   if (!p) return;
   if (!yours(house, [seen.slot])) return refuse();
-  const before = house.pieces.slice();
-  const wires = /** @type {number[][]} */ (house.wires.filter(Boolean));
-  playSfx('remove', { position: seen.at, volume: 0.6 });
-  const fell = removePieces(house, [seen.slot]);
-  const gone = [seen.slot, ...fell];
+  const who = roleAt(house) === 'guest' ? undefined : house.guests.get(seen.slot);
+  takeSlots(house, [seen.slot], seen.at);
+  if (who) tidied = { lot: house.lot, ...who, at: performance.now() };
+}
+
+/** @param {House} h @param {number[]} slots @param {THREE.Vector3} [at] */
+function takeSlots(h, slots, at) {
+  const before = h.pieces.slice();
+  const wires = /** @type {number[][]} */ (h.wires.filter(Boolean));
+  playSfx('remove', at ? { position: at, volume: 0.6 } : { volume: 0.5 });
+  const gone = [...slots, ...removePieces(h, slots)];
   remember({ del: gone.map((i) => /** @type {[number, Piece]} */ ([i, before[i]])), wires: wires.filter((w) => gone.includes(w[0]) || gone.includes(w[1])) });
   sinceAim = 1;
   refreshStrip();
+}
+
+/** Whose addition you last took away. @type {{ lot: number, pid: string, name: string, at: number } | null} */
+let tidied = null;
+/** After taking away one thing a stranger added: the rest of theirs, for a moment. @returns {{ name: string, pid: string, ids: number[] } | null} */
+export function leftBehind() {
+  if (!house || !tidied || tidied.lot !== house.lot || performance.now() - tidied.at > 8000) return null;
+  const { pid, name } = tidied;
+  const ids = [...house.guests].filter(([, g]) => g.pid === pid).map(([i]) => i);
+  return ids.length ? { pid, name, ids } : null;
+}
+/** All of it at once; undo brings it back. */
+export function clearLeftBehind() {
+  const left = leftBehind();
+  tidied = null;
+  if (left && house) takeSlots(house, left.ids);
 }
 
 export function undoLast() {
@@ -271,7 +299,8 @@ export function undoLast() {
   if (!step || !house) return;
   const h = house;
   if (step.add) {
-    const still = step.add.filter((i) => h.pieces[i]);
+    // Somebody may have taken it since, and put something of theirs in its place.
+    const still = step.add.filter(([i, p]) => { const q = h.pieces[i]; return q && q.t === p.t && q.x === p.x && q.y === p.y && q.z === p.z; }).map(([i]) => i);
     if (still.length && !yours(h, still)) refuse();
     else if (still.length) {
       playSfx('remove', { volume: 0.4 });
@@ -362,13 +391,24 @@ export function initBuildMode() {
   window.addEventListener('keyup', (e) => { if (e.key === 'Shift') setFree(false); });
   if (state.renderer) bindPointer(state.renderer.domElement);
   on('net:close', stop);
+  // The same house, sent again.
+  on('build:site', ({ lot, house: h }) => {
+    if (house?.lot !== lot) return;
+    house = h;
+    plan = null;
+    if (state.buildMode) openStrip(h);
+  });
+  on('build:refused', ({ why }) => {
+    refuse();
+    if (why === 'guest') whisper('That’s all you can add here for now.');
+  });
 }
 
 /** @param {number} delta */
 export function updateBuildMode(delta) {
   if (!state.buildMode || !house || !ghost || !state.player) return;
   const p = state.player.position;
-  if (Math.hypot(p.x - house.at.x, p.z - house.at.z) > LEAVE_AT && home.lot === house.lot && !allowed(house, p.x - house.at.x, p.z - house.at.z)) {
+  if (Math.hypot(p.x - house.at.x, p.z - house.at.z) > LEAVE_AT && !(roleAt(house) === 'owner' && mayBuild(p.x, p.z))) {
     stop();
     return;
   }

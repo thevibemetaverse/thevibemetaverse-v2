@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { on } from './bus.js';
 import { onNet, sendNet } from './net.js';
 import { addDockButton, el, onKey, togglePanel } from './ui.js';
+import { rename } from './nametag.js';
 import { WARDROBE, defaultLook } from '../shared/clothes.js';
 
 /**
@@ -114,6 +115,34 @@ let mine = defaultLook('');
 
 const dressRemote = (/** @type {any} */ r) => dress(r.modelRoot, r.info.look ?? defaultLook(r.pid));
 
+/** Your name: engraved on your lamp, above your head and in the menu of everyone who knows you. */
+function nameField() {
+  const wrap = el('label', 'clothes__row');
+  const input = /** @type {HTMLInputElement} */ (el('input', 'field clothes__field'));
+  Object.assign(input, { value: state.localPlayerName, maxLength: 20, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' });
+  const keep = () => {
+    const name = input.value.trim();
+    // Everyone has a name here; an empty one goes back to what it was.
+    if (name && name !== state.localPlayerName) rename(name);
+    input.value = state.localPlayerName;
+  };
+  input.addEventListener('change', keep);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+  wrap.append(el('div', 'clothes__head', 'Name'), input);
+  return wrap;
+}
+
+export const myLook = () => mine;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let telling;
+/** Put something on. Others hear about it once you've stopped flicking through. @param {number} part @param {number} option */
+export function wear(part, option) {
+  mine = mine.with(part, option);
+  dress(state.playerModel, mine);
+  clearTimeout(telling);
+  telling = setTimeout(() => sendNet({ type: 'wear', look: mine }), 250);
+}
+
 /** Everything is yours from the start: this is who you are, not a shop. */
 function openWardrobe() {
   const root = el('div', 'clothes');
@@ -131,11 +160,9 @@ function openWardrobe() {
       b.setAttribute('aria-checked', String(mine[part] === i));
       if (option.color !== undefined) b.style.setProperty('--dye', `#${option.color.toString(16).padStart(6, '0')}`);
       b.addEventListener('click', () => {
-        mine = mine.with(part, i);
+        wear(part, i);
         buttons.forEach((other, n) => other.setAttribute('aria-checked', String(n === i)));
         say();
-        dress(state.playerModel, mine);
-        sendNet({ type: 'wear', look: mine });
       });
       return b;
     });
@@ -147,8 +174,8 @@ function openWardrobe() {
     row.append(head, list);
     return row;
   });
-  root.append(...rows);
-  if (togglePanel({ id: 'clothes', title: 'Clothes', content: root })) {
+  root.append(nameField(), ...rows);
+  if (togglePanel({ id: 'clothes', title: 'Name and clothes', content: root })) {
     // Turn the camera round to face you.
     state.orbitAngle = (state.player?.rotation.y ?? 0) + 0.45;
     state.orbitPitch = 0.08;
@@ -158,7 +185,7 @@ function openWardrobe() {
 }
 
 export function initClothes() {
-  addDockButton({ id: 'wardrobe', icon: '', label: 'Clothes', onClick: openWardrobe });
+  addDockButton({ id: 'wardrobe', icon: '', label: 'Name and clothes', onClick: openWardrobe });
   onKey('KeyC', openWardrobe);
   on('local:model', () => dress(state.playerModel, mine));
   onNet('welcome', ({ look }) => {

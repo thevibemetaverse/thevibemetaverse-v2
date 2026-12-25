@@ -11,8 +11,8 @@ import { env } from './env.js';
 import { House, houses } from './build-house.js';
 import { home, mayBuild } from './land.js';
 import { material } from './materials.js';
-import { LOT, LOTS } from '../shared/land.js';
-import { SHAPE_CELL, SHAPE_SIDE, decodeBuild, fromBase64 } from '../shared/pieces.js';
+import { LOT, LOTS, lampOf } from '../shared/land.js';
+import { SHAPE_CELL, SHAPE_SIDE, decodeBuild, fromBase64, inTheWay, onLot } from '../shared/pieces.js';
 
 /** @typedef {import('../shared/pieces.js').Piece} Piece */
 
@@ -28,32 +28,48 @@ const unwire = (/** @type {number[]} */ a) => ({ t: a[0], m: a[1], x: a[2] / 16,
 const waiting = new Map();
 let serial = 0;
 
-/** The house you can build on from here: yours, or one whose crew you're in. */
+const HALF = LOT / 2;
+/** How far off the lot its crew can still work on it. */
+const CREW_ROOM = 90;
+
+/** What you are to a house. Crew change anything, guests add. @param {House} h @returns {'owner' | 'crew' | 'guest'} */
+export const roleAt = (h) => (h.lot === home.lot ? 'owner' : crews.get(h.lot)?.some(([pid]) => pid === state.wallet.pid) ? 'crew' : 'guest');
+
+/** The house you can build on from here: the one whose lot you're standing on, or else your own. */
 export function siteHere() {
   const own = home.lit ? sites.get(home.lot) : undefined;
   const p = state.player?.position;
-  if (p) {
-    for (const [lot, h] of sites) {
-      if (lot === home.lot || Math.abs(h.at.x - p.x) > 90 || Math.abs(h.at.z - p.z) > 90) continue;
-      if (crews.get(lot)?.some(([pid]) => pid === state.wallet.pid)) return h;
-    }
-  }
+  if (!p) return own ?? null;
+  const off = (/** @type {House} */ h) => Math.max(Math.abs(h.at.x - p.x), Math.abs(h.at.z - p.z));
+  if (own && off(own) <= HALF) return own;
+  for (const h of sites.values()) if (h !== own && off(h) <= HALF) return h;
+  for (const h of sites.values()) if (h !== own && off(h) <= CREW_ROOM && roleAt(h) === 'crew') return h;
   return own ?? null;
 }
-/** Whether a spot, in lot axes, is yours to build on. @param {House} h @param {number} x @param {number} z */
-export const allowed = (h, x, z) => (h.lot === home.lot ? mayBuild(h.at.x + x, h.at.z + z) : Math.abs(x) <= LOT / 2 && Math.abs(z) <= LOT / 2);
+/** Whether you may put this down here. @param {House} h @param {Piece} p in lot axes */
+export function allowed(h, p) {
+  const role = roleAt(h);
+  if (role === 'owner') return mayBuild(h.at.x + p.x, h.at.z + p.z);
+  const lamp = lampOf(h.lot);
+  return onLot(p) && (role === 'crew' || !inTheWay(h.structure, p, { x: lamp.x - h.at.x, z: lamp.z - h.at.z }));
+}
 
-/** Helping on someone else's house, you change only what you brought, and never pull theirs down with it. @param {House} h @param {number[]} ids */
-export const yours = (h, ids) => h.lot === home.lot || (ids.every((i) => h.ours.has(i)) && h.structure.falls(ids).every((i) => h.ours.has(i)));
+const mine = (/** @type {House} */ h, /** @type {number} */ i) => h.guests.get(i)?.pid === state.wallet.pid;
+/** Whether you may change or take these. A guest: their own, and never bringing anyone else's down with it. @param {House} h @param {number[]} ids */
+export const yours = (h, ids) => roleAt(h) !== 'guest' || (ids.every((i) => mine(h, i)) && h.structure.falls(ids).every((i) => mine(h, i)));
+/** Whether you may plug this in. @param {House} h @param {number} slot */
+export const mayWire = (h, slot) => roleAt(h) !== 'guest' || mine(h, slot);
 
 /** @param {House} h @param {Piece[]} ps @param {number[]} [want] slots to use again @returns {number[]} where they went */
 export function addPieces(h, ps, want) {
   const s = h.structure;
+  const guest = roleAt(h) === 'guest';
+  const me = { pid: state.wallet.pid, name: '' };
   const slots = ps.map((p, i) => {
     let slot = want?.[i];
     if (slot === undefined || s.pieces[slot]) slot = s.free.at(-1) ?? s.pieces.length;
     h.add(p, slot);
-    h.ours.add(slot);
+    if (guest) h.guests.set(slot, me);
     return slot;
   });
   const k = (serial = (serial % 1e6) + 1);
@@ -86,6 +102,9 @@ export function moveDoor(h, id, open) {
 /** @param {string} id a player near you */
 export const letIn = (id) => sendNet({ type: 'crew_add', id });
 
+/** @param {string} pid someone you let in before */
+export const takeBack = (pid) => sendNet({ type: 'crew_del', pid });
+
 export function initBuildStore() {
   onNet('build', (msg) => {
     const l = LOTS[msg.lot];
@@ -95,7 +114,7 @@ export function initBuildStore() {
     const h = new House(state.scene, { pieces: decodeBuild(msg.build), wires }, { x: l.x, z: l.z, lot: msg.lot });
     sites.set(msg.lot, h);
     crews.set(msg.lot, msg.crew ?? []);
-    for (const id of msg.mine ?? []) h.ours.add(id);
+    for (const [pid, name, ids] of msg.guests ?? []) for (const id of ids) h.guests.set(id, { pid, name });
     for (const id of msg.doors ?? []) h.setDoor(id, true, false);
     drawSkyline();
     emit('build:site', { lot: msg.lot, house: h });
@@ -128,7 +147,7 @@ export function initBuildStore() {
       fresh.push([id, p]);
     });
     for (const [id, p] of fresh) h.add(p, id, !mine);
-    if (msg.by === state.localPlayerId) for (const id of msg.ids) h.ours.add(id);
+    if (msg.guest) for (const id of msg.ids) h.guests.set(id, { pid: msg.guest[0], name: msg.guest[1] });
   });
   onNet('piece_no', ({ k, why }) => {
     const w = waiting.get(k);
@@ -146,14 +165,16 @@ export function initBuildStore() {
     const h = sites.get(lot);
     if (!h) return;
     h.wire(w, i);
-    h.ran.delete(i);
-    if (by !== state.localPlayerId) return;
-    h.ran.add(i);
-    emit('build:wired', { house: h, i });
+    if (by === state.localPlayerId) emit('build:wired', { house: h, i });
   });
   onNet('wire_del', ({ lot, i }) => sites.get(lot)?.unwire(i));
   onNet('door', ({ lot, id, open }) => sites.get(lot)?.setDoor(id, open));
-  onNet('crew', ({ lot, crew }) => crews.set(lot, crew));
+  onNet('crew', ({ lot, crew }) => {
+    const mayI = (/** @type {Array<[string, string]>} */ list = []) => list.some(([pid]) => pid === state.wallet.pid);
+    const news = !mayI(crews.get(lot)) && mayI(crew) && lot !== home.lot;
+    crews.set(lot, crew);
+    emit('crew', { lot, news });
+  });
   onNet('shapes', ({ list }) => {
     for (const [lot, shape, lit] of list) shapes.set(lot, { h: fromBase64(shape), lit });
     drawSkyline();
