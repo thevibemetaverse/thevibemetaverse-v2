@@ -83,6 +83,7 @@ const fragmentShader = /* glsl */ `
 #include <common>
 uniform float uTime;
 uniform float uReveal;
+uniform float uFade;
 varying vec3 vNormalView;
 varying vec3 vToEye;
 varying float vHeight;
@@ -97,18 +98,18 @@ void main() {
   float hem = uReveal > 0.0 ? 1.0 - smoothstep(0.0, 0.09, edge) : 0.0;
   color += vec3(1.5, 1.25, 0.85) * hem;
   float alpha = max(0.62 + rim * 0.2 + band * 0.15, max(hem, min(1.0, uReveal * 8.0)));
-  gl_FragColor = vec4(color, min(alpha, 1.0));
+  gl_FragColor = vec4(color, min(alpha, 1.0) * uFade);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
 /**
- * @returns {{ model: THREE.Object3D, tick: (motion: unknown, t: number) => void, setReveal: (share: number) => void }}
- *   setReveal: 0 = whole, 1 = gone
+ * @returns {{ model: THREE.Object3D, tick: (motion: unknown, t: number) => void, setReveal: (share: number) => void, setFade: (share: number) => void }}
+ *   setReveal: 0 = whole, 1 = gone; setFade: 1 = there, 0 = clear
  */
 export function createSilhouette() {
   geometry ??= buildGeometry();
-  const uniforms = { uTime: { value: 0 }, uReveal: { value: 0 } };
+  const uniforms = { uTime: { value: 0 }, uReveal: { value: 0 }, uFade: { value: 1 } };
   const light = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true });
   const depth = light.clone();
   depth.uniforms = uniforms;
@@ -119,5 +120,6 @@ export function createSilhouette() {
     model,
     tick: (_, t) => { uniforms.uTime.value = t; },
     setReveal: (share) => { uniforms.uReveal.value = share; },
+    setFade: (share) => { uniforms.uFade.value = share; },
   };
 }

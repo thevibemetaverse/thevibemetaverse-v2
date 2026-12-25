@@ -13,7 +13,7 @@ const CONTROLS = {
       ['Dive while gliding', 'Shift'], ['Look around', 'Drag'], ['Zoom', 'Scroll'],
     ]],
     ['Doing things', [
-      ['Interact', 'E'], ['Chat', 'Enter'], ['Emotes', 'G, then 1–9'], ['Wardrobe', 'C'], ['People', 'O'],
+      ['Interact', 'E'], ['Chat', 'Enter'], ['Leave a message', 'N'], ['Emotes', 'G, then 1–9'], ['Wardrobe', 'C'], ['People', 'O'],
       ['Photo mode', 'P'], ['Mute', 'M'], ['Menu', 'Esc / Tab'], ['Settings', 'Ctrl/⌘ + S'],
     ]],
     ['Building', [

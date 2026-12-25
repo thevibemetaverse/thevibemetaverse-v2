@@ -16,6 +16,14 @@ const within = (/** @type {{ x: number, z: number }} */ at, /** @type {number} *
 /** @type {{ when: () => boolean, load: () => Promise<Toy[]>, busy?: boolean }[]} */
 const SHELF = [
   {
+    // Messages people left on the ground. Anywhere, so everybody, but nobody waits for them.
+    when: () => (state.clock?.elapsedTime ?? 0) > 2,
+    load: async () => {
+      const m = await import('./notes/notes.js');
+      return [{ init: m.initNotes, update: m.updateNotes }];
+    },
+  },
+  {
     // Someone may have fish at home anywhere on the Green, so this one is for everybody, once things are quiet.
     when: () => (state.clock?.elapsedTime ?? 0) > 1.5,
     load: async () => {
