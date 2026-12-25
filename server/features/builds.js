@@ -120,7 +120,7 @@ export function register(hub) {
       if (!s.structure.test(p)) return;
       // The browser has already drawn it in a slot of its own choosing; keep that when it's free.
       const want = Array.isArray(msg.s) ? msg.s[i] : undefined;
-      const slot = Number.isInteger(want) && want >= 0 && want < MAX_PIECES && !s.structure.pieces[want] ? want : undefined;
+      const slot = Number.isInteger(want) && want >= 0 && want < Math.min(MAX_PIECES, s.structure.pieces.length + 64) && !s.structure.pieces[want] ? want : undefined;
       const id = s.structure.add(p, slot);
       if (isComponent(p.t)) s.components++;
       s.by.set(id, client.profile.pid);
